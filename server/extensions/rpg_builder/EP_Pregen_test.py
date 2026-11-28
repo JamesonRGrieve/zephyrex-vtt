@@ -115,7 +115,7 @@ def test_a_dry_run_reports_the_sheet_and_every_open_choice_and_writes_nothing(se
 def test_a_build_writes_the_sheet_once_and_a_rebuild_needs_replace(server: TestClient, world: dict[str, Any]) -> None:
     first = _build(server, world["owner"], world["current"]["id"])
     assert first.status_code == 200, first.text
-    assert first.json()["pregen"]["written"] == 3 + 2 + 6 + 2 + 2  # origins, features, abilities, skills, HP and PB
+    assert first.json()["pregen"]["written"] == 3 + 2 + 6 + 2 + 3  # origins, features, abilities, skills, HP, PB and Level
     registry = world["registry"]
     rows = PersonTraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
     traits = TraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
@@ -123,14 +123,14 @@ def test_a_build_writes_the_sheet_once_and_a_rebuild_needs_replace(server: TestC
     held = {traits.get(id=row.trait_id).slug: row for row in rows.list(filters=live, person_id=world["current"]["id"])}
     # The pregen's owner lists the sheet through the generic route: the rows are theirs, not the system's.
     own = server.get("/v1/person_trait", params={"person_id": world["current"]["id"], "limit": 50}, headers=_headers(world["owner"]))
-    assert own.status_code == 200 and len(own.json()["person_traits"]) == 15, own.text
+    assert own.status_code == 200 and len(own.json()["person_traits"]) == 16, own.text
     assert held["strength"].value == 15 and held["religion"].rank == 1 and "fighter" in held
 
     again = _build(server, world["owner"], world["current"]["id"])
     assert again.status_code == 422 and "already has a sheet" in again.text
     replaced = _build(server, world["owner"], world["current"]["id"], replace=True)
     assert replaced.status_code == 200 and replaced.json()["pregen"]["has_sheet"]
-    assert len(list(rows.list(filters=live, person_id=world["current"]["id"]))) == 15
+    assert len(list(rows.list(filters=live, person_id=world["current"]["id"]))) == 16
 
 
 def test_another_edition_is_reported_not_built(server: TestClient, world: dict[str, Any]) -> None:
@@ -178,6 +178,16 @@ def test_a_scenario_builds_its_pregens_to_its_starting_level(server: TestClient,
     got = _build(server, owner, dingus["id"], dry_run=True).json()["pregen"]
     assert got["built"] and got["level"] == 10 and got["species"] == "Unknown"
     assert got["hp"] == (10 + 1) + 9 * (6 + 1), "the fixed 6 + Con at each level from 2 to 10"
+    # Built, the sheet holds its level, so a rest has its Hit Point Dice: one d10 a Fighter level
+    # (Zephyrex RPG, 2026-11-28: built pregens had none).
+    assert _build(server, owner, dingus["id"]).status_code == 200
+    import asyncio
+
+    from zephyrex.extensions.rpg_dice.EXT_RPGDice import RPGDiceExtension  # type: ignore[import-not-found]
+
+    state = asyncio.run(RPGDiceExtension.character_sheet(str(owner.id), dingus["id"]))["state"]
+    assert state["hit_dice"] == {"die": "d10", "total": 10, "spent": 0, "left": 10}
+    assert state["hp"] == state["hp_max"] == got["hp"]
 
 
 def test_the_slider_rebuilds_a_scenarios_pregens_to_its_new_level(server: TestClient, world: dict[str, Any]) -> None:
@@ -244,24 +254,24 @@ def test_an_out_of_the_box_scenarios_pregen_sheet_is_the_instances(server: TestC
     rows = PersonTraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
     live = [rows.DB.deleted_at.is_(None)]
     before = {row.id for row in rows.list(filters=live, person_id=brann["id"])}
-    assert len(before) == 15
+    assert len(before) == 16, "15 and the Level"
 
     _make_the_instances(registry, CampaignManager, scenario["id"])
     _make_the_instances(registry, PersonManager, brann["id"])
     system = BuilderManager(requester_id=str(env("SYSTEM_ID")), model_registry=registry)
     looked = system.build_pregen_for(PregenRequest(person_id=brann["id"], dry_run=True))
-    assert looked.system_level and looked.adopted == 15 and looked.written == 0
+    assert looked.system_level and looked.adopted == 16 and looked.written == 0
     assert all(str(row.created_by_user_id) == str(owner.id) for row in rows.list(filters=live, person_id=brann["id"])), "a dry run writes nothing"
     adopted = system.build_pregen_for(PregenRequest(person_id=brann["id"]))
-    assert adopted.adopted == 15 and adopted.written == 0
+    assert adopted.adopted == 16 and adopted.written == 0
     after = rows.list(filters=live, person_id=brann["id"])
     assert {row.id for row in after} == before, "the same rows, taken over in place"
     assert {str(row.created_by_user_id) for row in after} == {str(env("TEMPLATE_ID"))}
     seen = server.get("/v1/person_trait", params={"person_id": brann["id"], "limit": 50}, headers=_headers(reader))
-    assert seen.status_code == 200 and len(seen.json()["person_traits"]) == 15, seen.text
+    assert seen.status_code == 200 and len(seen.json()["person_traits"]) == 16, seen.text
 
     rebuilt = system.build_pregen_for(PregenRequest(person_id=brann["id"], replace=True))
-    assert rebuilt.written == 15 and rebuilt.adopted == 0
+    assert rebuilt.written == 16 and rebuilt.adopted == 0
     assert {str(row.created_by_user_id) for row in rows.list(filters=live, person_id=brann["id"])} == {str(env("TEMPLATE_ID"))}
     # An account's own scenario still builds as that account, and a stranger still can't.
     assert _build(server, reader, brann["id"], dry_run=True).status_code == 404
@@ -319,3 +329,37 @@ def test_a_one_shot_offers_its_own_starting_levels_and_a_start_keeps_them(server
     assert start["state"] == "done", start.get("error") or start
     played = levels(str(start["campaign_id"]))
     assert (played["starting_level_max"], played["starting_level"]) == (4, 2)
+
+
+def test_a_built_pregen_carries_its_class_kit_once(server: TestClient, world: dict[str, Any]) -> None:
+    """Option A of the class's starting equipment, given through the wiki's give_item (wiki
+    185316e+): matched by name among the campaign's items; a rebuild gives nothing twice; what the
+    wiki has no item for is a gap (Zephyrex RPG, 2026-11-28: the suite's pregens carried nothing)."""
+    import asyncio
+
+    from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
+
+    owner, registry = world["owner"], world["registry"]
+    fifth = next(one for one in GameSystemManager(requester_id=env("ROOT_ID"), model_registry=registry).list(slug="srd-5e"))
+    ford = _create(server, owner, "campaign", name="The Ford", user_id=owner.id, game_system_id=fifth.id)
+    for name, stack in (("Chain Mail", 1), ("Greatsword", 1), ("Flail", 1), ("Javelin", 20), ("Dungeoneer's Pack", 1), ("Gold Piece", 1000)):
+        _create(server, owner, "item", name=name, stack_size=stack, campaign_id=ford["id"])
+    brann = _create(
+        server, owner, "person", name="Brann", kind="pc", campaign_id=ford["id"],
+        description="Level 1 Human Fighter, Acolyte background (SRD 5.2.1).",
+    )
+    built = _build(server, owner, brann["id"])
+    assert built.status_code == 200, built.text
+    got = built.json()["pregen"]
+    assert got["granted"] == ["Chain Mail", "Greatsword", "Flail", "Javelin ×8", "Dungeoneer's Pack", "Gold Piece ×4"]
+    details = [gap["detail"] for gap in got["gaps"] if gap["what"] == "equipment"]
+    assert any("option A given; instead," in one for one in details)
+    assert "No item called 'Book' in the wiki: not given" in details, "the Acolyte's book has no wiki item here"
+
+    carried = loaded_ability(registry, "rpg_core", "items_carried")(registry, str(env("SYSTEM_ID")), person_ids=[brann["id"]])
+    carried = asyncio.run(carried) if hasattr(carried, "__await__") else carried
+    held = {one["name"]: one["quantity"] for one in carried["items"][brann["id"]]}
+    assert held == {"Chain Mail": 1, "Greatsword": 1, "Flail": 1, "Javelin": 8, "Dungeoneer's Pack": 1, "Gold Piece": 4}
+
+    again = _build(server, owner, brann["id"], replace=True).json()["pregen"]
+    assert again["granted"] == [], "nothing given twice"

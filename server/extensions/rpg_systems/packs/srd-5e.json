@@ -1201,6 +1201,11 @@
       "slug": "proficiency-bonus",
       "name": "Proficiency Bonus",
       "cite": "Playing the Game › D20 Tests › Proficiency"
+    },
+    {
+      "slug": "level",
+      "name": "Level",
+      "cite": "Creating a Character › Character Advancement"
     }
   ],
   "armor_class": {
@@ -1326,6 +1331,506 @@
       ]
     }
   ],
+  "starting_equipment": {
+    "classes": {
+      "Barbarian": {
+        "items": [
+          {
+            "name": "Explorer's Pack",
+            "count": 1
+          },
+          {
+            "name": "Handaxe",
+            "count": 4
+          },
+          {
+            "name": "Greataxe",
+            "count": 1
+          }
+        ],
+        "coins": {
+          "gp": 15
+        },
+        "choices": [],
+        "passed_over": [
+          "75 GP instead"
+        ]
+      },
+      "Bard": {
+        "items": [
+          {
+            "name": "Leather Armor",
+            "count": 1
+          },
+          {
+            "name": "Dagger",
+            "count": 2
+          },
+          {
+            "name": "Entertainer's Pack",
+            "count": 1
+          }
+        ],
+        "coins": {
+          "gp": 19
+        },
+        "choices": [
+          "music tool"
+        ],
+        "passed_over": [
+          "90 GP instead"
+        ]
+      },
+      "Cleric": {
+        "items": [
+          {
+            "name": "Chain Shirt",
+            "count": 1
+          },
+          {
+            "name": "Shield",
+            "count": 1
+          },
+          {
+            "name": "Mace",
+            "count": 1
+          },
+          {
+            "name": "Priest's Pack",
+            "count": 1
+          }
+        ],
+        "coins": {
+          "gp": 7
+        },
+        "choices": [
+          "holy focus"
+        ],
+        "passed_over": [
+          "110 GP instead"
+        ]
+      },
+      "Druid": {
+        "items": [
+          {
+            "name": "Leather Armor",
+            "count": 1
+          },
+          {
+            "name": "Shield",
+            "count": 1
+          },
+          {
+            "name": "Sickle",
+            "count": 1
+          },
+          {
+            "name": "Staff",
+            "count": 1
+          },
+          {
+            "name": "Explorer's Pack",
+            "count": 1
+          },
+          {
+            "name": "Herbalism Kit",
+            "count": 1
+          }
+        ],
+        "coins": {
+          "gp": 9
+        },
+        "choices": [],
+        "passed_over": [
+          "50 GP instead"
+        ]
+      },
+      "Fighter": {
+        "items": [
+          {
+            "name": "Chain Mail",
+            "count": 1
+          },
+          {
+            "name": "Greatsword",
+            "count": 1
+          },
+          {
+            "name": "Flail",
+            "count": 1
+          },
+          {
+            "name": "Javelin",
+            "count": 8
+          },
+          {
+            "name": "Dungeoneer's Pack",
+            "count": 1
+          }
+        ],
+        "coins": {
+          "gp": 4
+        },
+        "choices": [],
+        "passed_over": [
+          "1 other option",
+          "155 GP instead"
+        ]
+      },
+      "Monk": {
+        "items": [
+          {
+            "name": "Spear",
+            "count": 1
+          },
+          {
+            "name": "Dagger",
+            "count": 5
+          },
+          {
+            "name": "Explorer's Pack",
+            "count": 1
+          }
+        ],
+        "coins": {
+          "gp": 11
+        },
+        "choices": [
+          "art tool"
+        ],
+        "passed_over": [
+          "1 other option",
+          "50 GP instead"
+        ]
+      },
+      "Paladin": {
+        "items": [
+          {
+            "name": "Chain Mail",
+            "count": 1
+          },
+          {
+            "name": "Shield",
+            "count": 1
+          },
+          {
+            "name": "Longsword",
+            "count": 1
+          },
+          {
+            "name": "Javelin",
+            "count": 6
+          },
+          {
+            "name": "Priest's Pack",
+            "count": 1
+          }
+        ],
+        "coins": {
+          "gp": 9
+        },
+        "choices": [
+          "holy focus"
+        ],
+        "passed_over": [
+          "150 GP instead"
+        ]
+      },
+      "Ranger": {
+        "items": [
+          {
+            "name": "Studded Leather Armor",
+            "count": 1
+          },
+          {
+            "name": "Scimitar",
+            "count": 1
+          },
+          {
+            "name": "Shortsword",
+            "count": 1
+          },
+          {
+            "name": "Longbow",
+            "count": 1
+          },
+          {
+            "name": "Arrows",
+            "count": 20
+          },
+          {
+            "name": "Quiver",
+            "count": 1
+          },
+          {
+            "name": "Explorer's Pack",
+            "count": 1
+          }
+        ],
+        "coins": {
+          "gp": 7
+        },
+        "choices": [
+          "druidic focus"
+        ],
+        "passed_over": [
+          "150 GP instead"
+        ]
+      },
+      "Rogue": {
+        "items": [
+          {
+            "name": "Leather Armor",
+            "count": 1
+          },
+          {
+            "name": "Dagger",
+            "count": 2
+          },
+          {
+            "name": "Shortsword",
+            "count": 1
+          },
+          {
+            "name": "Shortbow",
+            "count": 1
+          },
+          {
+            "name": "Arrows",
+            "count": 20
+          },
+          {
+            "name": "Quiver",
+            "count": 1
+          },
+          {
+            "name": "Thieves' Tools",
+            "count": 1
+          },
+          {
+            "name": "Burglar's Pack",
+            "count": 1
+          }
+        ],
+        "coins": {
+          "gp": 8
+        },
+        "choices": [],
+        "passed_over": [
+          "100 GP instead"
+        ]
+      },
+      "Sorcerer": {
+        "items": [
+          {
+            "name": "Spear",
+            "count": 1
+          },
+          {
+            "name": "Dagger",
+            "count": 2
+          },
+          {
+            "name": "Crystal",
+            "count": 1
+          },
+          {
+            "name": "Dungeoneer's Pack",
+            "count": 1
+          }
+        ],
+        "coins": {
+          "gp": 28
+        },
+        "choices": [],
+        "passed_over": [
+          "50 GP instead"
+        ]
+      },
+      "Warlock": {
+        "items": [
+          {
+            "name": "Leather Armor",
+            "count": 1
+          },
+          {
+            "name": "Sickle",
+            "count": 1
+          },
+          {
+            "name": "Dagger",
+            "count": 2
+          },
+          {
+            "name": "Orb",
+            "count": 1
+          },
+          {
+            "name": "Book",
+            "count": 1
+          },
+          {
+            "name": "Scholar's Pack",
+            "count": 1
+          }
+        ],
+        "coins": {
+          "gp": 15
+        },
+        "choices": [],
+        "passed_over": [
+          "100 GP instead"
+        ]
+      },
+      "Wizard": {
+        "items": [
+          {
+            "name": "Dagger",
+            "count": 2
+          },
+          {
+            "name": "Staff",
+            "count": 1
+          },
+          {
+            "name": "Robe",
+            "count": 1
+          },
+          {
+            "name": "Scholar's Pack",
+            "count": 1
+          }
+        ],
+        "coins": {
+          "gp": 5
+        },
+        "choices": [],
+        "passed_over": [
+          "55 GP instead"
+        ]
+      }
+    },
+    "backgrounds": {
+      "Acolyte": {
+        "items": [
+          {
+            "name": "Calligrapher's Supplies",
+            "count": 1
+          },
+          {
+            "name": "Book",
+            "count": 1
+          },
+          {
+            "name": "Parchment",
+            "count": 10
+          },
+          {
+            "name": "Robe",
+            "count": 1
+          }
+        ],
+        "coins": {},
+        "choices": [
+          "holy focus"
+        ],
+        "passed_over": [
+          "50 GP instead"
+        ]
+      },
+      "Criminal": {
+        "items": [
+          {
+            "name": "Dagger",
+            "count": 2
+          },
+          {
+            "name": "Thieves' Tools",
+            "count": 1
+          },
+          {
+            "name": "Crowbar",
+            "count": 1
+          },
+          {
+            "name": "Pouch",
+            "count": 2
+          },
+          {
+            "name": "Clothes, Traveler's",
+            "count": 1
+          }
+        ],
+        "coins": {},
+        "choices": [],
+        "passed_over": [
+          "50 GP instead"
+        ]
+      },
+      "Sage": {
+        "items": [
+          {
+            "name": "Quarterstaff",
+            "count": 1
+          },
+          {
+            "name": "Calligrapher's Supplies",
+            "count": 1
+          },
+          {
+            "name": "Book",
+            "count": 1
+          },
+          {
+            "name": "Parchment",
+            "count": 8
+          },
+          {
+            "name": "Robe",
+            "count": 1
+          }
+        ],
+        "coins": {},
+        "choices": [],
+        "passed_over": [
+          "50 GP instead"
+        ]
+      },
+      "Soldier": {
+        "items": [
+          {
+            "name": "Spear",
+            "count": 1
+          },
+          {
+            "name": "Shortbow",
+            "count": 1
+          },
+          {
+            "name": "Arrows",
+            "count": 20
+          },
+          {
+            "name": "Healer's Kit",
+            "count": 1
+          },
+          {
+            "name": "Quiver",
+            "count": 1
+          }
+        ],
+        "coins": {},
+        "choices": [
+          "game tool",
+          "an item the equipment pack doesn't hold (Compendium.dnd5e.items.Item.SsAmWV6YBqeOFihT)"
+        ],
+        "passed_over": [
+          "50 GP instead"
+        ]
+      }
+    },
+    "cite": "Creating a Character › Step 5; Character Classes; Character Origins"
+  },
   "attack": {
     "melee": "strength",
     "ranged": "dexterity",

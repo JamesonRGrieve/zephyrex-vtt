@@ -14,6 +14,17 @@ PACK: dict[str, Any] = {
     ],
     "skills": [{"slug": "insight", "key": "ins"}, {"slug": "religion", "key": "rel"}, {"slug": "athletics", "key": "ath"}],
     "leveling": {"max_level": 20, "fixed_hit_points": {"Fighter": 6}, "minimum_per_level": 1},
+    "starting_equipment": {
+        "classes": {
+            "Fighter": {
+                "items": [{"name": "Chain Mail", "count": 1}, {"name": "Javelin", "count": 8}],
+                "coins": {"gp": 4},
+                "choices": [],
+                "passed_over": ["1 other option", "155 GP instead"],
+            }
+        },
+        "backgrounds": {},
+    },
     "ability_methods": {
         "standard_array_by_class": {
             FIGHTER: {"name": "Fighter", "scores": {"strength": 15, "dexterity": 14, "constitution": 13, "intelligence": 8, "wisdom": 10, "charisma": 12}}
@@ -83,8 +94,11 @@ def test_the_rules_fix_scores_saves_skills_features_and_hp_and_report_every_open
     assert any("Skill Proficiencies: choose 2" in one for one in open_choices)
     assert any("Fighting Style" in one for one in open_choices)
     assert any("3 points among intelligence, wisdom, charisma, at most +2 each" in one for one in open_choices)
-    assert any("Fighter's starting equipment" in one for one in open_choices)
-    assert any("Acolyte's starting equipment: choose its option, or 50 GP instead" in one for one in open_choices)
+    # The class's option A is given (the pack's kit); what could be taken instead stays open, and a
+    # background the pack has no kit for is the player's to choose.
+    assert got.equipment == [("Chain Mail", 1), ("Javelin", 8)] and got.coins == {"gp": 4}
+    assert any("Fighter's starting equipment: option A given; instead, 1 other option or 155 GP instead" in one for one in open_choices)
+    assert any("Acolyte's starting equipment: not in the rules pack, choose it" in one for one in open_choices)
     # A one-size species and later-level advancements open nothing.
     assert not any("size" in one or "subclass" in one for one in open_choices)
 

@@ -32,6 +32,24 @@ from zephyrex.pydantic2.fastapi import RouterMixin
 from zephyrex.pydantic2.fastapi.types import RouteType
 from zephyrex.pydantic2.registry import BaseModel  # type: ignore[attr-defined]
 
+# A kit's coins (the pack's currency keys) as the wiki names its coin items.
+CURRENCY_NAMES = {
+    "cp": ("Copper Piece", "Copper Pieces"),
+    "sp": ("Silver Piece", "Silver Pieces"),
+    "ep": ("Electrum Piece", "Electrum Pieces"),
+    "gp": ("Gold Piece", "Gold Pieces"),
+    "pp": ("Platinum Piece", "Platinum Pieces"),
+}
+
+
+def _awaited(answer: Any) -> Any:
+    """An ability's answer, awaited when a backend-routed ability hands back a coroutine."""
+    if hasattr(answer, "__await__"):
+        from zephyrex.logic.AbstractLogicManager.manager import _cache_sync_run
+
+        return _cache_sync_run(answer)
+    return answer
+
 Method = Literal["standard_array", "point_buy", "roll"]
 
 
@@ -284,6 +302,9 @@ class PregenOut(PlainModel):
     features: list[str] = Field(default_factory=list, description="The granted features and spells, by name")
     hp: Optional[int] = Field(None, description="Level-1 hit points from these scores (before any open ability increase)")
     gaps: list[PregenGapOut] = Field(default_factory=list, description="Choices the rules leave open that the pregen's data doesn't settle")
+    granted: list[str] = Field(
+        default_factory=list, description="The starting equipment given to carry (the wiki's give_item), e.g. 'Javelin ×8'; what they already carried isn't given again"
+    )
 
 
 class PregenResultEnvelope(PlainModel):
@@ -747,7 +768,8 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
             if theirs and not body.dry_run:
                 _reown(rows, theirs, template)
             adopted = len(theirs)
-            return self._pregen_out(person, pack, line, result, feature_ids, existing, False, 0, system_level, adopted)
+            granted = [] if body.dry_run or not result.buildable else self._grant_kit(person, campaign, result, system_id_user)
+            return self._pregen_out(person, pack, line, result, feature_ids, existing, False, 0, system_level, adopted, granted)
         if existing and not body.replace and not body.dry_run:
             raise _refuse(f"{person.name or 'This pregen'} already has a sheet; pass replace to overwrite it")
 
@@ -759,10 +781,12 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         for slug in result.skills:
             if ("skill", slug) in by_slug:
                 wanted.append({"trait_id": by_slug[("skill", slug)], "rank": 1})
-        # Combat reads these (rpg_combat): the hit points and the Proficiency Bonus at the level built to.
+        # Combat and rest read these (rpg_combat): the hit points, the Proficiency Bonus and the level built to.
         resources = {
             "hit-points": result.hp,
             "proficiency-bonus": proficiency_bonus(pack, result.level) if pack.get("proficiency") else None,
+            # The level built to: rest's Hit Point Dice are one per level (Zephyrex RPG, 2026-11-28).
+            "level": result.level,
         }
         for slug, value in resources.items():
             if value is not None and ("resource", slug) in by_slug:
@@ -770,6 +794,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         wanted = list({row["trait_id"]: row for row in wanted}.values())
 
         written = 0
+        granted: list[str] = []
         if result.buildable and not body.dry_run:
             for row in existing:
                 rows.delete(id=row.id)
@@ -781,12 +806,66 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
             if system_level and made:
                 _reown(rows, [str(one) for one in made], template)
             written = len(wanted)
-        return self._pregen_out(person, pack, line, result, feature_ids, existing, result.buildable, written, system_level, adopted)
+            granted = self._grant_kit(person, campaign, result, writer)
+        return self._pregen_out(person, pack, line, result, feature_ids, existing, result.buildable, written, system_level, adopted, granted)
+
+    def _grant_kit(self, person: Any, campaign: Any, result: Any, writer: str) -> list[str]:
+        """The starting equipment the plan gives (option A) put in the character's hands through the
+        wiki's give_item, as ``writer``: each item matched by name among the campaign's own items,
+        then its setting's, then its game system's; one they already carry isn't given again, so a
+        rebuild never doubles it. An item or coin the wiki has no Item for is reported as a gap."""
+        from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
+
+        give = loaded_ability(self.model_registry, "rpg_core", "give_item")
+        carried_by = loaded_ability(self.model_registry, "rpg_core", "items_carried")
+        wanted = list(result.equipment) + [(currency, count) for currency, count in result.coins.items() if count]
+        if not wanted:
+            return []
+        if give is None or carried_by is None:
+            result.gaps.append(Gap("equipment", "The wiki offers no give_item: the starting equipment isn't given"))
+            return []
+        carried = _awaited(carried_by(self.model_registry, str(env("SYSTEM_ID")), person_ids=[str(person.id)]))
+        have = {str(one.get("item_id")) for one in ((carried or {}).get("items") or {}).get(str(person.id), [])}
+        granted: list[str] = []
+        for name, count in wanted:
+            item = self._item_named(campaign, CURRENCY_NAMES.get(name, (name,)))
+            if item is None:
+                result.gaps.append(Gap("equipment", f"No item called {name!r} in the wiki: not given"))
+                continue
+            if str(item.id) in have:
+                continue
+            _awaited(give(self.model_registry, writer, person_id=str(person.id), item_id=str(item.id), quantity=int(count)))
+            have.add(str(item.id))
+            granted.append(f"{item.name} ×{count}" if count > 1 else str(item.name))
+        return granted
+
+    def _item_named(self, campaign: Any, names: tuple[str, ...]) -> Any | None:
+        """The wiki Item of one of ``names`` (any case): the campaign's own, else its setting's,
+        else its game system's shared one."""
+        try:
+            from zephyrex.extensions.world_inventory.BLL_WorldInventory import ItemManager  # type: ignore[import-not-found]
+        except ImportError:
+            return None
+        items = ItemManager(requester_id=str(env("SYSTEM_ID")), model_registry=self.model_registry)
+        wanted = {one.casefold() for one in names}
+        found = [one for name in names for one in items.list(name=name)]
+        found = [one for one in found if str(one.name or "").casefold() in wanted]
+        setting = getattr(campaign, "setting_id", None) if campaign is not None else None
+        system = getattr(campaign, "game_system_id", None) if campaign is not None else None
+        for keep in (
+            lambda one: campaign is not None and str(getattr(one, "campaign_id", "") or "") == str(campaign.id),
+            lambda one: setting is not None and not getattr(one, "campaign_id", None) and str(getattr(one, "setting_id", "") or "") == str(setting),
+            lambda one: system is not None and not getattr(one, "campaign_id", None) and str(getattr(one, "game_system_id", "") or "") == str(system),
+        ):
+            match = next((one for one in found if keep(one)), None)
+            if match is not None:
+                return match
+        return None
 
     @staticmethod
     def _pregen_out(
         person: Any, pack: dict[str, Any], line: Any, result: Any, feature_ids: list[tuple[str, str]],
-        existing: list[Any], built: bool, written: int, system_level: bool, adopted: int,
+        existing: list[Any], built: bool, written: int, system_level: bool, adopted: int, granted: Optional[list[str]] = None,
     ) -> PregenOut:
         return PregenOut(
             person_id=person.id,
@@ -808,6 +887,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
             features=[name for _, name in feature_ids],
             hp=result.hp,
             gaps=[PregenGapOut(what=gap.what, detail=gap.detail) for gap in result.gaps],
+            granted=list(granted or []),
         )
 
     @custom_route(

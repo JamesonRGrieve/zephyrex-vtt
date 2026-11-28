@@ -350,6 +350,69 @@ def consumables(root: Path) -> list[dict[str, Any]]:
     return found
 
 
+def starting_equipment(root: Path) -> dict[str, Any]:
+    """Each class's and background's starting equipment, its first option (A) taken: the items by
+    name and count, its coins, the choices it leaves (a holy focus, a weapon of a kind), and the
+    options it passes over (the other kit, or the gold instead), from the documents' own
+    startingEquipment. Option A is the builder's default, as fixed hit points are over rolling."""
+    names: dict[str, str] = {}
+    for document in _documents(root, "equipment24", []):
+        names[f"Compendium.dnd5e.equipment24.Item.{document['_id']}"] = str(document["name"])
+
+    def resolve(document: dict[str, Any]) -> Optional[dict[str, Any]]:
+        system = document.get("system") or {}
+        entries = system.get("startingEquipment") or []
+        if not entries:
+            return None
+        children: dict[str, list[dict[str, Any]]] = {}
+        for entry in entries:
+            children.setdefault(str(entry.get("group") or ""), []).append(entry)
+        for kids in children.values():
+            kids.sort(key=lambda one: int(one.get("sort") or 0))
+        out: dict[str, Any] = {"items": [], "coins": {}, "choices": [], "passed_over": []}
+
+        def walk(entry: dict[str, Any]) -> None:
+            kind = entry.get("type")
+            kids = children.get(str(entry.get("_id")), [])
+            if kind == "OR":
+                if kids:
+                    walk(kids[0])
+                    if len(kids) > 1:
+                        out["passed_over"].append(f"{len(kids) - 1} other option{'s' if len(kids) > 2 else ''}")
+            elif kind == "AND":
+                for kid in kids:
+                    walk(kid)
+            elif kind == "linked":
+                name = names.get(str(entry.get("key") or ""))
+                if name is None:
+                    out["choices"].append(f"an item the equipment pack doesn't hold ({entry.get('key')})")
+                else:
+                    out["items"].append({"name": name, "count": int(entry.get("count") or 1)})
+            elif kind == "currency":
+                key = str(entry.get("key") or "gp")
+                out["coins"][key] = out["coins"].get(key, 0) + int(entry.get("count") or 0)
+            else:
+                out["choices"].append(" ".join(str(part) for part in (entry.get("key"), kind) if part))
+
+        for root_entry in children.get("", []):
+            walk(root_entry)
+        if system.get("wealth"):
+            out["passed_over"].append(f"{system['wealth']} GP instead")
+        return out
+
+    found: dict[str, Any] = {"classes": {}, "backgrounds": {}}
+    for pack, kind, key in (("classes24", "class", "classes"), ("origins24", "background", "backgrounds")):
+        for document in _documents(root, pack, []):
+            if document.get("type") != kind:
+                continue
+            resolved = resolve(document)
+            if resolved is not None:
+                found[key][document["name"]] = resolved
+    if not found["classes"] or not found["backgrounds"]:
+        raise RulesTextError("the classes and backgrounds no longer state their starting equipment")
+    return found
+
+
 def test_pack(root: Path) -> dict[str, Any]:
     """vtt's rules pack for the fifth-edition SRD 5.2 (rpg_systems/packs/srd-5e.json), parsed from its own text:
     a D20 Test (d20 + ability modifier + Proficiency Bonus if proficient, against a DC), the
@@ -523,6 +586,8 @@ def test_pack(root: Path) -> dict[str, Any]:
             {"slug": "hit-points", "name": "Hit Points", "cite": "Rules Glossary › Hit Points"},
             {"slug": "armor-class", "name": "Armor Class", "cite": "Rules Glossary › Armor Class"},
             {"slug": "proficiency-bonus", "name": "Proficiency Bonus", "cite": "Playing the Game › D20 Tests › Proficiency"},
+            # A character's level: its Proficiency Bonus and its Hit Point Dice (one per level) follow it.
+            {"slug": "level", "name": "Level", "cite": "Creating a Character › Character Advancement"},
         ],
         "armor_class": {"base": int(base_ac.group(1)), "characteristic": by_name[base_ac.group(2)], "cite": "Creating a Character › Armor Class"},
         # Gaining a level: up to the Character Advancement table's last, each level after the first
@@ -564,6 +629,8 @@ def test_pack(root: Path) -> dict[str, Any]:
         },
         # Consumables that heal (use_item): their healing dice and whether a use spends one.
         "consumables": consumables(root),
+        # What a built character starts carrying (rpg_builder: the wiki's give_item), option A.
+        "starting_equipment": {**starting_equipment(root), "cite": "Creating a Character › Step 5; Character Classes; Character Origins"},
         # A weapon attack: its ability by melee or range (Finesse: either), the same modifier on the
         # damage, a natural 20 a Critical Hit (the damage dice rolled twice), a natural 1 a miss.
         "attack": {

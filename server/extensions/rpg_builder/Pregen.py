@@ -59,6 +59,10 @@ class Plan:
     skills: list[str] = field(default_factory=list)  # skill slugs, proficient
     hp: Optional[int] = None
     gaps: list[Gap] = field(default_factory=list)
+    # What the character starts carrying: the class's and background's option A (the pack's
+    # starting_equipment), by item name with its count, and its coins by currency.
+    equipment: list[tuple[str, int]] = field(default_factory=list)
+    coins: dict[str, int] = field(default_factory=dict)
 
     level: int = 1
     # The species is one of several lineages the module holds ("Gnome": Forest or Rock), the
@@ -240,10 +244,22 @@ def plan(
         casting = (system.get("spellcasting") or {}).get("progression")
         if kind == "class" and casting and casting != "none":
             result.gaps.append(Gap("spells", f"{document.name}'s spells known, prepared and slots by level: chosen by the player"))
-        if system.get("startingEquipment"):
-            wealth = system.get("wealth")
-            alternative = f", or {wealth} GP instead" if wealth else ""
-            result.gaps.append(Gap("equipment", f"{document.name}'s starting equipment: choose its option{alternative}"))
+        if kind in ("class", "background"):
+            kit = ((pack.get("starting_equipment") or {}).get(f"{kind}es" if kind == "class" else f"{kind}s") or {}).get(document.name)
+            if kit is None:
+                if system.get("startingEquipment"):
+                    result.gaps.append(Gap("equipment", f"{document.name}'s starting equipment: not in the rules pack, choose it"))
+            else:
+                # Option A, as fixed hit points over rolling: what the player could take instead stays open.
+                result.equipment.extend((str(one["name"]), int(one["count"])) for one in kit.get("items") or [])
+                for currency, count in (kit.get("coins") or {}).items():
+                    result.coins[currency] = result.coins.get(currency, 0) + int(count)
+                for choice in kit.get("choices") or []:
+                    result.gaps.append(Gap("equipment", f"{document.name}'s starting equipment: choose {choice}"))
+                if kit.get("passed_over"):
+                    result.gaps.append(
+                        Gap("equipment", f"{document.name}'s starting equipment: option A given; instead, {' or '.join(kit['passed_over'])}")
+                    )
 
     result.saves = list(dict.fromkeys(result.saves))
     result.skills = list(dict.fromkeys(result.skills))
