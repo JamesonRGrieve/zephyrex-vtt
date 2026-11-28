@@ -127,18 +127,23 @@ class RPGBuilderExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("build_campaign_pregens")
-    async def build_campaign_pregens(cls, requester_id: str, campaign_id: str, level: Optional[int] = None) -> dict[str, Any]:
+    async def build_campaign_pregens(
+        cls, requester_id: str, campaign_id: str, level: Optional[int] = None, fill: bool = False, dry_run: bool = False
+    ) -> dict[str, Any]:
         """Build a campaign's (a scenario's) pregens to its starting level, as a starting-level slider
         commits: ``level`` sets the campaign's starting level first (within the pack's maximum), then
-        every player character with a builder line is built or re-levelled to it. Returns
-        {campaign_id, starting_level, results: [build_pregen's report each], skipped: [{person_id,
-        name, reason}]}; each result's gaps are its open choices. The campaign's GM only."""
-        return cls.builder(requester_id).campaign_pregens_for(PregensRequest(campaign_id=campaign_id, level=level)).model_dump()
+        every player character with a builder line is built or re-levelled to it (its sheet replaced).
+        ``fill`` keeps each authored sheet and adds only what it lacks (Level, the starting kit);
+        ``dry_run`` writes nothing, the level included. Returns {campaign_id, starting_level,
+        results: [build_pregen's report each], skipped: [{person_id, name, reason}]}; each result's
+        gaps are its open choices. The campaign's GM only."""
+        body = PregensRequest(campaign_id=campaign_id, level=level, fill=fill, dry_run=dry_run)
+        return cls.builder(requester_id).campaign_pregens_for(body).model_dump()
 
     @classmethod
     @ability("build_pregen")
     async def build_pregen(
-        cls, requester_id: str, person_id: str, replace: bool = False, dry_run: bool = False, level: Optional[int] = None
+        cls, requester_id: str, person_id: str, replace: bool = False, dry_run: bool = False, level: Optional[int] = None, fill: bool = False
     ) -> dict[str, Any]:
         """Give a pregen its starting sheet by the SRD's creation rules (a setting's pc with no campaign,
         for its owner; or a campaign's character, a scenario's pregen, for the campaign's GM),
@@ -146,11 +151,13 @@ class RPGBuilderExtension(AbstractStaticExtension):
         module: its class, background and species, the standard array as the SRD places it for the
         class, the skills and features granted outright. Every choice the rules leave open and its data
         doesn't settle is a gap, reported and not guessed. Returns {pregen: {built, written, abilities,
-        saves, skills, features, hp, gaps: [{what, detail}], ...}}. ``dry_run`` writes nothing; a sheet
-        already there is refused unless ``replace``. It is built to ``level``, else its campaign's
+        saves, skills, features, hp, gaps: [{what, detail}], granted, coins, ...}}. ``dry_run`` writes
+        nothing; a sheet already there is refused unless ``replace`` (overwrite it with the SRD build)
+        or ``fill`` (keep it, its authored scores and hit points, and add only the resources it lacks,
+        Level, and the starting kit). Starting equipment (option A) is given through the wiki's give_item. It is built to ``level``, else its campaign's
         ``starting_level``, else 1: each level after the first adds the class's fixed hit points, and
         the features, subclass, ability increases and spells it brings are granted or reported open."""
-        body = PregenRequest(person_id=person_id, replace=replace, dry_run=dry_run, level=level)
+        body = PregenRequest(person_id=person_id, replace=replace, dry_run=dry_run, level=level, fill=fill)
         return {"pregen": cls.builder(requester_id).build_pregen_for(body).model_dump()}
 
     @classmethod

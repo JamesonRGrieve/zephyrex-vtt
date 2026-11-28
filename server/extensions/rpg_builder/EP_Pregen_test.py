@@ -375,3 +375,35 @@ def test_a_built_pregen_carries_its_class_kit_once(server: TestClient, world: di
 
     again = _build(server, owner, brann["id"], replace=True).json()["pregen"]
     assert again["granted"] == [], "nothing given twice"
+
+
+def test_fill_keeps_an_authored_sheet_and_adds_only_its_level_and_kit(server: TestClient, world: dict[str, Any]) -> None:
+    """Zephyrex RPG, 2026-11-28: the vault's pregens have their own scores and hit points (Pip 27/27),
+    which replace would overwrite with the SRD build; fill keeps them and adds what's missing."""
+    owner, registry = world["owner"], world["registry"]
+    fifth = next(one for one in GameSystemManager(requester_id=env("ROOT_ID"), model_registry=registry).list(slug="srd-5e"))
+    mill = _create(server, owner, "campaign", name="The Mill", user_id=owner.id, game_system_id=fifth.id, starting_level=3)
+    _create(server, owner, "item", name="Chain Mail", campaign_id=mill["id"])
+    pip = _create(
+        server, owner, "person", name="Pip", kind="pc", campaign_id=mill["id"],
+        description="Level 1 Human Fighter, Acolyte background (SRD 5.2.1).",
+    )
+    traits = TraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
+
+    def template(kind: str, slug: str) -> str:
+        return str(next(one for one in traits.list(game_system_id=fifth.id, kind=kind, slug=slug) if one.campaign_id is None).id)
+
+    _create(server, owner, "person_trait", person_id=pip["id"], trait_id=template("resource", "hit-points"), value=27)
+    _create(server, owner, "person_trait", person_id=pip["id"], trait_id=template("characteristic", "strength"), value=18)
+
+    dry = _build(server, owner, pip["id"], fill=True, dry_run=True).json()["pregen"]
+    assert dry["written"] == 2 and dry["granted"] == ["Chain Mail"], "Level and Proficiency Bonus, and the kit, would be added"
+    got = _build(server, owner, pip["id"], fill=True)
+    assert got.status_code == 200, got.text
+    assert got.json()["pregen"]["granted"] == ["Chain Mail"]
+    rows = PersonTraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
+    held = {str(row.trait_id): row.value for row in rows.list(filters=[rows.DB.deleted_at.is_(None)], person_id=pip["id"])}
+    assert held[template("resource", "hit-points")] == 27 and held[template("characteristic", "strength")] == 18, "authored values kept"
+    assert held[template("resource", "level")] == 3, "the campaign's starting level"
+    again = _build(server, owner, pip["id"], fill=True).json()["pregen"]
+    assert (again["written"], again["granted"]) == (0, []), "nothing twice"

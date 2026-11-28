@@ -232,6 +232,11 @@ class PregenRequest(PlainModel):
     person_id: str
     level: Optional[int] = Field(None, ge=1, description="The level to build to; none is its campaign's starting level, else 1")
     replace: bool = Field(False, description="Overwrite a sheet the pregen already has")
+    fill: bool = Field(
+        False,
+        description="Keep a sheet the pregen already has (its authored scores, hit points, skills) and add only the resources it "
+        "lacks (Level, so its Hit Point Dice) and the starting kit; replace wins over it",
+    )
     dry_run: bool = Field(False, description="Report what would be built and what stays open; write nothing")
 
 
@@ -262,6 +267,8 @@ class LevelsResultEnvelope(PlainModel):
 class PregensRequest(PlainModel):
     campaign_id: str
     level: Optional[int] = Field(None, ge=1, description="Set the campaign's starting level first; none builds to the one it has")
+    fill: bool = Field(False, description="Keep each sheet and add only what it lacks (Level, the kit), as build_pregen's fill")
+    dry_run: bool = Field(False, description="Report what each build would write and give; write nothing")
 
 
 class PregensEnvelope(PlainModel):
@@ -670,14 +677,17 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         if body.level is not None:
             if body.level > levels.starting_level_max:
                 raise _refuse(f"This campaign's characters start at level {levels.starting_level_max} at most")
-            self._trusted(CampaignManager).update_trusted(id=body.campaign_id, starting_level=body.level)
+            if not body.dry_run:
+                self._trusted(CampaignManager).update_trusted(id=body.campaign_id, starting_level=body.level)
         level = body.level if body.level is not None else levels.starting_level
         results: list[PregenOut] = []
         skipped: list[dict[str, Any]] = []
         people = self._live(self._trusted(PersonManager), campaign_id=body.campaign_id)
         for person in sorted((one for one in people if getattr(one, "kind", None) == "pc"), key=lambda one: one.name or ""):
             try:
-                built = self.build_pregen_for(PregenRequest(person_id=person.id, replace=True, level=level))
+                built = self.build_pregen_for(
+                    PregenRequest(person_id=person.id, replace=not body.fill, fill=body.fill, level=level, dry_run=body.dry_run)
+                )
             except HTTPException as error:
                 detail = error.detail.get("message") if isinstance(error.detail, dict) else str(error.detail)
                 skipped.append({"person_id": person.id, "name": person.name, "reason": detail})
@@ -756,6 +766,8 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         rows = self._trusted(PersonTraitManager)
         existing = self._live(rows, person_id=person.id)
         adopted = 0
+        if existing and body.fill and not body.replace:
+            return self._fill(person, campaign, pack, line, result, feature_ids, existing, by_slug, system_level, body.dry_run)
         if system_level and existing and not body.replace:
             theirs = [row.id for row in existing if str(getattr(row, "created_by_user_id", None) or "") != template]
             if theirs and not body.dry_run:
@@ -803,6 +815,35 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         elif result.buildable:
             granted = self._grant_kit(person, campaign, result, str(self.requester.id), dry_run=True)
         return self._pregen_out(person, pack, line, result, feature_ids, existing, result.buildable, written, system_level, adopted, granted)
+
+    def _fill(
+        self, person: Any, campaign: Any, pack: dict[str, Any], line: Any, result: Any, feature_ids: list[tuple[str, str]],
+        existing: list[Any], by_slug: dict[tuple[str, str], str], system_level: bool, dry_run: bool,
+    ) -> PregenOut:
+        """An authored sheet kept as it is (Zephyrex RPG, 2026-11-28: the vault's pregens have their own
+        scores and hit points, which a rebuild would overwrite): only the resources it holds no value
+        for are added (Level, at the level built to, so a rest has its Hit Point Dice), and the
+        starting kit is given (nothing already carried twice)."""
+        held = {str(row.trait_id) for row in existing}
+        values = {"level": result.level, "hit-points": result.hp}
+        if pack.get("proficiency"):
+            values["proficiency-bonus"] = proficiency_bonus(pack, result.level)
+        missing = [
+            {"trait_id": by_slug[("resource", slug)], "value": float(value)}
+            for slug, value in values.items()
+            if value is not None and ("resource", slug) in by_slug and str(by_slug[("resource", slug)]) not in held
+        ]
+        template = str(env("TEMPLATE_ID"))
+        writer = str(env("SYSTEM_ID")) if system_level else str(self.requester.id)
+        if result.buildable and missing and not dry_run:
+            rows = PersonTraitManager(requester_id=writer, model_registry=self.model_registry)
+            made = [rows.create(person_id=person.id, **row).id for row in missing]
+            if system_level:
+                _reown(self._trusted(PersonTraitManager), [str(one) for one in made], template)
+        granted = self._grant_kit(person, campaign, result, writer, dry_run=dry_run) if result.buildable else []
+        return self._pregen_out(
+            person, pack, line, result, feature_ids, existing, result.buildable, len(missing) if result.buildable else 0, system_level, 0, granted
+        )
 
     def _grant_kit(self, person: Any, campaign: Any, result: Any, writer: str, dry_run: bool = False) -> list[str]:
         """The starting equipment the plan gives (option A) put in the character's hands through the
