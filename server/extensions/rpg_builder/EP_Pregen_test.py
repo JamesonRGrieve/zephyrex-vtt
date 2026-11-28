@@ -342,16 +342,27 @@ def test_a_built_pregen_carries_its_class_kit_once(server: TestClient, world: di
     owner, registry = world["owner"], world["registry"]
     fifth = next(one for one in GameSystemManager(requester_id=env("ROOT_ID"), model_registry=registry).list(slug="srd-5e"))
     ford = _create(server, owner, "campaign", name="The Ford", user_id=owner.id, game_system_id=fifth.id)
-    for name, stack in (("Chain Mail", 1), ("Greatsword", 1), ("Flail", 1), ("Javelin", 20), ("Dungeoneer's Pack", 1), ("Gold Piece", 1000)):
-        _create(server, owner, "item", name=name, stack_size=stack, campaign_id=ford["id"])
+    # The 2014 chain mail sits beside the 2024 one, as compendium_import keeps both editions.
+    _create(server, owner, "item", name="Chain Mail", campaign_id=ford["id"], provenance="official", source="D&D 5e SRD 5.1 (CC-BY-4.0)")
+    kept: dict[str, str] = {}
+    for name, stack in (("Chain Mail", 1), ("Greatsword", 1), ("Flail", 1), ("Javelin", 20), ("Dungeoneer's Pack", 1)):
+        made = _create(
+            server, owner, "item", name=name, stack_size=stack, campaign_id=ford["id"], provenance="official", source="D&D 5e SRD 5.2.1 (CC-BY-4.0)",
+        )
+        kept[name] = made["id"]
     brann = _create(
         server, owner, "person", name="Brann", kind="pc", campaign_id=ford["id"],
         description="Level 1 Human Fighter, Acolyte background (SRD 5.2.1).",
     )
+    kit = ["Chain Mail", "Greatsword", "Flail", "Javelin ×8", "Dungeoneer's Pack"]
+    # A dry run reports what would be given, and what the wiki lacks, giving nothing.
+    dry = _build(server, owner, brann["id"], dry_run=True).json()["pregen"]
+    assert dry["granted"] == kit and dry["coins"] == {"gp": 4}
+    assert "No item called 'Book' in the wiki: not given" in [gap["detail"] for gap in dry["gaps"]]
     built = _build(server, owner, brann["id"])
     assert built.status_code == 200, built.text
     got = built.json()["pregen"]
-    assert got["granted"] == ["Chain Mail", "Greatsword", "Flail", "Javelin ×8", "Dungeoneer's Pack", "Gold Piece ×4"]
+    assert got["granted"] == kit and got["coins"] == {"gp": 4}, "the coins are the sheet's, not items"
     details = [gap["detail"] for gap in got["gaps"] if gap["what"] == "equipment"]
     assert any("option A given; instead," in one for one in details)
     assert "No item called 'Book' in the wiki: not given" in details, "the Acolyte's book has no wiki item here"
@@ -359,7 +370,8 @@ def test_a_built_pregen_carries_its_class_kit_once(server: TestClient, world: di
     carried = loaded_ability(registry, "rpg_core", "items_carried")(registry, str(env("SYSTEM_ID")), person_ids=[brann["id"]])
     carried = asyncio.run(carried) if hasattr(carried, "__await__") else carried
     held = {one["name"]: one["quantity"] for one in carried["items"][brann["id"]]}
-    assert held == {"Chain Mail": 1, "Greatsword": 1, "Flail": 1, "Javelin": 8, "Dungeoneer's Pack": 1, "Gold Piece": 4}
+    assert {one["item_id"] for one in carried["items"][brann["id"]]} == set(kept.values()), "the 5.2.1 chain mail, the pregen's edition"
+    assert held == {"Chain Mail": 1, "Greatsword": 1, "Flail": 1, "Javelin": 8, "Dungeoneer's Pack": 1}
 
     again = _build(server, owner, brann["id"], replace=True).json()["pregen"]
     assert again["granted"] == [], "nothing given twice"

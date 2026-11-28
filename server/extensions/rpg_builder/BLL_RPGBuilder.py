@@ -32,15 +32,6 @@ from zephyrex.pydantic2.fastapi import RouterMixin
 from zephyrex.pydantic2.fastapi.types import RouteType
 from zephyrex.pydantic2.registry import BaseModel  # type: ignore[attr-defined]
 
-# A kit's coins (the pack's currency keys) as the wiki names its coin items.
-CURRENCY_NAMES = {
-    "cp": ("Copper Piece", "Copper Pieces"),
-    "sp": ("Silver Piece", "Silver Pieces"),
-    "ep": ("Electrum Piece", "Electrum Pieces"),
-    "gp": ("Gold Piece", "Gold Pieces"),
-    "pp": ("Platinum Piece", "Platinum Pieces"),
-}
-
 
 def _awaited(answer: Any) -> Any:
     """An ability's answer, awaited when a backend-routed ability hands back a coroutine."""
@@ -303,8 +294,10 @@ class PregenOut(PlainModel):
     hp: Optional[int] = Field(None, description="Level-1 hit points from these scores (before any open ability increase)")
     gaps: list[PregenGapOut] = Field(default_factory=list, description="Choices the rules leave open that the pregen's data doesn't settle")
     granted: list[str] = Field(
-        default_factory=list, description="The starting equipment given to carry (the wiki's give_item), e.g. 'Javelin ×8'; what they already carried isn't given again"
+        default_factory=list,
+        description="The starting equipment given to carry (the wiki's give_item), e.g. 'Javelin ×8', or in a dry run what would be; what they already carried isn't given again",
     )
+    coins: dict[str, int] = Field(default_factory=dict, description="The starting kit's coins by currency (gp…): the sheet's, not items")
 
 
 class PregenResultEnvelope(PlainModel):
@@ -768,7 +761,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
             if theirs and not body.dry_run:
                 _reown(rows, theirs, template)
             adopted = len(theirs)
-            granted = [] if body.dry_run or not result.buildable else self._grant_kit(person, campaign, result, system_id_user)
+            granted = self._grant_kit(person, campaign, result, system_id_user, dry_run=body.dry_run) if result.buildable else []
             return self._pregen_out(person, pack, line, result, feature_ids, existing, False, 0, system_level, adopted, granted)
         if existing and not body.replace and not body.dry_run:
             raise _refuse(f"{person.name or 'This pregen'} already has a sheet; pass replace to overwrite it")
@@ -807,18 +800,23 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
                 _reown(rows, [str(one) for one in made], template)
             written = len(wanted)
             granted = self._grant_kit(person, campaign, result, writer)
+        elif result.buildable:
+            granted = self._grant_kit(person, campaign, result, str(self.requester.id), dry_run=True)
         return self._pregen_out(person, pack, line, result, feature_ids, existing, result.buildable, written, system_level, adopted, granted)
 
-    def _grant_kit(self, person: Any, campaign: Any, result: Any, writer: str) -> list[str]:
+    def _grant_kit(self, person: Any, campaign: Any, result: Any, writer: str, dry_run: bool = False) -> list[str]:
         """The starting equipment the plan gives (option A) put in the character's hands through the
-        wiki's give_item, as ``writer``: each item matched by name among the campaign's own items,
-        then its setting's, then its game system's; one they already carry isn't given again, so a
-        rebuild never doubles it. An item or coin the wiki has no Item for is reported as a gap."""
+        wiki's give_item, as ``writer``: each item matched by name (the packs' own names, as the
+        wiki's compendium_import keeps them) among the campaign's own items, then its setting's,
+        then its game system's; one they already carry isn't given again, so a rebuild never
+        doubles it. An item the wiki has no Item for is reported as a gap. A dry run matches and
+        reports without giving. The kit's coins aren't items (the packs have none): they are
+        reported as ``coins``."""
         from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
 
         give = loaded_ability(self.model_registry, "rpg_core", "give_item")
         carried_by = loaded_ability(self.model_registry, "rpg_core", "items_carried")
-        wanted = list(result.equipment) + [(currency, count) for currency, count in result.coins.items() if count]
+        wanted = list(result.equipment)
         if not wanted:
             return []
         if give is None or carried_by is None:
@@ -828,20 +826,23 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         have = {str(one.get("item_id")) for one in ((carried or {}).get("items") or {}).get(str(person.id), [])}
         granted: list[str] = []
         for name, count in wanted:
-            item = self._item_named(campaign, CURRENCY_NAMES.get(name, (name,)))
+            item = self._item_named(campaign, (name,), result.line.edition if result.line else None)
             if item is None:
                 result.gaps.append(Gap("equipment", f"No item called {name!r} in the wiki: not given"))
                 continue
             if str(item.id) in have:
                 continue
-            _awaited(give(self.model_registry, writer, person_id=str(person.id), item_id=str(item.id), quantity=int(count)))
+            if not dry_run:
+                _awaited(give(self.model_registry, writer, person_id=str(person.id), item_id=str(item.id), quantity=int(count)))
             have.add(str(item.id))
             granted.append(f"{item.name} ×{count}" if count > 1 else str(item.name))
         return granted
 
-    def _item_named(self, campaign: Any, names: tuple[str, ...]) -> Any | None:
+    def _item_named(self, campaign: Any, names: tuple[str, ...], edition: Optional[str] = None) -> Any | None:
         """The wiki Item of one of ``names`` (any case): the campaign's own, else its setting's,
-        else its game system's shared one."""
+        else its game system's shared one; where two editions' items share the name (the wiki's
+        compendium_import keeps SRD 5.1 and 5.2.1 side by side), the one whose source names
+        ``edition``."""
         try:
             from zephyrex.extensions.world_inventory.BLL_WorldInventory import ItemManager  # type: ignore[import-not-found]
         except ImportError:
@@ -850,6 +851,8 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         wanted = {one.casefold() for one in names}
         found = [one for name in names for one in items.list(name=name)]
         found = [one for one in found if str(one.name or "").casefold() in wanted]
+        if edition:
+            found.sort(key=lambda one: f"SRD {edition}" not in str(getattr(one, "source", "") or ""))
         setting = getattr(campaign, "setting_id", None) if campaign is not None else None
         system = getattr(campaign, "game_system_id", None) if campaign is not None else None
         for keep in (
@@ -888,6 +891,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
             hp=result.hp,
             gaps=[PregenGapOut(what=gap.what, detail=gap.detail) for gap in result.gaps],
             granted=list(granted or []),
+            coins=dict(getattr(result, "coins", {}) or {}),
         )
 
     @custom_route(
