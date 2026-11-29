@@ -413,6 +413,57 @@ def starting_equipment(root: Path) -> dict[str, Any]:
     return found
 
 
+# The operator's homebrew treasure rule (2026-11-29, "Homebrew table (Recommended)"): the SRD 5.2.1 has no
+# treasure tables, so the chances and the coins are house rules; what is rolled on is the SRD's own.
+LOCATION_LOOT_RULE = {
+    "trinket_chance": 1.0,
+    "trade_goods_chance": 0.5,
+    "trade_goods_max_weight_lb": 10,
+    "magic_item_chance": 0.1,
+    "coins": {"formula": "1d6*10*@level", "currency": "gp"},
+}
+RARITIES = {"Common": "common", "Uncommon": "uncommon", "Rare": "rare", "Very Rare": "veryRare", "Legendary": "legendary"}
+
+
+def location_loot(root: Path) -> dict[str, Any]:
+    """Generated location loot (rpg_dice roll_location_loot), labelled homebrew: the operator's chances
+    and coins over the SRD's own tables: the Trinkets table, the trade goods a hand can carry, and a
+    magic item of the rarity the SRD's Random Magic Item Rarity by Level gives."""
+    source = root / "packs" / "_source"
+    trinkets = yaml.safe_load((source / "tables24" / "creating-a-character" / "trinkets.yml").read_text(encoding="utf-8"))
+    table = [{"range": list(one["range"]), "text": _plain(one.get("description") or one.get("text") or one.get("name"))} for one in trinkets["results"]]
+    goods = []
+    for document in _documents(root, "tradegoods", []):
+        system = document.get("system") or {}
+        weight = float(((system.get("weight") or {}).get("value")) or 0)
+        if weight <= LOCATION_LOOT_RULE["trade_goods_max_weight_lb"]:
+            goods.append({"name": document["name"], "price": system.get("price"), "weight_lb": weight})
+    bands = []
+    for path in sorted((source / "tables24" / "magic-items" / "random-magic-item-rarity-by-level").glob("level-*.yml")):
+        band = yaml.safe_load(path.read_text(encoding="utf-8"))
+        low, high = _range(str(band["name"]).replace("Level ", "").replace("-", "–"))
+        results = [{"range": list(one["range"]), "rarity": RARITIES[_plain(one.get("description") or one.get("text") or one.get("name"))]} for one in band["results"]]
+        bands.append({"levels": [low, high], "die": band.get("formula") or "1d100", "results": results})
+    bands.sort(key=lambda one: one["levels"][0])
+    by_rarity: dict[str, list[str]] = {}
+    for document in _documents(root, "equipment24", []):
+        rarity = (document.get("system") or {}).get("rarity")
+        if rarity in RARITIES.values():
+            by_rarity.setdefault(rarity, []).append(str(document["name"]))
+    for names in by_rarity.values():
+        names.sort()
+    if len(table) != 100 or not goods or not bands or not by_rarity:
+        raise RulesTextError("the trinkets, trade goods or magic item tables no longer read as they did")
+    return {
+        "homebrew": True,
+        "label": "Homebrew (the operator, 2026-11-29): the SRD has no treasure tables. The chances, the coins and the trade goods' weight limit are house rules; the tables rolled on are the SRD's.",
+        "rule": LOCATION_LOOT_RULE,
+        "trinkets": {"die": trinkets.get("formula") or "1d100", "table": table, "cite": "Creating a Character › Trinkets (SRD 5.2.1)"},
+        "trade_goods": {"goods": sorted(goods, key=lambda one: one["name"]), "cite": "Equipment › Trade Goods (SRD 5.1)"},
+        "magic_items": {"rarity_by_level": bands, "by_rarity": by_rarity, "cite": "Magic Items › Random Magic Item Rarity by Level (SRD 5.2.1)"},
+    }
+
+
 def test_pack(root: Path) -> dict[str, Any]:
     """vtt's rules pack for the fifth-edition SRD 5.2 (rpg_systems/packs/srd-5e.json), parsed from its own text:
     a D20 Test (d20 + ability modifier + Proficiency Bonus if proficient, against a DC), the
@@ -631,6 +682,8 @@ def test_pack(root: Path) -> dict[str, Any]:
         "consumables": consumables(root),
         # What a built character starts carrying (rpg_builder: the wiki's give_item), option A.
         "starting_equipment": {**starting_equipment(root), "cite": "Creating a Character › Step 5; Character Classes; Character Origins"},
+        # Generated loot at every location (rpg_dice roll_location_loot): homebrew, labelled so.
+        "location_loot": location_loot(root),
         # A weapon attack: its ability by melee or range (Finesse: either), the same modifier on the
         # damage, a natural 20 a Critical Hit (the damage dice rolled twice), a natural 1 a miss.
         "attack": {

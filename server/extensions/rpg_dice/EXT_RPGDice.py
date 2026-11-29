@@ -158,3 +158,34 @@ class RPGDiceExtension(AbstractStaticExtension):
         resources (wounds, fate…), origin steps, other abilities and owned gear, with has_sheet false
         when they have no characteristics yet. For the campaign's GM or the character's own player."""
         return cls.dice(requester_id).sheet_for(SheetRequest(person_id=person_id)).model_dump()
+
+    @classmethod
+    @ability("roll_location_loot")
+    async def roll_location_loot(cls, requester_id: str, campaign_id: str, dry_run: bool = False) -> dict[str, Any]:
+        """Generated loot at every location of a campaign, rolled once a playthrough (call it after a
+        start's copy): the pack's homebrew table over the SRD's own (srd-5e, the operator's rule of
+        2026-11-29: a Trinket always, trade goods 1 in 2, a magic item 1 in 10 of the rarity the
+        campaign's starting level gives, and d6 × 10 × starting level gp). What is rolled lies at the
+        location as the wiki's item instances (items_at shows it, take_item takes it); authored loot
+        is never touched; a location already rolled is skipped. A trade good or magic item the wiki
+        has no item for is a gap, not invented. ``dry_run`` rolls and reports, placing nothing (and a
+        later real run rolls afresh). Returns {campaign_id, level, dry_run, homebrew, rolled:
+        [{location_id, name, items: [{name, quantity, kind, item_instance_id}], coins, gaps}],
+        already_rolled}. The campaign's GM only."""
+        from fastapi import HTTPException
+
+        from zephyrex.extensions.rpg_dice.BLL_RPGDice import CampaignManager, live_draw
+        from zephyrex.extensions.rpg_dice.Loot import LocationLoot
+        from zephyrex.lib.Environment import env
+
+        dice = cls.dice(requester_id)
+        try:
+            campaign = CampaignManager(requester_id=env("ROOT_ID"), model_registry=dice.model_registry).get(id=campaign_id)
+        except HTTPException as error:
+            raise HTTPException(status_code=404, detail={"message": "Request searched CampaignModel and could not find the required record."}) from error
+        owners = {str(one) for one in (campaign.user_id, getattr(campaign, "created_by_user_id", None)) if one}
+        if getattr(campaign, "deleted_at", None) is not None or (
+            str(requester_id) not in owners and str(requester_id) not in {str(env("ROOT_ID")), str(env("SYSTEM_ID"))}
+        ):
+            raise HTTPException(status_code=404, detail={"message": "Request searched CampaignModel and could not find the required record."})
+        return LocationLoot(dice.model_registry, requester_id, campaign, dice._pack_for(campaign), live_draw).roll_all(dry_run)

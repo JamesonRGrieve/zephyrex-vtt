@@ -31,7 +31,7 @@ from zephyrex.extensions.rpg_dice.Check import Contribution, Step, check, resolv
 from zephyrex.extensions.rpg_dice.Dice import MAX_FORMULA_LENGTH, DiceError, roll
 from zephyrex.extensions.rpg_dice.Percentile import TestError
 from zephyrex.extensions.rpg_dice.Percentile import test as percentile_test
-from zephyrex.extensions.rpg_core.BLL_RPGCore import CampaignManager  # type: ignore[import-not-found]
+from zephyrex.extensions.rpg_core.BLL_RPGCore import CampaignManager, CampaignModel  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_systems.BLL_RPGSystems import GameSystemManager, GameSystemModel  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_systems.Packs import load_pack  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_dice.D20 import d20_test  # type: ignore[import-not-found]
@@ -173,6 +173,53 @@ class RollTableEntryModel(
         range_high: Optional[NumericalSearchModel] = None
 
 
+class LocationLootModel(
+    ApplicationModel.Optional,
+    UpdateMixinModel.Optional,
+    CampaignModel.Reference.Optional,
+    metaclass=ModelMeta,
+):
+    """That a campaign's location has had its generated loot (roll_location_loot, Loot.py), and what
+    it was: rolled once a playthrough, never again."""
+
+    Manager: ClassVar[Type["LocationLootManager"]] = None
+    location_id: Optional[str] = Field(None, description="The wiki location rolled for")
+    result: Optional[str] = Field(None, description="What was rolled and placed, as JSON text")
+    table_comment: ClassVar[str] = "A location's generated loot, rolled once a playthrough (homebrew table over the SRD's)"
+
+    class Create(BaseModel, CampaignModel.Reference.ID):
+        location_id: str = Field(..., max_length=64)
+        result: Optional[str] = None
+
+    class Update(BaseModel):
+        result: Optional[str] = None
+
+    class Search(ApplicationModel.Search, CampaignModel.Reference.ID.Search):
+        location_id: Optional[StringSearchModel] = None
+
+
+class LocationLootManager(AbstractBLLManager, RouterMixin):
+    """Written by the server alone (roll_location_loot, after its GM check); anyone else is refused."""
+
+    _model = LocationLootModel
+
+    def _server_only(self) -> None:
+        if str(self.requester.id) not in {str(env("ROOT_ID")), str(env("SYSTEM_ID"))}:
+            raise HTTPException(status_code=403, detail={"message": "Generated loot is recorded by roll_location_loot"})
+
+    def create(self, **kwargs: Any) -> Any:
+        self._server_only()
+        return super().create(**kwargs)
+
+    def update(self, id: str, **kwargs: Any) -> Any:
+        self._server_only()
+        return super().update(id=id, **kwargs)
+
+    def delete(self, id: str) -> Any:
+        self._server_only()
+        return super().delete(id=id)
+
+
 class DiceFormulaManager(AbstractBLLManager, RouterMixin):
     _model = DiceFormulaModel
 
@@ -188,6 +235,7 @@ class RollTableEntryManager(AbstractBLLManager, RouterMixin):
 DiceFormulaModel.Manager = DiceFormulaManager
 RollTableModel.Manager = RollTableManager
 RollTableEntryModel.Manager = RollTableEntryManager
+LocationLootModel.Manager = LocationLootManager
 
 ALL_MODELS: list[type] = [DiceFormulaModel, RollTableModel, RollTableEntryModel]
 

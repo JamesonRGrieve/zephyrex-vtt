@@ -21,6 +21,7 @@ from zephyrex.extensions.rpg_builder.Npcs import pick
 from zephyrex.extensions.rpg_builder.Pregen import Document, Gap, name_key, parse_line, plan
 from zephyrex.extensions.rpg_dice.BLL_RPGDice import CampaignManager, DiceManager, stat_name  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_dice.D20 import proficiency_bonus  # type: ignore[import-not-found]
+from zephyrex.extensions.rpg_dice.Items import item_named  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_modules.BLL_RPGModules import CampaignModuleManager, ModuleRecordManager  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_systems.BLL_RPGSystems import GameSystemManager  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_systems.Packs import load_pack  # type: ignore[import-not-found]
@@ -867,7 +868,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         have = {str(one.get("item_id")) for one in ((carried or {}).get("items") or {}).get(str(person.id), [])}
         granted: list[str] = []
         for name, count in wanted:
-            item = self._item_named(campaign, (name,), result.line.edition if result.line else None)
+            item = item_named(self.model_registry, campaign, (name,), result.line.edition if result.line else None)
             if item is None:
                 result.gaps.append(Gap("equipment", f"No item called {name!r} in the wiki: not given"))
                 continue
@@ -878,33 +879,6 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
             have.add(str(item.id))
             granted.append(f"{item.name} ×{count}" if count > 1 else str(item.name))
         return granted
-
-    def _item_named(self, campaign: Any, names: tuple[str, ...], edition: Optional[str] = None) -> Any | None:
-        """The wiki Item of one of ``names`` (any case): the campaign's own, else its setting's,
-        else its game system's shared one; where two editions' items share the name (the wiki's
-        compendium_import keeps SRD 5.1 and 5.2.1 side by side), the one whose source names
-        ``edition``."""
-        try:
-            from zephyrex.extensions.world_inventory.BLL_WorldInventory import ItemManager  # type: ignore[import-not-found]
-        except ImportError:
-            return None
-        items = ItemManager(requester_id=str(env("SYSTEM_ID")), model_registry=self.model_registry)
-        wanted = {one.casefold() for one in names}
-        found = [one for name in names for one in items.list(name=name)]
-        found = [one for one in found if str(one.name or "").casefold() in wanted]
-        if edition:
-            found.sort(key=lambda one: f"SRD {edition}" not in str(getattr(one, "source", "") or ""))
-        setting = getattr(campaign, "setting_id", None) if campaign is not None else None
-        system = getattr(campaign, "game_system_id", None) if campaign is not None else None
-        for keep in (
-            lambda one: campaign is not None and str(getattr(one, "campaign_id", "") or "") == str(campaign.id),
-            lambda one: setting is not None and not getattr(one, "campaign_id", None) and str(getattr(one, "setting_id", "") or "") == str(setting),
-            lambda one: system is not None and not getattr(one, "campaign_id", None) and str(getattr(one, "game_system_id", "") or "") == str(system),
-        ):
-            match = next((one for one in found if keep(one)), None)
-            if match is not None:
-                return match
-        return None
 
     @staticmethod
     def _pregen_out(

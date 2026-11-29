@@ -1831,6 +1831,1346 @@
     },
     "cite": "Creating a Character › Step 5; Character Classes; Character Origins"
   },
+  "location_loot": {
+    "homebrew": true,
+    "label": "Homebrew (the operator, 2026-11-29): the SRD has no treasure tables. The chances, the coins and the trade goods' weight limit are house rules; the tables rolled on are the SRD's.",
+    "rule": {
+      "trinket_chance": 1.0,
+      "trade_goods_chance": 0.5,
+      "trade_goods_max_weight_lb": 10,
+      "magic_item_chance": 0.1,
+      "coins": {
+        "formula": "1d6*10*@level",
+        "currency": "gp"
+      }
+    },
+    "trinkets": {
+      "die": "1d100",
+      "table": [
+        {
+          "range": [
+            1,
+            1
+          ],
+          "text": "A mummified goblin hand"
+        },
+        {
+          "range": [
+            2,
+            2
+          ],
+          "text": "A crystal that faintly glows in moonlight"
+        },
+        {
+          "range": [
+            3,
+            3
+          ],
+          "text": "A gold coin minted in an unknown land"
+        },
+        {
+          "range": [
+            4,
+            4
+          ],
+          "text": "A diary written in a language you don’t know"
+        },
+        {
+          "range": [
+            5,
+            5
+          ],
+          "text": "A brass ring that never tarnishes"
+        },
+        {
+          "range": [
+            6,
+            6
+          ],
+          "text": "An old chess piece made from glass"
+        },
+        {
+          "range": [
+            7,
+            7
+          ],
+          "text": "A pair of knucklebone dice, each with a skull symbol on the side that would normally show six pips"
+        },
+        {
+          "range": [
+            8,
+            8
+          ],
+          "text": "A small idol depicting a nightmarish creature that gives you unsettling dreams when you sleep near it"
+        },
+        {
+          "range": [
+            9,
+            9
+          ],
+          "text": "A lock of someone’s hair"
+        },
+        {
+          "range": [
+            10,
+            10
+          ],
+          "text": "The deed for a parcel of land in a realm unknown to you"
+        },
+        {
+          "range": [
+            11,
+            11
+          ],
+          "text": "A 1-ounce block made from an unknown material"
+        },
+        {
+          "range": [
+            12,
+            12
+          ],
+          "text": "A small cloth doll skewered with needles"
+        },
+        {
+          "range": [
+            13,
+            13
+          ],
+          "text": "A tooth from an unknown beast"
+        },
+        {
+          "range": [
+            14,
+            14
+          ],
+          "text": "An enormous scale, perhaps from a dragon"
+        },
+        {
+          "range": [
+            15,
+            15
+          ],
+          "text": "A bright-green feather"
+        },
+        {
+          "range": [
+            16,
+            16
+          ],
+          "text": "An old divination card bearing your likeness"
+        },
+        {
+          "range": [
+            17,
+            17
+          ],
+          "text": "A glass orb filled with moving smoke"
+        },
+        {
+          "range": [
+            18,
+            18
+          ],
+          "text": "A 1-pound egg with a bright-red shell"
+        },
+        {
+          "range": [
+            19,
+            19
+          ],
+          "text": "A pipe that blows bubbles"
+        },
+        {
+          "range": [
+            20,
+            20
+          ],
+          "text": "A glass jar containing a bit of flesh floating in pickling fluid"
+        },
+        {
+          "range": [
+            21,
+            21
+          ],
+          "text": "A gnome-crafted music box that plays a song you dimly remember from your childhood"
+        },
+        {
+          "range": [
+            22,
+            22
+          ],
+          "text": "A wooden statuette of a smug halfling"
+        },
+        {
+          "range": [
+            23,
+            23
+          ],
+          "text": "A brass orb etched with strange runes"
+        },
+        {
+          "range": [
+            24,
+            24
+          ],
+          "text": "A multicolored stone disk"
+        },
+        {
+          "range": [
+            25,
+            25
+          ],
+          "text": "A silver icon of a raven"
+        },
+        {
+          "range": [
+            26,
+            26
+          ],
+          "text": "A bag containing forty-seven teeth, one of which is rotten"
+        },
+        {
+          "range": [
+            27,
+            27
+          ],
+          "text": "A shard of obsidian that always feels warm to the touch"
+        },
+        {
+          "range": [
+            28,
+            28
+          ],
+          "text": "A dragon’s talon strung on a leather necklace"
+        },
+        {
+          "range": [
+            29,
+            29
+          ],
+          "text": "A pair of old socks"
+        },
+        {
+          "range": [
+            30,
+            30
+          ],
+          "text": "A blank book whose pages refuse to hold ink, chalk, graphite, or any other marking"
+        },
+        {
+          "range": [
+            31,
+            31
+          ],
+          "text": "A silver badge that is a five-pointed star"
+        },
+        {
+          "range": [
+            32,
+            32
+          ],
+          "text": "A knife that belonged to a relative"
+        },
+        {
+          "range": [
+            33,
+            33
+          ],
+          "text": "A glass vial filled with nail clippings"
+        },
+        {
+          "range": [
+            34,
+            34
+          ],
+          "text": "A rectangular metal device with two tiny metal cups on one end that throws sparks when wet"
+        },
+        {
+          "range": [
+            35,
+            35
+          ],
+          "text": "A white, sequined glove sized for a human"
+        },
+        {
+          "range": [
+            36,
+            36
+          ],
+          "text": "A vest with one hundred tiny pockets"
+        },
+        {
+          "range": [
+            37,
+            37
+          ],
+          "text": "A weightless stone"
+        },
+        {
+          "range": [
+            38,
+            38
+          ],
+          "text": "A sketch of a goblin"
+        },
+        {
+          "range": [
+            39,
+            39
+          ],
+          "text": "An empty glass vial that smells of perfume"
+        },
+        {
+          "range": [
+            40,
+            40
+          ],
+          "text": "A gemstone that looks like a lump of coal when examined by anyone but you"
+        },
+        {
+          "range": [
+            41,
+            41
+          ],
+          "text": "A scrap of cloth from an old banner"
+        },
+        {
+          "range": [
+            42,
+            42
+          ],
+          "text": "A rank insignia from a lost legionnaire"
+        },
+        {
+          "range": [
+            43,
+            43
+          ],
+          "text": "A silver bell without a clapper"
+        },
+        {
+          "range": [
+            44,
+            44
+          ],
+          "text": "A mechanical canary inside a lamp"
+        },
+        {
+          "range": [
+            45,
+            45
+          ],
+          "text": "A miniature chest carved to look like it has numerous feet on the bottom"
+        },
+        {
+          "range": [
+            46,
+            46
+          ],
+          "text": "A dead sprite inside a clear glass bottle"
+        },
+        {
+          "range": [
+            47,
+            47
+          ],
+          "text": "A metal can that has no opening but sounds as if it is filled with liquid, sand, spiders, or broken glass (your choice)"
+        },
+        {
+          "range": [
+            48,
+            48
+          ],
+          "text": "A glass orb filled with water, in which swims a clockwork goldfish"
+        },
+        {
+          "range": [
+            49,
+            49
+          ],
+          "text": "A silver spoon with an M engraved on the handle"
+        },
+        {
+          "range": [
+            50,
+            50
+          ],
+          "text": "A whistle made from gold-colored wood"
+        },
+        {
+          "range": [
+            51,
+            51
+          ],
+          "text": "A dead scarab beetle the size of your hand"
+        },
+        {
+          "range": [
+            52,
+            52
+          ],
+          "text": "Two toy soldiers, one missing a head"
+        },
+        {
+          "range": [
+            53,
+            53
+          ],
+          "text": "A small box filled with different-sized buttons"
+        },
+        {
+          "range": [
+            54,
+            54
+          ],
+          "text": "A candle that can’t be lit"
+        },
+        {
+          "range": [
+            55,
+            55
+          ],
+          "text": "A miniature cage with no door"
+        },
+        {
+          "range": [
+            56,
+            56
+          ],
+          "text": "An old key"
+        },
+        {
+          "range": [
+            57,
+            57
+          ],
+          "text": "An indecipherable treasure map"
+        },
+        {
+          "range": [
+            58,
+            58
+          ],
+          "text": "A hilt from a broken sword"
+        },
+        {
+          "range": [
+            59,
+            59
+          ],
+          "text": "A rabbit’s foot"
+        },
+        {
+          "range": [
+            60,
+            60
+          ],
+          "text": "A glass eye"
+        },
+        {
+          "range": [
+            61,
+            61
+          ],
+          "text": "A cameo of a hideous person"
+        },
+        {
+          "range": [
+            62,
+            62
+          ],
+          "text": "A silver skull the size of a coin"
+        },
+        {
+          "range": [
+            63,
+            63
+          ],
+          "text": "An alabaster mask"
+        },
+        {
+          "range": [
+            64,
+            64
+          ],
+          "text": "A cone of sticky black incense that stinks"
+        },
+        {
+          "range": [
+            65,
+            65
+          ],
+          "text": "A nightcap that gives you pleasant dreams when you wear it"
+        },
+        {
+          "range": [
+            66,
+            66
+          ],
+          "text": "A single caltrop made from bone"
+        },
+        {
+          "range": [
+            67,
+            67
+          ],
+          "text": "A gold monocle frame without the lens"
+        },
+        {
+          "range": [
+            68,
+            68
+          ],
+          "text": "A 1-inch cube, each side a different color"
+        },
+        {
+          "range": [
+            69,
+            69
+          ],
+          "text": "A crystal doorknob"
+        },
+        {
+          "range": [
+            70,
+            70
+          ],
+          "text": "A packet filled with pink dust"
+        },
+        {
+          "range": [
+            71,
+            71
+          ],
+          "text": "A fragment of a beautiful song, written as musical notes on two pieces of parchment"
+        },
+        {
+          "range": [
+            72,
+            72
+          ],
+          "text": "A silver teardrop earring containing a real teardrop"
+        },
+        {
+          "range": [
+            73,
+            73
+          ],
+          "text": "An eggshell painted with scenes of misery in disturbing detail"
+        },
+        {
+          "range": [
+            74,
+            74
+          ],
+          "text": "A fan that, when unfolded, shows a sleepy cat"
+        },
+        {
+          "range": [
+            75,
+            75
+          ],
+          "text": "A set of bone pipes"
+        },
+        {
+          "range": [
+            76,
+            76
+          ],
+          "text": "A four-leaf clover pressed inside a book discussing manners and etiquette"
+        },
+        {
+          "range": [
+            77,
+            77
+          ],
+          "text": "A sheet of parchment upon which is drawn a mechanical contraption"
+        },
+        {
+          "range": [
+            78,
+            78
+          ],
+          "text": "An ornate scabbard that fits no blade you have found"
+        },
+        {
+          "range": [
+            79,
+            79
+          ],
+          "text": "An invitation to a party where a murder happened"
+        },
+        {
+          "range": [
+            80,
+            80
+          ],
+          "text": "A bronze pentacle with an etching of a rat’s head in its center"
+        },
+        {
+          "range": [
+            81,
+            81
+          ],
+          "text": "A purple handkerchief embroidered with the name of an archmage"
+        },
+        {
+          "range": [
+            82,
+            82
+          ],
+          "text": "Half a floor plan for a temple, a castle, or another structure"
+        },
+        {
+          "range": [
+            83,
+            83
+          ],
+          "text": "A bit of folded cloth that, when unfolded, turns into a stylish cap"
+        },
+        {
+          "range": [
+            84,
+            84
+          ],
+          "text": "A receipt of deposit at a bank in a far-off city"
+        },
+        {
+          "range": [
+            85,
+            85
+          ],
+          "text": "A diary with seven missing pages"
+        },
+        {
+          "range": [
+            86,
+            86
+          ],
+          "text": "An empty silver snuffbox bearing the inscription “dreams” on its lid"
+        },
+        {
+          "range": [
+            87,
+            87
+          ],
+          "text": "An iron holy symbol devoted to an unknown god"
+        },
+        {
+          "range": [
+            88,
+            88
+          ],
+          "text": "A book about a legendary hero’s rise and fall, with the last chapter missing"
+        },
+        {
+          "range": [
+            89,
+            89
+          ],
+          "text": "A vial of dragon blood"
+        },
+        {
+          "range": [
+            90,
+            90
+          ],
+          "text": "An ancient arrow of elven design"
+        },
+        {
+          "range": [
+            91,
+            91
+          ],
+          "text": "A needle that never bends"
+        },
+        {
+          "range": [
+            92,
+            92
+          ],
+          "text": "An ornate brooch of dwarven design"
+        },
+        {
+          "range": [
+            93,
+            93
+          ],
+          "text": "An empty wine bottle bearing a pretty label that says, “The Wizard of Wines Winery, Red Dragon Crush, 331422-W”"
+        },
+        {
+          "range": [
+            94,
+            94
+          ],
+          "text": "A mosaic tile with a multicolored, glazed surface"
+        },
+        {
+          "range": [
+            95,
+            95
+          ],
+          "text": "A petrified mouse"
+        },
+        {
+          "range": [
+            96,
+            96
+          ],
+          "text": "A black pirate flag adorned with a dragon’s skull and crossbones"
+        },
+        {
+          "range": [
+            97,
+            97
+          ],
+          "text": "A tiny mechanical crab or spider that moves about when it’s not being observed"
+        },
+        {
+          "range": [
+            98,
+            98
+          ],
+          "text": "A glass jar containing lard with a label that reads, “Griffon Grease”"
+        },
+        {
+          "range": [
+            99,
+            99
+          ],
+          "text": "A wooden box with a ceramic bottom that holds a living worm with a head on each end of its body"
+        },
+        {
+          "range": [
+            100,
+            100
+          ],
+          "text": "A metal urn containing the ashes of a hero"
+        }
+      ],
+      "cite": "Creating a Character › Trinkets (SRD 5.2.1)"
+    },
+    "trade_goods": {
+      "goods": [
+        {
+          "name": "Canvas",
+          "price": {
+            "value": 1,
+            "denomination": "sp"
+          },
+          "weight_lb": 1.2
+        },
+        {
+          "name": "Chicken",
+          "price": {
+            "value": 2,
+            "denomination": "cp"
+          },
+          "weight_lb": 8.0
+        },
+        {
+          "name": "Cinnamon",
+          "price": {
+            "value": 2,
+            "denomination": "gp"
+          },
+          "weight_lb": 1.0
+        },
+        {
+          "name": "Cloves",
+          "price": {
+            "value": 3,
+            "denomination": "gp"
+          },
+          "weight_lb": 1.0
+        },
+        {
+          "name": "Copper",
+          "price": {
+            "value": 5,
+            "denomination": "sp"
+          },
+          "weight_lb": 1.0
+        },
+        {
+          "name": "Cotton",
+          "price": {
+            "value": 5,
+            "denomination": "sp"
+          },
+          "weight_lb": 0.5
+        },
+        {
+          "name": "Flour",
+          "price": {
+            "value": 2,
+            "denomination": "cp"
+          },
+          "weight_lb": 1.0
+        },
+        {
+          "name": "Ginger",
+          "price": {
+            "value": 1,
+            "denomination": "gp"
+          },
+          "weight_lb": 1.0
+        },
+        {
+          "name": "Gold",
+          "price": {
+            "value": 50,
+            "denomination": "gp"
+          },
+          "weight_lb": 1.0
+        },
+        {
+          "name": "Iron",
+          "price": {
+            "value": 1,
+            "denomination": "sp"
+          },
+          "weight_lb": 1.0
+        },
+        {
+          "name": "Linen",
+          "price": {
+            "value": 5,
+            "denomination": "gp"
+          },
+          "weight_lb": 0.6
+        },
+        {
+          "name": "Pepper",
+          "price": {
+            "value": 2,
+            "denomination": "gp"
+          },
+          "weight_lb": 1.0
+        },
+        {
+          "name": "Platinum",
+          "price": {
+            "value": 500,
+            "denomination": "gp"
+          },
+          "weight_lb": 1.0
+        },
+        {
+          "name": "Saffron",
+          "price": {
+            "value": 15,
+            "denomination": "gp"
+          },
+          "weight_lb": 1.0
+        },
+        {
+          "name": "Salt",
+          "price": {
+            "value": 5,
+            "denomination": "cp"
+          },
+          "weight_lb": 1.0
+        },
+        {
+          "name": "Silk",
+          "price": {
+            "value": 10,
+            "denomination": "gp"
+          },
+          "weight_lb": 0.2
+        },
+        {
+          "name": "Silver",
+          "price": {
+            "value": 5,
+            "denomination": "gp"
+          },
+          "weight_lb": 1.0
+        },
+        {
+          "name": "Wheat",
+          "price": {
+            "value": 1,
+            "denomination": "cp"
+          },
+          "weight_lb": 1.0
+        }
+      ],
+      "cite": "Equipment › Trade Goods (SRD 5.1)"
+    },
+    "magic_items": {
+      "rarity_by_level": [
+        {
+          "levels": [
+            1,
+            4
+          ],
+          "die": "1d100",
+          "results": [
+            {
+              "range": [
+                1,
+                54
+              ],
+              "rarity": "common"
+            },
+            {
+              "range": [
+                55,
+                91
+              ],
+              "rarity": "uncommon"
+            },
+            {
+              "range": [
+                92,
+                100
+              ],
+              "rarity": "rare"
+            }
+          ]
+        },
+        {
+          "levels": [
+            5,
+            10
+          ],
+          "die": "1d100",
+          "results": [
+            {
+              "range": [
+                1,
+                30
+              ],
+              "rarity": "common"
+            },
+            {
+              "range": [
+                31,
+                81
+              ],
+              "rarity": "uncommon"
+            },
+            {
+              "range": [
+                82,
+                98
+              ],
+              "rarity": "rare"
+            },
+            {
+              "range": [
+                99,
+                100
+              ],
+              "rarity": "veryRare"
+            }
+          ]
+        },
+        {
+          "levels": [
+            11,
+            16
+          ],
+          "die": "1d100",
+          "results": [
+            {
+              "range": [
+                1,
+                11
+              ],
+              "rarity": "common"
+            },
+            {
+              "range": [
+                12,
+                34
+              ],
+              "rarity": "uncommon"
+            },
+            {
+              "range": [
+                35,
+                70
+              ],
+              "rarity": "rare"
+            },
+            {
+              "range": [
+                71,
+                93
+              ],
+              "rarity": "veryRare"
+            },
+            {
+              "range": [
+                94,
+                100
+              ],
+              "rarity": "legendary"
+            }
+          ]
+        },
+        {
+          "levels": [
+            17,
+            20
+          ],
+          "die": "1d100",
+          "results": [
+            {
+              "range": [
+                1,
+                20
+              ],
+              "rarity": "rare"
+            },
+            {
+              "range": [
+                21,
+                64
+              ],
+              "rarity": "veryRare"
+            },
+            {
+              "range": [
+                65,
+                100
+              ],
+              "rarity": "legendary"
+            }
+          ]
+        }
+      ],
+      "by_rarity": {
+        "uncommon": [
+          "Adamantine Armor",
+          "Amulet of Proof against Detection and Location",
+          "Bag of Holding",
+          "Boots of Elvenkind",
+          "Boots of Striding and Springing",
+          "Boots of the Winterlands",
+          "Bracers of Archery",
+          "Brooch of Shielding",
+          "Broom of Flying",
+          "Circlet of Blasting",
+          "Cloak of Elvenkind",
+          "Cloak of Protection",
+          "Cloak of the Manta Ray",
+          "Decanter of Endless Water",
+          "Deck of Illusions",
+          "Dust of Disappearance",
+          "Dust of Dryness",
+          "Dust of Sneezing and Choking",
+          "Efficient Quiver",
+          "Elemental Gem",
+          "Elemental Gem (Blue Sapphire)",
+          "Elemental Gem (Emerald)",
+          "Elemental Gem (Red Corundum)",
+          "Elemental Gem (Yellow Diamond)",
+          "Eversmoking Bottle",
+          "Eyes of Charming",
+          "Eyes of Minute Seeing",
+          "Eyes of the Eagle",
+          "Feather Token (Anchor)",
+          "Feather Token (Fan)",
+          "Feather Token (Tree)",
+          "Gauntlets of Ogre Power",
+          "Gem of Brightness",
+          "Gloves of Missile Snaring",
+          "Gloves of Swimming and Climbing",
+          "Gloves of Thievery",
+          "Goggles of Night",
+          "Gray Bag of Tricks",
+          "Hat of Disguise",
+          "Headband of Intellect",
+          "Helm of Comprehending Languages",
+          "Helm of Telepathy",
+          "Immovable Rod",
+          "Javelin of Lightning",
+          "Lantern of Revealing",
+          "Medallion of Thoughts",
+          "Mithral Armor",
+          "Necklace of Adaptation",
+          "Oil of Slipperiness",
+          "Pearl of Power",
+          "Periapt of Health",
+          "Periapt of Wound Closure",
+          "Philter of Love",
+          "Pipes of Haunting",
+          "Pipes of the Sewers",
+          "Potion of Animal Friendship",
+          "Potion of Giant Strength (Hill)",
+          "Potion of Growth",
+          "Potion of Healing (Greater)",
+          "Potion of Poison",
+          "Potion of Resistance",
+          "Potion of Water Breathing",
+          "Ring of Jumping",
+          "Ring of Mind Shielding",
+          "Ring of Swimming",
+          "Ring of Warmth",
+          "Ring of Water Walking",
+          "Robe of Useful Items",
+          "Rope of Climbing",
+          "Rust Bag of Tricks",
+          "Sending Stones",
+          "Sentinel Shield",
+          "Silver Raven",
+          "Slippers of Spider Climbing",
+          "Spell Scroll, 2nd Level",
+          "Spell Scroll, 3rd Level",
+          "Staff of the Python",
+          "Stone of Good Luck (Luckstone)",
+          "Tan Bag of Tricks",
+          "Trident of Fish Command",
+          "Wand of Magic Detection",
+          "Wand of Magic Missiles",
+          "Wand of Secrets",
+          "Wand of Web",
+          "Weapon of Warning",
+          "Wind Fan",
+          "Winged Boots"
+        ],
+        "veryRare": [
+          "Ammunition of Slaying",
+          "Amulet of the Planes",
+          "Animated Shield",
+          "Bag of Devouring",
+          "Belt of Giant Strength (fire)",
+          "Belt of Giant Strength (frost)",
+          "Belt of Giant Strength (stone)",
+          "Bronze Horn of Valhalla",
+          "Candle of Invocation",
+          "Carpet of Flying",
+          "Clawed Gauntlet",
+          "Cloak of Arachnida",
+          "Crystal Ball",
+          "Dancing Sword",
+          "Demon Armor",
+          "Dragon Scale Mail",
+          "Dwarven Plate",
+          "Dwarven Thrower",
+          "Efreeti Bottle",
+          "Energy Bow",
+          "Frost Brand",
+          "Hat of Many Spells",
+          "Helm of Brilliance",
+          "Horseshoes of a Zephyr",
+          "Ioun Stone of Absorption",
+          "Ioun Stone of Agility",
+          "Ioun Stone of Fortitude",
+          "Ioun Stone of Insight",
+          "Ioun Stone of Intellect",
+          "Ioun Stone of Leadership",
+          "Ioun Stone of Strength",
+          "Manual of Bodily Health",
+          "Manual of Gainful Exercise",
+          "Manual of Golems",
+          "Manual of Quickness of Action",
+          "Marvelous Pigments",
+          "Mirror of Life Trapping",
+          "Nine Lives Stealer",
+          "Oathbow",
+          "Obsidian Steed",
+          "Oil of Sharpness",
+          "Potion of Flying",
+          "Potion of Giant Strength (Cloud)",
+          "Potion of Healing (Supreme)",
+          "Potion of Longevity",
+          "Potion of Speed",
+          "Potion of Vitality",
+          "Quarterstaff of the Acrobat",
+          "Ring of Regeneration",
+          "Ring of Shooting Stars",
+          "Ring of Telekinesis",
+          "Robe of Scintillating Colors",
+          "Robe of Stars",
+          "Rod of Absorption",
+          "Rod of Alertness",
+          "Rod of Security",
+          "Scimitar of Speed",
+          "Shield of the Cavalier",
+          "Spell Scroll, 6th Level",
+          "Spell Scroll, 7th Level",
+          "Spell Scroll, 8th Level",
+          "Spellguard Shield",
+          "Staff of Fire",
+          "Staff of Frost",
+          "Staff of Power",
+          "Staff of Striking",
+          "Staff of Thunder and Lightning",
+          "Sword of Sharpness",
+          "Thunderous Greatclub",
+          "Tome of Clear Thought",
+          "Tome of Leadership and Influence",
+          "Tome of Understanding",
+          "Wand of Polymorph"
+        ],
+        "legendary": [
+          "Air Ring of Elemental Command",
+          "Apparatus of the Crab",
+          "Armor of Invulnerability",
+          "Belt of Giant Strength (cloud)",
+          "Belt of Giant Strength (storm)",
+          "Cloak of Invisibility",
+          "Crystal Ball of Mind Reading",
+          "Crystal Ball of Telepathy",
+          "Crystal Ball of True Seeing",
+          "Cubic Gate",
+          "Defender",
+          "Earth Ring of Elemental Command",
+          "Fire Ring of Elemental Command",
+          "Hammer of Thunderbolts",
+          "Holy Avenger",
+          "Ioun Stone of Greater Absorption",
+          "Ioun Stone of Mastery",
+          "Ioun Stone of Regeneration",
+          "Iron Flask",
+          "Iron Horn of Valhalla",
+          "Luck Blade",
+          "Mysterious Deck",
+          "Plate Armor of Etherealness",
+          "Potion of Giant Strength (Storm)",
+          "Ring of Djinni Summoning",
+          "Ring of Elemental Command",
+          "Ring of Invisibility",
+          "Ring of Spell Turning",
+          "Ring of Three Wishes",
+          "Robe of the Archmagi",
+          "Rod of Lordly Might",
+          "Rod of Resurrection",
+          "Scarab of Protection",
+          "Sovereign Glue",
+          "Spell Scroll, 9th Level",
+          "Sphere of Annihilation",
+          "Staff of the Magi",
+          "Talisman of Pure Good",
+          "Talisman of Ultimate Evil",
+          "Talisman of the Sphere",
+          "Universal Solvent",
+          "Vorpal Sword",
+          "Water Ring of Elemental Command",
+          "Well of Many Worlds"
+        ],
+        "rare": [
+          "Amulet of Health",
+          "Armor of Resistance",
+          "Armor of Vulnerability",
+          "Arrow-Catching Shield",
+          "Bag of Beans",
+          "Bead of Force",
+          "Belt of Dwarvenkind",
+          "Belt of Giant Strength (hill)",
+          "Berserker Axe",
+          "Boots of Levitation",
+          "Boots of Speed",
+          "Bowl of Commanding Water Elementals",
+          "Bracers of Defense",
+          "Brass Horn of Valhalla",
+          "Brazier of Commanding Fire Elementals",
+          "Bronze Griffon",
+          "Cape of the Mountebank",
+          "Censer of Controlling Air Elementals",
+          "Chime of Opening",
+          "Cloak of Displacement",
+          "Cloak of the Bat",
+          "Cube of Force",
+          "Dagger of Venom",
+          "Dimensional Shackles",
+          "Dragon Slayer",
+          "Ebony Fly",
+          "Elixir of Health",
+          "Elven Chain",
+          "Feather Token (Bird)",
+          "Feather Token (Swan Boat)",
+          "Feather Token (Whip)",
+          "Flame Tongue",
+          "Folding Boat",
+          "Gem of Seeing",
+          "Giant Slayer",
+          "Glamoured Studded Leather",
+          "Golden Lions",
+          "Helm of Teleportation",
+          "Horn of Blasting",
+          "Horseshoes of Speed",
+          "Instant Fortress",
+          "Ioun Stone of Awareness",
+          "Ioun Stone of Protection",
+          "Ioun Stone of Reserve",
+          "Ioun Stone of Sustenance",
+          "Iron Bands",
+          "Ivory Goats",
+          "Mace of Disruption",
+          "Mace of Smiting",
+          "Mace of Terror",
+          "Mantle of Spell Resistance",
+          "Marble Elephant",
+          "Necklace of Fireballs",
+          "Necklace of Prayer Beads",
+          "Oil of Etherealness",
+          "Onyx Dog",
+          "Periapt of Proof against Poison",
+          "Portable Hole",
+          "Potion of Clairvoyance",
+          "Potion of Diminution",
+          "Potion of Gaseous Form",
+          "Potion of Giant Strength (Fire)",
+          "Potion of Giant Strength (Frost)",
+          "Potion of Giant Strength (Stone)",
+          "Potion of Healing (Superior)",
+          "Potion of Heroism",
+          "Potion of Invisibility",
+          "Potion of Invulnerability",
+          "Potion of Mind Reading",
+          "Ring of Animal Influence",
+          "Ring of Evasion",
+          "Ring of Feather Falling",
+          "Ring of Free Action",
+          "Ring of Protection",
+          "Ring of Resistance",
+          "Ring of Spell Storing",
+          "Ring of X-ray Vision",
+          "Ring of the Ram",
+          "Robe of Eyes",
+          "Rod of Rulership",
+          "Rope of Entanglement",
+          "Serpentine Owl",
+          "Shield of Missile Attraction",
+          "Silver Horn of Valhalla",
+          "Spell Scroll, 4th Level",
+          "Spell Scroll, 5th Level",
+          "Staff of Charming",
+          "Staff of Healing",
+          "Staff of Swarming Insects",
+          "Staff of Withering",
+          "Staff of the Woodlands",
+          "Stone of Controlling Earth Elementals",
+          "Sun Blade",
+          "Sword of Life Stealing",
+          "Sword of Wounding",
+          "Vicious Weapon",
+          "Wand of Binding",
+          "Wand of Enemy Detection",
+          "Wand of Fear",
+          "Wand of Fireballs",
+          "Wand of Lightning Bolts",
+          "Wand of Paralysis",
+          "Wand of Wonder",
+          "Wings of Flying"
+        ],
+        "common": [
+          "Bead of Nourishment",
+          "Potion of Climbing",
+          "Potion of Healing",
+          "Spell Scroll, 1st Level",
+          "Spell Scroll, Cantrip"
+        ]
+      },
+      "cite": "Magic Items › Random Magic Item Rarity by Level (SRD 5.2.1)"
+    }
+  },
   "attack": {
     "melee": "strength",
     "ranged": "dexterity",
