@@ -569,6 +569,15 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         person = self._find(PersonManager, person_id)
         scores, resources, carried = self._sheet(person, str(dice.system_id_of(campaign)))
         by_slug = {one["slug"]: one for one in pack.get("weapons") or []}
+        # And the weapons they carry (the wiki's items_carried: a built pregen's kit), by the pack's
+        # weapon names (Zephyrex RPG, 2026-11-29: a pregen with a greatsword in hand had no attack).
+        from zephyrex.extensions.rpg_scene.WikiItems import carried_by  # type: ignore[import-not-found]
+
+        by_name = {str(one["name"]).casefold(): one["slug"] for one in pack.get("weapons") or []}
+        for item in carried_by(self.model_registry, str(env("SYSTEM_ID")), person_id) or []:
+            slug = by_name.get(str(item.get("name") or "").casefold())
+            if slug is not None and slug not in carried:
+                carried.append(slug)
         weapons = [by_slug[slug] for slug in carried if slug in by_slug]
         # The Proficiency Bonus on the sheet (an NPC's, by its CR), else by the character's Level.
         bonus = resources.get("proficiency-bonus")

@@ -179,3 +179,46 @@ def test_a_natural_20_always_hits_and_crits_and_a_natural_1_always_misses(server
     if _options(fight, other)["hp"] != 0:
         miss = _run(RPGCombatExtension.take_combat_action(gm, encounter, other["id"], answer, target_ids=[acting["id"]], use_reaction=True))
         assert (miss["roll"], miss["natural_roll"], miss["hit"], miss["damage"]) == (1, 1, False, 0)
+
+
+def test_a_fight_runs_to_its_end_on_abilities_alone_with_a_carried_weapon(server: TestClient) -> None:
+    """Zephyrex RPG, 2026-11-29: the suite drives one whole fight per scenario through the VTT. A
+    fighter whose only weapon is the greatsword he carries (a wiki item, a built pregen's kit, no
+    weapon trait) and a Guard take turns (combat_options, take_combat_action, next_turn) until one
+    is down; then end_encounter. The hit points moved and the fight ended."""
+    gm, player = create_user(server), create_user(server)
+    systems = {one["slug"]: one for one in _run(RPGSystemsExtension.game_systems(str(gm.id)))}
+    system_id = systems["srd-5e"]["id"]
+    campaign = _create(server, gm, "campaign", name="Goblin Ambush", user_id=gm.id, game_system_id=system_id)
+    pip = _create(server, gm, "person", name="Pip", kind="pc", user_id=player.id, campaign_id=campaign["id"])
+    for slug, value in (("strength", 16), ("dexterity", 14), ("hit-points", 13), ("proficiency-bonus", 2)):
+        _create(server, gm, "person_trait", person_id=pip["id"], trait_id=_template(server, gm, system_id, slug), value=value)
+    greatsword = _create(server, gm, "item", name="Greatsword", kind="weapon", campaign_id=campaign["id"])
+    _create(server, gm, "item_instance", item_id=greatsword["id"], owner_person_id=pip["id"])
+    guard = _create(server, gm, "person", name="Holt", kind="npc", campaign_id=campaign["id"])
+    _run(RPGBuilderExtension.npc_sheet(str(gm.id), guard["id"], "guard"))
+    _create(server, gm, "disposition", person_id=guard["id"], target_kind="party", attitude="hostile", is_default=True)
+    started = _run(RPGCombatExtension.start_encounter(str(gm.id), campaign["id"], person_ids=[pip["id"], guard["id"]]))
+    encounter = started["id"]
+    options = _run(RPGCombatExtension.combat_options(str(gm.id), encounter, pip["id"]))
+    assert [one["id"] for one in options["actions"]] == ["attack:greatsword"], "the carried greatsword is his attack"
+    start_hp = {pip["id"]: options["hp_max"], guard["id"]: _run(RPGCombatExtension.combat_options(str(gm.id), encounter, guard["id"]))["hp_max"]}
+
+    for _ in range(200):
+        order = _run(RPGCombatExtension.encounter_order(str(gm.id), encounter))
+        standing = [one for one in order["combatants"] if not one["is_defeated"]]
+        if len(standing) < 2:
+            break
+        acting = next(one["person_id"] for one in order["combatants"] if one["id"] == order["current_combatant_id"])
+        offered = _run(RPGCombatExtension.combat_options(str(gm.id), encounter, acting))
+        if offered["action_available"] and offered["actions"] and offered["targets"]:
+            _run(RPGCombatExtension.take_combat_action(
+                str(gm.id), encounter, acting, offered["actions"][0]["id"], target_ids=[offered["targets"][0]["person_id"]],
+            ))
+        _run(RPGCombatExtension.next_turn(str(gm.id), encounter))
+    else:
+        raise AssertionError("no one fell in 200 turns")
+    ended = _run(RPGCombatExtension.end_encounter(str(gm.id), encounter))
+    assert ended["status"] == "ended"
+    after = {pid: _run(RPGCombatExtension.combat_options(str(gm.id), encounter, pid))["hp"] for pid in start_hp}
+    assert any(after[pid] < start_hp[pid] for pid in start_hp) and 0 in after.values(), "hit points moved, and one side is down"
