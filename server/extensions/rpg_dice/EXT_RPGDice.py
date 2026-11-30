@@ -160,6 +160,28 @@ class RPGDiceExtension(AbstractStaticExtension):
         return cls.dice(requester_id).sheet_for(SheetRequest(person_id=person_id)).model_dump()
 
     @classmethod
+    @ability("grant_inspiration")
+    async def grant_inspiration(cls, requester_id: str, person_id: str, reason: Optional[str] = None) -> dict[str, Any]:
+        """Give a player character inspiration under the campaign's pack (srd-5e: Heroic Inspiration,
+        at most one; the operator, 2026-11-30: inspiration for excellent in-canon roleplay), with why.
+        Idempotent: a grant while held gives nothing more (``already``: the SRD's rule is that it's
+        lost unless given to a player character who lacks it). A pack without inspiration grants
+        nothing (``pack_has_it`` false). Returns {person_id, pack_has_it, granted, already,
+        inspiration: {name, held, max, reason, can_spend, rule, cite}, reason}. The campaign's GM only."""
+        return cls.dice(requester_id).grant_inspiration_for(person_id, reason).model_dump()
+
+    @classmethod
+    @ability("spend_inspiration")
+    async def spend_inspiration(cls, requester_id: str, person_id: str, test_id: str, die: Optional[int] = None) -> dict[str, Any]:
+        """Spend the character's inspiration on their latest test (``test_id``, as ``test`` returned
+        it): one die rerolled on the server (``die``, an index into its ``rolls``; the kept die when
+        none) and the new roll stands, as the SRD's Heroic Inspiration says; the test is decided again
+        with the dice as they now stand. Returns the test as ``test`` does, with ``rerolled``: {die,
+        was, now} and the inspiration left. Only the latest test, once. The campaign's GM or the
+        character's own player."""
+        return cls.dice(requester_id).spend_inspiration_for(person_id, test_id, die).model_dump()
+
+    @classmethod
     @ability("roll_location_loot")
     async def roll_location_loot(cls, requester_id: str, campaign_id: str, dry_run: bool = False) -> dict[str, Any]:
         """Generated loot at every location of a campaign, rolled once a playthrough (call it after a

@@ -591,6 +591,13 @@ def test_pack(root: Path) -> dict[str, Any]:
         r"0 Hit Points and don’t die instantly, you have the &Reference\[(\w+)\] condition until you regain any Hit Points",
         "what 0 Hit Points does to a character",
     )
+    heroic = find(
+        glossary,
+        r"If you \(a (player character)\) have (Heroic Inspiration), you can expend it to (reroll any die) immediately after rolling it, and "
+        r"you must use the new roll\.\s*If you gain Heroic Inspiration but already have it, it’s lost unless you give it to a player "
+        r"character who lacks it\.",
+        "Heroic Inspiration",
+    )
     attribution = find(legal, r"(This work includes material from the System Reference Document .*?legalcode) \.", "the attribution").group(1)
 
     return {
@@ -677,6 +684,18 @@ def test_pack(root: Path) -> dict[str, Any]:
             "levelled": {"Exhaustion": {"per": int(exhaustion.group(1)), "dies_at": int(exhaustion.group(2)), "d20_per_level": -int(exhaustion.group(3))}},
             "at_zero_hit_points": dropping.group(1),
             "cite": "Playing the Game › Conditions; Rules Glossary › Exhaustion; Damage and Healing › Dropping to 0 Hit Points",
+        },
+        # Heroic Inspiration (rpg_dice: grant_inspiration, spend_inspiration): a player character holds
+        # it or not; spent, it rerolls any one die just rolled, and the new roll stands. Gained while
+        # held, it's lost unless given to a player character who lacks it.
+        "inspiration": {
+            "name": heroic.group(2),
+            "max": 1,
+            "who": "pc" if heroic.group(1) == "player character" else heroic.group(1),
+            "spend": "reroll_die",
+            "keep": "new",
+            "gained_while_held": "lost unless given to a player character who lacks it",
+            "cite": "Rules Glossary › Heroic Inspiration",
         },
         # Consumables that heal (use_item): their healing dice and whether a use spends one.
         "consumables": consumables(root),

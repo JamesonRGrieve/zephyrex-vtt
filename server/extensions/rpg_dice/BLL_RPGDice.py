@@ -18,15 +18,17 @@ never reveals a hidden value. Per-record hiding waits for acl_rbac (docs/DESIGN.
 
 from __future__ import annotations
 
+import json
 import re
 import secrets
+import uuid
 from datetime import datetime, timezone
 from typing import Any, ClassVar, Literal, Optional, Type
 
 from fastapi import HTTPException
 from pydantic import BaseModel as PlainModel
 from pydantic import Field
-from zephyrex.extensions.genealogy.BLL_Genealogy import PersonManager
+from zephyrex.extensions.genealogy.BLL_Genealogy import PersonManager, PersonModel
 from zephyrex.extensions.rpg_dice.Check import Contribution, Step, check, resolve
 from zephyrex.extensions.rpg_dice.Dice import MAX_FORMULA_LENGTH, DiceError, roll
 from zephyrex.extensions.rpg_dice.Percentile import TestError
@@ -220,6 +222,75 @@ class LocationLootManager(AbstractBLLManager, RouterMixin):
         return super().delete(id=id)
 
 
+class DiceStateModel(
+    ApplicationModel.Optional,
+    UpdateMixinModel.Optional,
+    PersonModel.Reference.Optional,
+    metaclass=ModelMeta,
+):
+    """A character's dice state (Inspiration.py): the inspiration they hold under their pack's rule
+    (the SRD 5.2's Heroic Inspiration: one or none), why it was last given, and the test they last
+    rolled, which a spent inspiration rerolls a die of."""
+
+    Manager: ClassVar[Type["DiceStateManager"]] = None
+    inspiration: Optional[int] = Field(0, description="Inspiration held (the SRD 5.2: at most 1)")
+    inspiration_reason: Optional[str] = Field(None, description="Why it was last given")
+    last_test: Optional[str] = Field(None, description="The test last rolled ({id, request, rolls}), as JSON text")
+    table_comment: ClassVar[str] = "A character's dice state: the inspiration held, and the test last rolled"
+
+    class Create(BaseModel, PersonModel.Reference.ID):
+        inspiration: int = 0
+        inspiration_reason: Optional[str] = None
+        last_test: Optional[str] = None
+
+    class Update(BaseModel):
+        inspiration: Optional[int] = None
+        inspiration_reason: Optional[str] = None
+        last_test: Optional[str] = None
+
+    class Search(ApplicationModel.Search, PersonModel.Reference.ID.Search):
+        pass
+
+
+class DiceStateManager(AbstractBLLManager, RouterMixin):
+    """Read and written by the server alone (Inspiration.py, after its GM or player check; the sheet
+    and test_options show it): a REST caller is refused, so a test's dice aren't open to anyone."""
+
+    _model = DiceStateModel
+
+    def _server_only(self) -> None:
+        if str(self.requester.id) not in {str(env("ROOT_ID")), str(env("SYSTEM_ID"))}:
+            raise HTTPException(status_code=403, detail={"message": "Dice state is kept by test, grant_inspiration and spend_inspiration"})
+
+    def get(self, **kwargs: Any) -> Any:
+        self._server_only()
+        return super().get(**kwargs)
+
+    def list(self, **kwargs: Any) -> Any:
+        self._server_only()
+        return super().list(**kwargs)
+
+    def search(self, *args: Any, **kwargs: Any) -> Any:
+        self._server_only()
+        return super().search(*args, **kwargs)
+
+    def count(self, **kwargs: Any) -> int:
+        self._server_only()
+        return super().count(**kwargs)
+
+    def create(self, **kwargs: Any) -> Any:
+        self._server_only()
+        return super().create(**kwargs)
+
+    def update(self, id: str, **kwargs: Any) -> Any:
+        self._server_only()
+        return super().update(id=id, **kwargs)
+
+    def delete(self, id: str) -> Any:
+        self._server_only()
+        return super().delete(id=id)
+
+
 class DiceFormulaManager(AbstractBLLManager, RouterMixin):
     _model = DiceFormulaModel
 
@@ -236,6 +307,7 @@ DiceFormulaModel.Manager = DiceFormulaManager
 RollTableModel.Manager = RollTableManager
 RollTableEntryModel.Manager = RollTableEntryManager
 LocationLootModel.Manager = LocationLootManager
+DiceStateModel.Manager = DiceStateManager
 
 ALL_MODELS: list[type] = [DiceFormulaModel, RollTableModel, RollTableEntryModel]
 
@@ -368,6 +440,35 @@ class TestOut(PlainModel):
     no_sheet: bool = Field(False, description="Rolled for a character with no value for it, as the pack's rules say")
     advantage: Optional[Literal["advantage", "disadvantage"]] = Field(None, description="Rolled with Advantage or Disadvantage")
     rolls: list[int] = Field(default_factory=list, description="Every die rolled for the test; ``roll`` is the one kept")
+    test_id: Optional[str] = Field(
+        None, description="This test, for spend_inspiration to reroll a die of (only the character's latest test; none where the pack has no inspiration)"
+    )
+    inspiration: Optional["InspirationOut"] = Field(None, description="The character's inspiration after this test; none where the pack has none")
+    rerolled: Optional[dict[str, Any]] = Field(
+        None, description="A spent inspiration's reroll: {die (index into rolls), was, now, rule}; the new roll stands"
+    )
+
+
+class InspirationOut(PlainModel):
+    name: str = Field(..., description="The pack's name for it (the SRD 5.2: Heroic Inspiration)")
+    held: int = Field(0, description="How many the character holds")
+    max: int = Field(1, description="The most a character holds")
+    reason: Optional[str] = Field(None, description="Why it was last given")
+    can_spend: bool = Field(False, description="Held, and a test to reroll a die of is the character's latest")
+    rule: str = Field("", description="What spending it does, in the pack's words")
+    cite: Optional[str] = None
+
+
+class GrantInspirationOut(PlainModel):
+    person_id: str
+    pack_has_it: bool
+    granted: bool = Field(False, description="Given now")
+    already: bool = Field(False, description="Already held; the SRD: it's lost unless given to a player character who lacks it")
+    inspiration: Optional[InspirationOut] = None
+    reason: Optional[str] = None
+
+
+TestOut.model_rebuild()
 
 
 class TestResultEnvelope(PlainModel):
@@ -409,6 +510,7 @@ class TestOptionsOut(PlainModel):
     # a tray offers formulas only.
     has_sheet: bool = True
     test_kind: str = Field("d100-under", description="The pack's test: d100-under (percentile) or d20-over (5e)")
+    inspiration: Optional[InspirationOut] = Field(None, description="The character's inspiration under the pack's rule; none where it has none")
 
 
 class TestOptionsResultEnvelope(PlainModel):
@@ -456,6 +558,7 @@ class SheetOut(PlainModel):
         description="What fights, rests and potions left (rpg_combat): hp and hp_max, hit_dice {die, total, spent, left}, "
         "exhaustion, conditions; none without rpg_combat",
     )
+    inspiration: Optional[InspirationOut] = Field(None, description="The character's inspiration under the pack's rule; none where it has none")
 
 
 class SheetResultEnvelope(PlainModel):
@@ -715,7 +818,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         # The campaign's owner (user_id) or, for a campaign created without one (an import), its creator.
         gm = campaign is not None and requester in {
             str(owner) for owner in (campaign.user_id, getattr(campaign, "created_by_user_id", None)) if owner
-        }
+        } | {str(env("ROOT_ID")), str(env("SYSTEM_ID"))}
         if not gm and requester not in self._players_of(person):
             raise _not_found("PersonModel")
         if campaign is None:
@@ -790,6 +893,13 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
                 return {**rules, "system": system.slug}
         return None
 
+    def _pack_rule(self, campaign: Any, key: str) -> Any:
+        """One rule of the campaign's pack; none where the system has no pack or the pack no such rule."""
+        try:
+            return self._pack_for(campaign).get(key)
+        except HTTPException:
+            return None
+
     def _pack_for(self, campaign: Any) -> dict[str, Any]:
         """The rules pack of the campaign's game system, or a 422 saying it has none."""
         system_id = self.system_id_of(campaign)
@@ -848,6 +958,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
             default_difficulty=difficulties["default"],
             has_sheet=self._has_sheet(person.id, pack, campaign, gm),
             test_kind=str(pack["test"].get("kind", "d100-under")),
+            inspiration=self._inspiration(person.id, pack.get("inspiration")),
         )
 
     def sheet_for(self, body: SheetRequest) -> SheetOut:
@@ -908,6 +1019,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
             has_sheet=any(one.value is not None for one in sections["characteristics"]),
             gear=gear,
             state=state,
+            inspiration=self._inspiration(person.id, self._pack_rule(campaign, "inspiration")),
             **sections,
         )
 
@@ -961,6 +1073,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
     def _d20_test(
         self, body: TestRequest, person: Any, campaign: Any, gm: bool, pack: dict[str, Any],
         skill: Optional[dict[str, Any]], trait: Any, rank: Optional[int], no_sheet: bool,
+        preset: Optional[list[int]] = None,
     ) -> TestOut:
         """A D20 Test (a d20-over pack: the 5e SRD): ability modifier, Proficiency Bonus by level when
         proficient, against the difficulty's DC; a character with no score tests at the pack's human
@@ -977,6 +1090,8 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
             if not rule:
                 raise HTTPException(status_code=422, detail={"message": f"{pack['system']}'s test has no {body.advantage}"})
             rolls = [live_draw(die) for _ in range(int(rule["dice"]))]
+        if preset is not None:
+            rolls = list(preset)  # a spent inspiration's reroll: the dice as they now stand
         kept = rolls[0]
         if body.advantage is not None:
             kept = max(rolls) if pack["test"]["advantage"][body.advantage] == "higher" else min(rolls)
@@ -1017,6 +1132,105 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         )
 
     def test_for(self, body: TestRequest) -> TestOut:
+        """A test, remembered as the character's latest where their pack has inspiration (a spent one
+        rerolls a die of it), with the inspiration they hold."""
+        out = self._test_for(body)
+        person, campaign, _ = self._character(body.person_id)
+        return self._remembered(person, self._pack_for(campaign), body, out)
+
+    def _remembered(self, person: Any, pack: dict[str, Any], body: TestRequest, out: TestOut) -> TestOut:
+        rule = pack.get("inspiration")
+        if not rule:
+            return out
+        out.test_id = str(uuid.uuid4())
+        last = {"id": out.test_id, "request": body.model_dump(), "rolls": out.rolls, "roll": out.roll}
+        self._write_state(person.id, last_test=json.dumps(last))
+        out.inspiration = self._inspiration(person.id, rule)
+        return out
+
+    def _state_row(self, person_id: str) -> Any | None:
+        states = self._trusted(DiceStateManager)
+        rows = list(states.list(filters=[states.DB.deleted_at.is_(None)], person_id=person_id))
+        return rows[0] if rows else None
+
+    def _write_state(self, person_id: str, **values: Any) -> Any:
+        states = self._trusted(DiceStateManager)
+        row = self._state_row(person_id)
+        if row is None:
+            return states.create(person_id=person_id, **values)
+        return states.update(id=row.id, **values)
+
+    def _inspiration(self, person_id: str, rule: Optional[dict[str, Any]]) -> Optional[InspirationOut]:
+        """The character's inspiration under the pack's rule; none where the pack has none."""
+        if not rule:
+            return None
+        row = self._state_row(person_id)
+        held = int(getattr(row, "inspiration", 0) or 0) if row is not None else 0
+        return InspirationOut(
+            name=rule["name"],
+            held=held,
+            max=int(rule.get("max", 1)),
+            reason=getattr(row, "inspiration_reason", None) if row is not None else None,
+            can_spend=held > 0 and bool(getattr(row, "last_test", None)),
+            rule="Reroll any one die just rolled; the new roll stands" if rule.get("spend") == "reroll_die" else str(rule.get("spend")),
+            cite=rule.get("cite"),
+        )
+
+    def grant_inspiration_for(self, person_id: str, reason: Optional[str]) -> GrantInspirationOut:
+        """Give a player character inspiration (the campaign's GM, or the server for them): once, so a
+        grant while held gives nothing more (``already``; the SRD's rule: it's lost unless given to a
+        player character who lacks it). A pack without inspiration grants nothing (``pack_has_it``)."""
+        person, campaign, gm = self._character(person_id)
+        if not gm:
+            raise _not_found("PersonModel")
+        rule = self._pack_for(campaign).get("inspiration")
+        if not rule:
+            return GrantInspirationOut(person_id=person.id, pack_has_it=False, reason=reason)
+        if rule.get("who") == "pc" and getattr(person, "kind", None) != "pc":
+            raise HTTPException(status_code=422, detail={"message": f"{rule['name']} is a player character's: {person.name or 'this character'} isn't one"})
+        row = self._state_row(person.id)
+        held = int(getattr(row, "inspiration", 0) or 0) if row is not None else 0
+        if held >= int(rule.get("max", 1)):
+            return GrantInspirationOut(
+                person_id=person.id, pack_has_it=True, already=True, inspiration=self._inspiration(person.id, rule), reason=reason
+            )
+        self._write_state(person.id, inspiration=held + 1, inspiration_reason=(reason or "")[:500] or None)
+        return GrantInspirationOut(person_id=person.id, pack_has_it=True, granted=True, inspiration=self._inspiration(person.id, rule), reason=reason)
+
+    def spend_inspiration_for(self, person_id: str, test_id: str, die: Optional[int] = None) -> TestOut:
+        """Spend a held inspiration on the character's latest test (the GM or their player): one die
+        of it rerolled (``die``, an index into its rolls; the kept one when none), and the new roll
+        stands; the test is decided again with the dice as they now stand."""
+        person, campaign, _ = self._character(person_id)
+        pack = self._pack_for(campaign)
+        rule = pack.get("inspiration")
+        if not rule:
+            raise HTTPException(status_code=422, detail={"message": f"{pack['system']} has no inspiration"})
+        row = self._state_row(person.id)
+        held = int(getattr(row, "inspiration", 0) or 0) if row is not None else 0
+        if held < 1:
+            raise HTTPException(status_code=422, detail={"message": f"{person.name or 'This character'} has no {rule['name']} to spend"})
+        last = json.loads(row.last_test) if getattr(row, "last_test", None) else None
+        if not last or last.get("id") != test_id:
+            raise HTTPException(
+                status_code=422, detail={"message": f"{rule['name']} rerolls a die just rolled: that test isn't {person.name or 'the character'}'s latest"}
+            )
+        rolls = [int(one) for one in last["rolls"]]
+        index = rolls.index(int(last["roll"])) if die is None else die
+        if not 0 <= index < len(rolls):
+            raise HTTPException(status_code=422, detail={"message": f"That test rolled {len(rolls)} dice: name one from 0 to {len(rolls) - 1}"})
+        body = TestRequest(**last["request"])
+        sides = int(pack["test"].get("die", 20)) if pack["test"]["kind"] == "d20-over" else 100
+        was, now = rolls[index], live_draw(sides)
+        rolls[index] = now
+        out = self._test_for(body, preset=rolls)
+        # Spent, and that test is done with: it can't be rerolled again on the same inspiration.
+        self._write_state(person.id, inspiration=held - 1, last_test=None)
+        out.rerolled = {"die": index, "was": was, "now": now, "rule": rule.get("cite")}
+        out.inspiration = self._inspiration(person.id, rule)
+        return out
+
+    def _test_for(self, body: TestRequest, preset: Optional[list[int]] = None) -> TestOut:
         """A test under the campaign's system pack (d100 roll-under with degrees, or a d20-over test),
         rolled on the server: the characteristic resolved as a check resolves a stat, plus the
         skill's rank, the difficulty and the modifiers."""
@@ -1042,7 +1256,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         rank = None if skill is None else self._skill_rank(person.id, skill, campaign, gm, body.specialisation)
         no_sheet = not self._person_values(person.id, trait.id)
         if pack["test"]["kind"] == "d20-over":
-            return self._d20_test(body, person, campaign, gm, pack, skill, trait, rank, no_sheet)
+            return self._d20_test(body, person, campaign, gm, pack, skill, trait, rank, no_sheet, preset)
         if body.advantage is not None:
             raise HTTPException(status_code=422, detail={"message": f"{pack['system']}'s test has no {body.advantage}"})
         if no_sheet and pack["test"].get("no_sheet_score") is None:
@@ -1061,7 +1275,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
             outcome = percentile_test(
                 pack,
                 characteristic=round(stat.value),
-                roll=live_draw(100),
+                roll=live_draw(100) if preset is None else preset[0],
                 skill_rank=rank,
                 trained=trained,
                 specialist=specialist,

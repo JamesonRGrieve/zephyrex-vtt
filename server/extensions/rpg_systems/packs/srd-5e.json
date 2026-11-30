@@ -1292,6 +1292,15 @@
     "at_zero_hit_points": "Unconscious",
     "cite": "Playing the Game › Conditions; Rules Glossary › Exhaustion; Damage and Healing › Dropping to 0 Hit Points"
   },
+  "inspiration": {
+    "name": "Heroic Inspiration",
+    "max": 1,
+    "who": "pc",
+    "spend": "reroll_die",
+    "keep": "new",
+    "gained_while_held": "lost unless given to a player character who lacks it",
+    "cite": "Rules Glossary › Heroic Inspiration"
+  },
   "consumables": [
     {
       "slug": "potion-of-healing",
