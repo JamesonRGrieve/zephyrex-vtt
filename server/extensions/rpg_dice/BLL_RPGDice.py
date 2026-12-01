@@ -236,17 +236,20 @@ class DiceStateModel(
     inspiration: Optional[int] = Field(0, description="Inspiration held (the SRD 5.2: at most 1)")
     inspiration_reason: Optional[str] = Field(None, description="Why it was last given")
     last_test: Optional[str] = Field(None, description="The test last rolled ({id, request, rolls}), as JSON text")
+    stat_block: Optional[str] = Field(None, description="The pack's stat block the sheet was built from (npc_sheet), by slug")
     table_comment: ClassVar[str] = "A character's dice state: the inspiration held, and the test last rolled"
 
     class Create(BaseModel, PersonModel.Reference.ID):
         inspiration: int = 0
         inspiration_reason: Optional[str] = None
         last_test: Optional[str] = None
+        stat_block: Optional[str] = None
 
     class Update(BaseModel):
         inspiration: Optional[int] = None
         inspiration_reason: Optional[str] = None
         last_test: Optional[str] = None
+        stat_block: Optional[str] = None
 
     class Search(ApplicationModel.Search, PersonModel.Reference.ID.Search):
         pass
@@ -1159,6 +1162,12 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         if row is None:
             return states.create(person_id=person_id, **values)
         return states.update(id=row.id, **values)
+
+    def stat_block_of(self, person_id: str, pack: dict[str, Any]) -> Optional[dict[str, Any]]:
+        """The pack's stat block the character's sheet was built from (npc_sheet), if any."""
+        row = self._state_row(person_id)
+        slug = getattr(row, "stat_block", None) if row is not None else None
+        return next((one for one in (pack.get("npcs") or {}).get("blocks") or [] if one["slug"] == slug), None) if slug else None
 
     def _inspiration(self, person_id: str, rule: Optional[dict[str, Any]]) -> Optional[InspirationOut]:
         """The character's inspiration under the pack's rule; none where the pack has none."""

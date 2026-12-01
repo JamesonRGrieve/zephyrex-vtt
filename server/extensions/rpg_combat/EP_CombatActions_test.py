@@ -222,3 +222,44 @@ def test_a_fight_runs_to_its_end_on_abilities_alone_with_a_carried_weapon(server
     assert ended["status"] == "ended"
     after = {pid: _run(RPGCombatExtension.combat_options(str(gm.id), encounter, pid))["hp"] for pid in start_hp}
     assert any(after[pid] < start_hp[pid] for pid in start_hp) and 0 in after.values(), "hit points moved, and one side is down"
+
+
+def test_a_monster_built_from_its_srd_block_by_name_fights_with_its_own_attacks_and_falls(server: TestClient) -> None:
+    """Zephyrex RPG, 2026-12-01: a scenario's monsters had no sheets, so a fight against one never
+    ended. npc_sheet builds one from any SRD creature's block, named as a note names it ("Stat block:
+    SRD Animated Armor"): its scores, hit points and AC, and its natural Slam as its attack."""
+    gm, player = create_user(server), create_user(server)
+    systems = {one["slug"]: one for one in _run(RPGSystemsExtension.game_systems(str(gm.id)))}
+    system_id = systems["srd-5e"]["id"]
+    campaign = _create(server, gm, "campaign", name="The Haunted Manor", user_id=gm.id, game_system_id=system_id)
+    pip = _create(server, gm, "person", name="Pip", kind="pc", user_id=player.id, campaign_id=campaign["id"])
+    for slug, value in (("strength", 16), ("dexterity", 14), ("hit-points", 40), ("proficiency-bonus", 2)):
+        _create(server, gm, "person_trait", person_id=pip["id"], trait_id=_template(server, gm, system_id, slug), value=value)
+    _create(server, gm, "person_trait", person_id=pip["id"], trait_id=_template(server, gm, system_id, "greatsword"))
+    suit = _create(server, gm, "person", name="The Watchful Suit", kind="monster", campaign_id=campaign["id"])
+    built = _run(RPGBuilderExtension.npc_sheet(str(gm.id), suit["id"], "monster", option_id="Animated Armor"))
+    assert (built["source_name"], built["sheet"]["hp"], built["sheet"]["ac"], built["sheet"]["cr"]) == ("Animated Armor", 33, 18, 1)
+    options = _run(RPGBuilderExtension.npc_sheet_options(str(gm.id), campaign["id"]))["options"]
+    assert {"animated-armor", "ghoul", "ghost", "commoner"} <= {one["id"] for one in options}
+    wisp = _create(server, gm, "person", name="Wisp-Light", kind="monster", campaign_id=campaign["id"])
+    assert _run(RPGBuilderExtension.npc_sheet(str(gm.id), wisp["id"], "monster", option_id="Will-o\u2019-Wisp"))["source_name"] == "Will-o'-Wisp"
+    _create(server, gm, "disposition", person_id=suit["id"], target_kind="party", attitude="hostile", is_default=True)
+    encounter = _run(RPGCombatExtension.start_encounter(str(gm.id), campaign["id"], person_ids=[pip["id"], suit["id"]]))["id"]
+    offered = _run(RPGCombatExtension.combat_options(str(gm.id), encounter, suit["id"]))
+    assert offered["hp_max"] == 33 and [one["name"] for one in offered["actions"]] == ["Slam"]
+    assert offered["actions"][0]["summary"].startswith("+4 to hit, 1d6+2 bludgeoning"), "STR 14, PB 2 at CR 1"
+
+    for _ in range(300):
+        order = _run(RPGCombatExtension.encounter_order(str(gm.id), encounter))
+        if len([one for one in order["combatants"] if not one["is_defeated"]]) < 2:
+            break
+        acting = next(one["person_id"] for one in order["combatants"] if one["id"] == order["current_combatant_id"])
+        offered = _run(RPGCombatExtension.combat_options(str(gm.id), encounter, acting))
+        if offered["action_available"] and offered["actions"] and offered["targets"]:
+            _run(RPGCombatExtension.take_combat_action(
+                str(gm.id), encounter, acting, offered["actions"][0]["id"], target_ids=[offered["targets"][0]["person_id"]],
+            ))
+        _run(RPGCombatExtension.next_turn(str(gm.id), encounter))
+    else:
+        raise AssertionError("no one fell in 300 turns")
+    assert _run(RPGCombatExtension.end_encounter(str(gm.id), encounter))["status"] == "ended"

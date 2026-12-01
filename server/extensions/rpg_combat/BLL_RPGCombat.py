@@ -579,6 +579,10 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             if slug is not None and slug not in carried:
                 carried.append(slug)
         weapons = [by_slug[slug] for slug in carried if slug in by_slug]
+        # A creature built from a stat block (npc_sheet) attacks with the block's natural weapons too.
+        block = dice.stat_block_of(person_id, pack)
+        for index, natural in enumerate(one for one in (block or {}).get("attacks") or [] if one.get("category") == "natural"):
+            weapons.append({**natural, "slug": f"{block['slug']}-natural-{index}"})  # type: ignore[index]
         # The Proficiency Bonus on the sheet (an NPC's, by its CR), else by the character's Level.
         bonus = resources.get("proficiency-bonus")
         level = None if bonus is not None else dice._level(person_id, campaign, True)

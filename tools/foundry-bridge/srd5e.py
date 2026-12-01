@@ -192,7 +192,12 @@ def _range(text: str) -> tuple[int, int]:
     return int(low), int(high or low)
 
 
-NPC_FOLDER = "actors24/humanoid"
+# The SRD's creatures by type (actors24's folders); companions, conjurations, summons, magic items,
+# premades and vehicles are a spell's or a player's, not a creature to meet.
+CREATURE_FOLDERS = (
+    "aberration", "beast", "celestial", "construct", "dragon", "elemental", "fey", "fiend", "giant",
+    "humanoid", "monstrosity", "ooze", "plant", "swarm", "undead",
+)
 
 
 def _skill_keys(root: Path) -> dict[str, str]:
@@ -264,14 +269,70 @@ def weapons(root: Path) -> list[dict[str, Any]]:
     return found
 
 
+def _natural(document: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """A creature's natural weapon (a Slam, a Bite, a Claw) as the pack's weapon: melee or ranged as its
+    attack states (else by whether it has a long range), its damage, range and ability."""
+    system = document.get("system") or {}
+    if ((system.get("type") or {}).get("value")) != "natural":
+        return None
+    damage = system.get("damage") or {}
+    dice = _dice(damage.get("base") or {})
+    if dice is None:
+        return None
+    attack = next((one for one in (system.get("activities") or {}).values() if one.get("type") == "attack"), {})
+    kind = (((attack.get("attack") or {}).get("type")) or {}).get("value") or ""
+    distance = system.get("range") or {}
+    melee = kind == "melee" or (kind != "ranged" and not distance.get("long"))
+    return {
+        "name": document["name"],
+        "category": "natural",
+        "melee": melee,
+        "damage": dice,
+        "damage_type": next(iter((damage.get("base") or {}).get("types") or []), None),
+        "versatile": None,
+        "properties": [],
+        "range": None if melee else {"normal": distance.get("value"), "long": distance.get("long")},
+        "ability": ((attack.get("attack") or {}).get("ability")) or None,
+    }
+
+
+def _armor_class(document: dict[str, Any]) -> Optional[int]:
+    """A block's Armor Class: its flat value where it states one, else as the system's default
+    calculation reads the block (its equipped armour's base plus the Dexterity modifier, capped by
+    the armour; 10 plus Dexterity without armour; an equipped shield's bonus on top)."""
+    system = document.get("system") or {}
+    ac = (system.get("attributes") or {}).get("ac") or {}
+    if ac.get("flat") is not None:
+        return int(ac["flat"])
+    if ac.get("calc") not in (None, "default"):
+        return None
+    dex = (int(((system.get("abilities") or {}).get("dex") or {}).get("value") or 10) - 10) // 2
+    worn = [
+        item for item in document.get("items") or []
+        if item.get("type") == "equipment" and (item.get("system") or {}).get("equipped")
+    ]
+    armour = next((one for one in worn if ((one["system"].get("type") or {}).get("value")) in ("light", "medium", "heavy")), None)
+    shield = sum(int((one["system"].get("armor") or {}).get("value") or 0) for one in worn if ((one["system"].get("type") or {}).get("value")) == "shield")
+    if armour is None:
+        return 10 + dex + shield
+    stated = armour["system"].get("armor") or {}
+    cap = stated.get("dex")
+    return int(stated.get("value") or 10) + (dex if cap is None else min(dex, int(cap))) + shield
+
+
 def npc_stat_blocks(root: Path, abilities: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The SRD's humanoid stat blocks (Commoner, Guard, Bandit, Noble, Priest…), as the 2024 actor pack
-    states them: ability scores, skill proficiencies (1, or 2 for Expertise), hit points, armour class
-    and challenge rating. Nothing is adjusted."""
+    """The SRD's creature stat blocks, every type (the humanoids: Commoner, Guard, Bandit…; the
+    monsters: Animated Armor, Ghoul, Ghost…), as the 2024 actor pack states them: the creature type,
+    ability scores, skill proficiencies (1, or 2 for Expertise), hit points, armour class, challenge
+    rating and its weapon attacks, natural ones included. Nothing is adjusted."""
     skills = _skill_keys(root)
     short = {one["short"].lower(): one["slug"] for one in abilities}
     blocks = []
-    for path in sorted((root / "packs" / "_source" / NPC_FOLDER).glob("*.yml")):
+    paths = sorted(
+        (path for folder in CREATURE_FOLDERS for path in (root / "packs" / "_source" / "actors24" / folder).rglob("*.yml")),
+        key=lambda path: path.stem,
+    )
+    for path in paths:
         if path.name == "_folder.yml":
             continue
         document = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -286,13 +347,16 @@ def npc_stat_blocks(root: Path, abilities: list[dict[str, Any]]) -> list[dict[st
             {
                 "slug": path.stem,
                 "name": document["name"],
+                "type": path.relative_to(root / "packs" / "_source" / "actors24").parts[0],
                 "cr": (system.get("details") or {}).get("cr"),
                 "abilities": scores,
                 "skills": {skills[key]: int(value["value"]) for key, value in (system.get("skills") or {}).items() if key in skills and value.get("value")},
                 "hp": (attributes.get("hp") or {}).get("max"),
-                "ac": (attributes.get("ac") or {}).get("flat"),
+                "ac": _armor_class(document),
                 # The block's own weapon attacks (its items), as its document states them.
-                "attacks": [weapon for item in document.get("items") or [] if item.get("type") == "weapon" and (weapon := _weapon(item))],
+                "attacks": [
+                    weapon for item in document.get("items") or [] if item.get("type") == "weapon" and (weapon := _weapon(item) or _natural(item))
+                ],
                 "uuid": f"Compendium.dnd5e.actors24.Actor.{document['_id']}",
             }
         )
@@ -637,7 +701,7 @@ def test_pack(root: Path) -> dict[str, Any]:
         "characteristics_cite": "Playing the Game › Ability Scores and Modifiers",
         # The SRD's humanoid stat blocks, for an NPC's sheet (rpg_builder's npc_sheet); the Commoner
         # is the SRD's ordinary person, used when no other block fits.
-        "npcs": {"blocks": npc_stat_blocks(root, abilities), "generic": "commoner", "cite": "Monsters › Humanoids (actors24)"},
+        "npcs": {"blocks": npc_stat_blocks(root, abilities), "generic": "commoner", "cite": "Monsters (actors24, every creature type)"},
         # What a character has that combat changes or reads: Hit Points and Armor Class, as resource
         # traits; without armour, AC is 10 plus the Dexterity modifier.
         "resources": [

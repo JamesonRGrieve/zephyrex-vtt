@@ -176,7 +176,9 @@ class NpcSheetRequest(PlainModel):
     hint: str = Field("", description="A line about them, to help choose (\"a gruff tavern keeper\")")
     campaign_id: Optional[str] = Field(None, description="Checked against the person's campaign when given")
     replace: bool = Field(False, description="Overwrite a sheet the NPC already has")
-    option_id: Optional[str] = Field(None, description="The option to build from (npc_sheet_options); none picks the closest by role")
+    option_id: Optional[str] = Field(
+        None, description="The block to build from: an npc_sheet_options id, or a block's name (\"Animated Armor\"); none picks the closest by role"
+    )
 
 
 class NpcSheetEnvelope(PlainModel):
@@ -518,7 +520,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         return self.choices_for(person.id)
 
     def npc_options_for(self, body: NpcOptionsRequest) -> NpcOptionsOut:
-        """What the campaign's pack can build an NPC from (srd-5e: the SRD's humanoid stat blocks), for
+        """What the campaign's pack can build an NPC from (srd-5e: the SRD's creature stat blocks, every type), for
         a caller to choose among and pass to npc_sheet as option_id. Empty when the pack has none, or
         the campaign's system has no pack. The campaign's GM only."""
         dice = self._dice()
@@ -534,7 +536,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         options = []
         for block in (pack.get("npcs") or {}).get("blocks") or []:
             skilled = ", ".join(names.get(slug, slug) for slug in block.get("skills") or {})
-            parts = [f"CR {block['cr']:g}" if block.get("cr") is not None else None, f"{block['hp']} HP" if block.get("hp") else None,
+            parts = [block.get("type"), f"CR {block['cr']:g}" if block.get("cr") is not None else None, f"{block['hp']} HP" if block.get("hp") else None,
                      f"AC {block['ac']}" if block.get("ac") else None, f"skilled in {skilled}" if skilled else None]
             options.append(NpcOptionOut(
                 id=block["slug"], name=block["name"], level_or_cr=block.get("cr"), summary="; ".join(one for one in parts if one),
@@ -543,7 +545,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
 
     def npc_sheet_for(self, body: NpcSheetRequest) -> NpcSheetResultEnvelope:
         """An NPC's sheet from the closest compendium stat block of the campaign's pack (srd-5e: the
-        SRD's humanoids) by role and hint, or the pack's generic block: its ability scores and skill
+        SRD's creatures, every type) by role and hint, or the pack's generic block: its ability scores and skill
         proficiencies written as the NPC's, nothing invented. The campaign's GM only."""
         dice = self._dice()
         person, campaign, gm = dice._character(body.person_id)
@@ -559,7 +561,11 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         if any(score is not None for _, _, score in abilities) and not body.replace:
             raise _refuse(f"{person.name or 'This character'} already has a sheet; pass replace to overwrite it")
         if body.option_id is not None:
-            named = [one for one in npcs["blocks"] if one["slug"] == body.option_id]
+            # By its id, or by the block's name as a note states it ("Stat block: SRD Animated Armor").
+            def plain(name: str) -> str:  # a curly apostrophe as the PDF prints it matches the straight one
+                return name.strip().replace("\u2019", "'").casefold()
+
+            named = [one for one in npcs["blocks"] if one["slug"] == body.option_id or plain(one["name"]) == plain(body.option_id)]
             if not named:
                 raise _refuse(f"{pack['system']} has no NPC option {body.option_id!r}; npc_sheet_options lists them")
             block, source = named[0], "compendium"
@@ -599,6 +605,8 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         for slug, value in held.items():
             if value is not None and ("resource", slug) in templates:
                 write(templates[("resource", slug)], value=float(value))
+        # Which block it was, so combat attacks with the block's own natural weapons (a Slam, a Bite).
+        dice._write_state(person.id, stat_block=block["slug"])
         sheet = NpcSheetOut(
             person_id=person.id,
             system=pack["system"],

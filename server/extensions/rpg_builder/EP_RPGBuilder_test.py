@@ -163,10 +163,10 @@ def test_npc_sheet_options_list_the_packs_blocks_to_choose_among(server: TestCli
     gm, player = str(world["gm"].id), str(world["player"].id)
     campaign_id = world["brann"]["campaign_id"]
     listed = _run(RPGBuilderExtension.npc_sheet_options(gm, campaign_id))
-    assert listed["system"] == "srd-5e" and len(listed["options"]) == 26
+    assert listed["system"] == "srd-5e" and len(listed["options"]) == 330, "every SRD creature, all types"
     guard = next(one for one in listed["options"] if one["id"] == "guard")
     assert (guard["name"], guard["level_or_cr"], guard["class"], guard["subclass"]) == ("Guard", 0.125, None, None)
-    assert guard["summary"].startswith("CR 0.125; 11 HP; AC")
+    assert guard["summary"].startswith("humanoid; CR 0.125; 11 HP; AC 16")
     # The pick is the caller's: a named option builds that block whatever the role says.
     smith = _create(server, world["gm"], "person", name="Mara", kind="npc", campaign_id=campaign_id)
     made = _run(RPGBuilderExtension.npc_sheet(gm, smith["id"], "blacksmith", option_id="guard"))
