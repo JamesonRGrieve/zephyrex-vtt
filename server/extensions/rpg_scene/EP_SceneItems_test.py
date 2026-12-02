@@ -107,3 +107,28 @@ def test_lying_things_are_drawn_and_a_fallen_bodys_things_drop_where_it_fell(ser
     gear = asyncio.run(RPGDiceExtension.character_sheet(str(gm.id), brann["id"]))["gear"]
     assert sorted(one["name"] for one in gear) == ["Coin purse", "Knife"], "his own knife (owned, nowhere) and the purse he carries"
     assert asyncio.run(RPGSceneExtension.current_scene(str(gm.id), campaign["id"])) is not None
+
+
+def test_a_places_loose_things_lie_together_in_one_pile_clear_of_the_people(server: TestClient) -> None:
+    """2026-12-02: twenty things strewn one per square between the cast at The Leaning Lantern. A
+    place's things with no spot of their own share one square, with two empty squares between it and
+    anyone; a thing with its own spot stays on it."""
+    gm = create_user(server)
+    campaign = _create(server, gm, "campaign", name="The Lantern", user_id=gm.id)
+    inn = _create(server, gm, "location", name="The Leaning Lantern", kind="building", campaign_id=campaign["id"])
+    scene = _create(server, gm, "scene", name="The Leaning Lantern", campaign_id=campaign["id"], location_id=inn["id"], width=2000, height=1500)
+    squares = {(9, 7), (11, 7), (10, 9)}
+    for column, row in squares:
+        person = _create(server, gm, "person", name=f"Patron {column}{row}", kind="npc", campaign_id=campaign["id"], location_id=inn["id"])
+        _create(server, gm, "scene_token", name=person["name"], scene_id=scene["id"], person_id=person["id"], x=column * 100, y=row * 100)
+    names = ["Tankard", "Dice", "Candle", "Rope", "Lantern"]
+    for name in names:
+        thing = _create(server, gm, "item", name=name, campaign_id=campaign["id"])
+        _create(server, gm, "item_instance", item_id=thing["id"], location_id=inn["id"])
+
+    drawn = _view(server, gm, scene["id"])["items"]
+    assert sorted(one["name"] for one in drawn) == sorted(names)
+    piled = {(one["x"] // 100, one["y"] // 100) for one in drawn}
+    assert len(piled) == 1, f"one pile, not strewn: {piled}"
+    (pile,) = piled
+    assert all(max(abs(pile[0] - column), abs(pile[1] - row)) > 2 for column, row in squares), f"clear of the people: {pile}"

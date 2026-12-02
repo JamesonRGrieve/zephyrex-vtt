@@ -54,6 +54,9 @@ from zephyrex.pydantic2.fastapi import RouterMixin
 from zephyrex.pydantic2.registry import BaseModel  # type: ignore[attr-defined]
 
 DEFAULT_GRID_SIZE = 100.0
+# The largest world_entities page the wiki takes: it reads one past a page to find the next, and
+# its stores cap a read at 500.
+WORLD_PAGE = 499
 DEFAULT_GRID_DISTANCE = 5.0
 MAX_WALL_POINTS = 256
 
@@ -1745,13 +1748,20 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         grid = float(scene.grid_size or DEFAULT_GRID_SIZE)
         used = set(taken)
         drawn: list[ViewItem] = []
+        # A place's things with no spot of their own lie together on one square, kept clear of the
+        # people (2026-12-02: twenty diamonds strewn between the cast at The Leaning Lantern), and the
+        # map draws them as one pile.
+        piles: dict[str, tuple[float, float]] = {}
+        used |= {_cell(*spots[one[0]], grid) for one in lying if one[0] in spots}
         for instance_id, item_id, name, quantity, place in sorted(lying):
             spot = spots.get(instance_id)
             if spot is not None:
                 column, row = _cell(spot[0], spot[1], grid)
                 x, y = column * grid, row * grid
             else:
-                x, y = self._free_cell(scene, places[place], used, gap=0)
+                if place not in piles:
+                    piles[place] = self._free_cell(scene, places[place], used, gap=2)
+                x, y = piles[place]
             used.add(_cell(x, y, grid))
             drawn.append(
                 ViewItem(
@@ -1857,15 +1867,19 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         if world_entities is None:
             raise HTTPException(status_code=503, detail={"message": "The wiki's world_entities isn't loaded"})
         found: list[dict[str, Any]] = []
-        after: Optional[str] = None
-        while True:
-            page = world_entities(
-                self.model_registry, reader, campaign_id, kinds=["location", "person"], after=after, limit=100, include_setting=True
-            )
-            found.extend(page.get("world_entities") or [])
-            after = page.get("next")
-            if not after:
-                break
+        # Places with the setting's canon, people the campaign's own (canon people are never drawn):
+        # each a separate read, at the wiki's largest page, since every page of a setting's canon
+        # costs a full era check (2026-12-02: an older campaign's Area sat loading for 40 s).
+        for kinds, setting in ((["location"], True), (["person"], False)):
+            after: Optional[str] = None
+            while True:
+                page = world_entities(
+                    self.model_registry, reader, campaign_id, kinds=kinds, after=after, limit=WORLD_PAGE, include_setting=setting
+                )
+                found.extend(page.get("world_entities") or [])
+                after = page.get("next")
+                if not after:
+                    break
         shown = [one for one in found if not one.get("deleted") and (gm or not one.get("gm_only"))]
         kinds = {person.id: getattr(person, "kind", None) for person in _live(self._trusted(PersonManager), campaign_id=campaign_id)}
         place_ids = sorted({one["id"] for one in shown if one.get("kind") == "location"})
@@ -2020,7 +2034,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         taken: set[tuple[int, int]] = set()
         tokens = as_gm(SceneTokenManager)
         for person in present:
-            x, y = self._free_cell(scene, self._arrival_point(scene), taken, gap=1)
+            x, y = self._free_cell(scene, self._arrival_point(scene), taken, gap=self._arrival_gap(scene))
             taken.add(_cell(x, y, grid))
             tokens.create(
                 name=person.name or "Character",
@@ -2136,7 +2150,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
                 taken[scene.id] = {
                     _cell(token.x, token.y, grid) for token in _live(tokens, scene_id=scene.id)
                 }
-            x, y = self._free_cell(scene, point, taken[scene.id], gap=1)
+            x, y = self._free_cell(scene, point, taken[scene.id], gap=self._arrival_gap(scene))
             taken[scene.id].add(_cell(x, y, grid))
             mine.create(
                 name=getattr(person, "name", None) or "Token", scene_id=scene.id, person_id=person.id, x=x, y=y,
@@ -2174,6 +2188,12 @@ class SceneManager(AbstractBLLManager, RouterMixin):
                 except HTTPException:
                     current = None
         return None
+
+    def _arrival_gap(self, scene: Any) -> int:
+        """Empty squares kept between arrivals: two on a map with no art, where nothing else says
+        where anyone stands and each name needs room (2026-12-02: the cast packed into a block), else
+        one."""
+        return 1 if self._drawn_background(scene) else 2
 
     def _arrival_point(self, scene: Any) -> tuple[float, float]:
         """Where arrivals appear: the scene's entry point, else its centre."""
@@ -2428,7 +2448,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             _cell(one.x, one.y, grid)
             for one in _live(self._trusted(SceneTokenManager), scene_id=there.id)
         }
-        x, y = self._free_cell(there, self._arrival_point(there), taken, gap=1)
+        x, y = self._free_cell(there, self._arrival_point(there), taken, gap=self._arrival_gap(there))
         self._trusted(SceneTokenManager).update_trusted(id=token.id, scene_id=there.id, scene_level_id=None, x=x, y=y)
         return PilotOut(person_id="", token_id=token.id, scene_id=there.id, x=x, y=y)
 

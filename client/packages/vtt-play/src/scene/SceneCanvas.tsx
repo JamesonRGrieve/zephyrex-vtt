@@ -330,9 +330,17 @@ export function SceneCanvas({
       });
     }
     if (token && onTokenDetails) own.push({ label: 'Details', run: () => onTokenDetails(token) });
+    // A pile (things lying on one square, drawn as one diamond): each thing's choices, named.
+    const pile =
+      target.kind === 'item' ? (viewRef.current.items ?? []).filter((one) => one.x === target.x && one.y === target.y) : [];
+    const targets: SceneTarget[] =
+      pile.length > 1 ? pile.map((one) => ({ ...target, id: one.id, name: one.name })) : [target];
     let theirs: ContextAction[] = [];
     try {
-      theirs = onContextAction ? await onContextAction(target) : [];
+      const each = onContextAction ? await Promise.all(targets.map((one) => onContextAction(one))) : [];
+      theirs = each.flatMap((actions, index) =>
+        targets.length > 1 ? actions.map((one) => ({ ...one, label: `${one.label}: ${targets[index]!.name}` })) : actions,
+      );
     } catch {
       theirs = [];
     }
@@ -341,7 +349,8 @@ export function SceneCanvas({
     const element = canvas.current;
     const width = element?.clientWidth ?? 0;
     const height = element?.clientHeight ?? 0;
-    const title = target.name ?? (target.kind === 'square' ? 'This square' : 'Here');
+    const title =
+      pile.length > 1 ? `${pile.length} things` : (target.name ?? (target.kind === 'square' ? 'This square' : 'Here'));
     // Kept inside the map: a menu at the right or bottom edge opens back toward the middle.
     setMenu({
       left: Math.max(4, Math.min(at?.left ?? sx, width - 200)),
@@ -609,7 +618,7 @@ export function SceneCanvas({
           ref={menuRef}
           role='menu'
           aria-label={`Actions: ${menu.title}`}
-          className='bg-popover text-popover-foreground absolute z-10 min-w-44 rounded-md border p-1 shadow-md'
+          className='bg-popover text-popover-foreground absolute z-10 max-h-[calc(100%-0.5rem)] min-w-44 overflow-y-auto rounded-md border p-1 shadow-md'
           style={{ left: menu.left, top: menu.top }}
           onKeyDown={menuKey}
         >

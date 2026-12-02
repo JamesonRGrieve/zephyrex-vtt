@@ -6,7 +6,7 @@
  * scene costs no frames. Colours come from the theme tokens, so it follows light and dark.
  */
 import { spreadDiscs, toScreen, type Camera, type Disc } from './geometry';
-import type { SceneViewData, ViewToken } from './schemas';
+import type { SceneViewData, ViewItem, ViewToken } from './schemas';
 
 export interface Palette {
   ground: string;
@@ -122,6 +122,63 @@ export const MIN_DRAWN_RADIUS = 11;
 /** A lying item's diamond: gold, unlike any disposition's colour. */
 export const ITEM_FILL = '#d4a017';
 
+/** Screen box: left, top, right, bottom. */
+export type Box = [number, number, number, number];
+
+const overlaps = (a: Box, b: Box): boolean => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+
+/** Things lying on one square, drawn as one pile (2026-12-02: twenty diamonds strewn between the
+ * cast): the square's top-left, and what lies there in the view's order. */
+export interface Pile {
+  x: number;
+  y: number;
+  items: ViewItem[];
+}
+
+export function pilesOf(items: readonly ViewItem[], grid: number): Pile[] {
+  const byCell = new Map<string, Pile>();
+  for (const item of items) {
+    const column = Math.round(item.x / grid);
+    const row = Math.round(item.y / grid);
+    const key = `${column}:${row}`;
+    const pile = byCell.get(key);
+    if (pile) pile.items.push(item);
+    else byCell.set(key, { x: column * grid, y: row * grid, items: [item] });
+  }
+  return [...byCell.values()];
+}
+
+/** A pile's name: the one thing (with its count), else how many things lie there. */
+export function pileLabel(pile: Pile): string {
+  if (pile.items.length === 1) {
+    const [one] = pile.items;
+    const name = one!.name.length > 18 ? `${one!.name.slice(0, 17)}…` : one!.name;
+    return one!.quantity > 1 ? `${name} ×${one!.quantity}` : name;
+  }
+  return `${pile.items.length} things`;
+}
+
+/** Where a band of ``height`` (screen px, centred on its returned middle) sits clear of every box,
+ * between ``top`` and ``bottom`` and ``left`` to ``right`` wide: the clear spot nearest ``prefer``,
+ * else null (no clear band on screen). */
+export function clearBand(
+  boxes: readonly Box[],
+  left: number,
+  right: number,
+  top: number,
+  bottom: number,
+  height: number,
+  prefer: number,
+): number | null {
+  const spots: number[] = [];
+  for (let middle = top + height / 2; middle <= bottom - height / 2; middle += 4) spots.push(middle);
+  spots.sort((a, b) => Math.abs(a - prefer) - Math.abs(b - prefer));
+  return (
+    spots.find((middle) => !boxes.some((box) => overlaps(box, [left, middle - height / 2, right, middle + height / 2]))) ??
+    null
+  );
+}
+
 export function drawScene(
   context: CanvasRenderingContext2D,
   view: SceneViewData,
@@ -172,9 +229,40 @@ export function drawScene(
     context.globalAlpha = 1;
   }
 
+  // Each name chip drawn so far, so the next steps aside rather than covering one (left, top, right, bottom).
+  const chips: [number, number, number, number][] = [];
+  const hits = (box: [number, number, number, number]): boolean =>
+    chips.some(([l, t, r, b]) => box[0] < r && box[2] > l && box[1] < b && box[3] > t);
+  // Every token's disc on screen, so a name chip covers no one else's face; spread apart where
+  // they'd overlap (a far-out zoom: a whole town on a phone), each drawn where it ends up.
+  const exact = view.tokens.map((one) => {
+    const at = drag && drag.id === one.id ? drag : one;
+    const [x, y] = toScreen(camera, at.x, at.y);
+    const w = one.width * grid * camera.zoom;
+    const h = one.height * grid * camera.zoom;
+    return { id: one.id, cx: x + w / 2, cy: y + h / 2, r: Math.max(Math.min(w, h) / 2 - 2, MIN_DRAWN_RADIUS) };
+  });
+  const discs = spreadDiscs(exact);
+  const drawnAt = new Map(discs.map((disc) => [disc.id, disc]));
+  const exactAt = new Map(exact.map((disc) => [disc.id, disc]));
+  // Every pile of things on screen: its diamond's centre and half-size.
+  const half = Math.max((grid * camera.zoom) / 4, 7);
+  const piles = pilesOf(view.items ?? [], grid).map((pile) => {
+    const [ix, iy] = toScreen(camera, pile.x + grid / 2, pile.y + grid / 2);
+    return { ...pile, ix, iy };
+  });
+  const pileBoxes: Box[] = piles.map(({ ix, iy }) => [ix - half - 6, iy - half - 6, ix + half + 6, iy + half + 2]);
+  // A name covers no one else's face and no pile (2026-12-02: names lay across the diamonds).
+  const coversDisc = (box: Box, id: string, facesOnly = false): boolean =>
+    discs.some(
+      (d) => d.id !== id && box[0] < d.cx + d.r && box[2] > d.cx - d.r && box[1] < d.cy + d.r && box[3] > d.cy - d.r,
+    ) ||
+    (!facesOnly && pileBoxes.some((pile) => overlaps(box, pile)));
   if (view.name && !backdrop) {
     // No map art: the place, named large across what's on screen (operator, 2026-11-24: never a
-    // bare grid), sized to fit the visible part of the scene, with a line saying there's no map yet.
+    // bare grid), sized to fit the visible part of the scene, with a line saying there's no map yet;
+    // on the band nearest the top third that no one and nothing stands in (2026-12-02: the cast
+    // stood on the name), and no name chip is laid over it.
     const visibleLeft = Math.max(left, 0);
     const visibleRight = Math.min(left + sceneWidth * camera.zoom, width);
     const visibleTop = Math.max(top, 0);
@@ -182,11 +270,33 @@ export function drawScene(
     if (visibleRight > visibleLeft && visibleBottom > visibleTop) {
       const span = visibleRight - visibleLeft;
       const middleX = (visibleLeft + visibleRight) / 2;
-      const middleY = visibleTop + (visibleBottom - visibleTop) * 0.3;
       let big = Math.max(16, Math.min(40, span / 10));
       context.font = `700 ${Math.round(big)}px system-ui, sans-serif`;
-      const wide = context.measureText(view.name).width;
-      if (wide > span * 0.9) big = Math.max(12, (big * span * 0.9) / wide);
+      let wide = context.measureText(view.name).width;
+      if (wide > span * 0.9) {
+        big = Math.max(12, (big * span * 0.9) / wide);
+        wide = Math.min(wide, span * 0.9);
+      }
+      // The name and the line under it, as one band: from the name's top to the line's bottom.
+      const band = big * 0.9 + big / 2 + 10;
+      const bandLeft = middleX - Math.max(wide, 160) / 2;
+      const bandRight = middleX + Math.max(wide, 160) / 2;
+      const obstacles: Box[] = [
+        ...discs.map((d): Box => [d.cx - d.r, d.cy - d.r - 2, d.cx + d.r, d.cy + d.r + 17]),
+        ...pileBoxes,
+      ];
+      const clear = clearBand(
+        obstacles,
+        bandLeft,
+        bandRight,
+        visibleTop + 4,
+        visibleBottom - 4,
+        band,
+        visibleTop + (visibleBottom - visibleTop) * 0.3,
+      );
+      const bandMiddle = clear ?? visibleTop + 4 + band / 2;
+      const middleY = bandMiddle - band / 2 + big / 2;
+      if (clear !== null) chips.push([bandLeft, bandMiddle - band / 2, bandRight, bandMiddle + band / 2]);
       context.fillStyle = palette.neutral;
       context.globalAlpha = 0.55;
       context.font = `700 ${Math.round(big)}px system-ui, sans-serif`;
@@ -217,10 +327,10 @@ export function drawScene(
   }
   context.setLineDash([]);
 
-  // Things lying here, under the tokens: a gold diamond on their square, readable at any zoom.
-  for (const item of view.items ?? []) {
-    const [ix, iy] = toScreen(camera, item.x + grid / 2, item.y + grid / 2);
-    const half = Math.max((grid * camera.zoom) / 4, 7);
+  // Things lying here, under the tokens: one gold diamond per square, readable at any zoom, with
+  // how many lie there when it's more than one.
+  for (const pile of piles) {
+    const { ix, iy } = pile;
     context.save();
     context.fillStyle = ITEM_FILL;
     context.strokeStyle = palette.ink;
@@ -233,29 +343,20 @@ export function drawScene(
     context.closePath();
     context.fill();
     context.stroke();
+    if (pile.items.length > 1) {
+      context.fillStyle = palette.wall;
+      context.beginPath();
+      context.arc(ix + half * 0.8, iy - half * 0.8, 8, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = palette.ground;
+      context.font = '700 10px system-ui, sans-serif';
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillText(String(pile.items.length), ix + half * 0.8, iy - half * 0.8 + 0.5);
+    }
     context.restore();
   }
 
-  // Each name chip drawn so far, so the next steps aside rather than covering one (left, top, right, bottom).
-  const chips: [number, number, number, number][] = [];
-  const hits = (box: [number, number, number, number]): boolean =>
-    chips.some(([l, t, r, b]) => box[0] < r && box[2] > l && box[1] < b && box[3] > t);
-  // Every token's disc on screen, so a name chip covers no one else's face; spread apart where
-  // they'd overlap (a far-out zoom: a whole town on a phone), each drawn where it ends up.
-  const exact = view.tokens.map((one) => {
-    const at = drag && drag.id === one.id ? drag : one;
-    const [x, y] = toScreen(camera, at.x, at.y);
-    const w = one.width * grid * camera.zoom;
-    const h = one.height * grid * camera.zoom;
-    return { id: one.id, cx: x + w / 2, cy: y + h / 2, r: Math.max(Math.min(w, h) / 2 - 2, MIN_DRAWN_RADIUS) };
-  });
-  const discs = spreadDiscs(exact);
-  const drawnAt = new Map(discs.map((disc) => [disc.id, disc]));
-  const exactAt = new Map(exact.map((disc) => [disc.id, disc]));
-  const coversDisc = (box: [number, number, number, number], id: string): boolean =>
-    discs.some(
-      (d) => d.id !== id && box[0] < d.cx + d.r && box[2] > d.cx - d.r && box[1] < d.cy + d.r && box[3] > d.cy - d.r,
-    );
   for (const one of view.tokens) {
     const at = drag && drag.id === one.id ? drag : one;
     let [sx, sy] = toScreen(camera, at.x, at.y);
@@ -339,11 +440,12 @@ export function drawScene(
           [cx - radius - 3 - chipW, cy - 7.5],
         ] as [number, number][]
       ).map(inside);
+      // Its own face counts too: a name slid in from the edge of the view lands on it (2026-12-02).
       // A token off the view has no name on it: a clamped name would sit beside someone else.
       const onScreen = cx >= 0 && cx <= width && cy >= 0 && cy <= height;
       const spot = !onScreen
         ? undefined
-        : places.find(([x, y]) => !hits([x, y, x + chipW, y + 15]) && !coversDisc([x, y, x + chipW, y + 15], one.id));
+        : places.find(([x, y]) => !hits([x, y, x + chipW, y + 15]) && !coversDisc([x, y, x + chipW, y + 15], ''));
       if (spot) {
         const [chipX, chipY] = spot;
         chips.push([chipX, chipY, chipX + chipW, chipY + 15]);
@@ -380,6 +482,44 @@ export function drawScene(
       context.textBaseline = 'middle';
       context.fillText(label, sx + w / 2, chipY + 11);
     }
+  }
+  // Each pile's name, where it covers no name, face or other pile; else it waits (the Loot panel
+  // and the pile's menu list what lies there).
+  for (const pile of piles) {
+    const { ix, iy } = pile;
+    if (ix < 0 || ix > width || iy < 0 || iy > height) continue;
+    context.font = '600 11px system-ui, sans-serif';
+    const label = pileLabel(pile);
+    const chipW = context.measureText(label).width + 8;
+    const places: [number, number][] = [
+      [ix - chipW / 2, iy + half + 3],
+      [ix - chipW / 2, iy - half - 18],
+      [ix + half + 4, iy - 7.5],
+      [ix - half - 4 - chipW, iy - 7.5],
+    ];
+    // Clear of every name, every face and every other pile (its own diamond is beside it).
+    const spot = places.find(([x, y]) => {
+      const box: Box = [x, y, x + chipW, y + 15];
+      const others = piles.some(
+        (other) => other !== pile && overlaps(box, [other.ix - half, other.iy - half, other.ix + half, other.iy + half]),
+      );
+      return (
+        x >= 0 && y >= 0 && x + chipW <= width && y + 15 <= height && !hits(box) && !others && !coversDisc(box, '', true)
+      );
+    });
+    if (!spot) continue;
+    const [chipX, chipY] = spot;
+    chips.push([chipX, chipY, chipX + chipW, chipY + 15]);
+    context.globalAlpha = 0.85;
+    context.fillStyle = palette.ground;
+    context.beginPath();
+    context.roundRect?.(chipX, chipY, chipW, 15, 4);
+    context.fill();
+    context.globalAlpha = 1;
+    context.fillStyle = palette.wall;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(label, chipX + chipW / 2, chipY + 8);
   }
   if (ruler) {
     const [ax, ay] = toScreen(camera, ruler.from[0], ruler.from[1]);

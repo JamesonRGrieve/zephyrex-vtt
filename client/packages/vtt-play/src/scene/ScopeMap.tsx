@@ -234,6 +234,9 @@ export function ScopeMap({ campaignId, locationId = null, onOpenRecord, onOpenSc
     })),
   ];
   const shown = groups.find((one) => one.key === open) ?? null;
+  // With no art, a spot is a place in the layout, not on a picture: kept in the part under the
+  // place's name.
+  const down = (y: number): number => (scope.background.url ? y : 0.38 + y * 0.56);
   const toggle = (key: string): void => setOpen((before) => (before === key ? null : key));
 
   return (
@@ -282,7 +285,8 @@ export function ScopeMap({ campaignId, locationId = null, onOpenRecord, onOpenSc
           />
         ) : (
           // No map art yet: the place, named, never a bare grid.
-          <div className='absolute inset-0 flex flex-col items-center justify-center gap-1 p-6 text-center'>
+          // Its name along the top, the groups below it (2026-12-02: the party sat on the title).
+          <div className='absolute inset-x-0 top-0 flex flex-col items-center gap-1 px-6 pt-4 text-center'>
             <p className='text-foreground text-2xl font-semibold'>{scope.background.label}</p>
             {scope.scope && <p className='text-muted-foreground text-sm capitalize'>{scope.scope.replace(/_/g, ' ')}</p>}
             <p className='text-muted-foreground text-xs'>No map of this place yet</p>
@@ -294,7 +298,7 @@ export function ScopeMap({ campaignId, locationId = null, onOpenRecord, onOpenSc
             label={one.name}
             people={one.people}
             x={one.x}
-            y={one.y}
+            y={down(one.y)}
             party={false}
             open={open === `place:${one.location_id}`}
             onToggle={() => toggle(`place:${one.location_id}`)}
@@ -309,7 +313,7 @@ export function ScopeMap({ campaignId, locationId = null, onOpenRecord, onOpenSc
               label='The party'
               people={one.people}
               x={shared ? shared.x : one.x}
-              y={shared ? shared.y : one.y}
+              y={down(shared ? shared.y : one.y)}
               below={Boolean(shared)}
               party
               open={open === `party:${one.location_id}`}
