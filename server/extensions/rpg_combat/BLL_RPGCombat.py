@@ -338,6 +338,7 @@ class CombatActionResultOut(PlainModel):
     dropped: int = Field(0, description="Things the target carried that now lie where it fell (defeated by this attack)")
     target_hp: Optional[int] = Field(None, description="The target's hit points after the damage")
     target_defeated: bool = False
+    encounter_ended: bool = Field(False, description="No enemies are left standing, so the encounter ended (status \"ended\")")
     steps: list[dict[str, Any]] = Field(default_factory=list)
 
 
@@ -396,6 +397,26 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
 
     def _members(self, encounter: Any) -> list[Any]:
         return _live(self._trusted(CombatantManager), encounter_id=encounter.id)
+
+    def _end_if_won(self, encounter: Any) -> bool:
+        """End a running fight that is over (Zephyrex RPG, 2026-12-02: everyone but Ansel down, the
+        fight ran on to round 9 with no one to target): it had enemies, and no two combatants still
+        standing are hostile. A fight whose stances aren't set yet (no hostility at all) runs on.
+        Ended as end_for ends one; True when it ended."""
+        if encounter.status != "running":
+            return False
+        members = [one for one in self._members(encounter) if one.person_id]
+        own = {str(one.person_id): _hostile_of(one) for one in members}
+
+        def any_hostile(group: list[Any]) -> bool:
+            return any(
+                hostile_between(own, str(a.person_id), str(b.person_id)) for i, a in enumerate(group) for b in group[i + 1 :]
+            )
+
+        if not any_hostile(members) or any_hostile([one for one in members if not one.is_defeated]):
+            return False
+        self._trusted(EncounterManager).update_trusted(id=encounter.id, status="ended", current_combatant_id=None)
+        return True
 
     def order_for(self, encounter_id: str, unrolled: Optional[list[Unrolled]] = None) -> OrderOut:
         """The encounter in initiative order, as the requester may see it: the GM every combatant,
@@ -499,10 +520,16 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         return self.order_for(encounter.id, waiting)
 
     def next_turn_for(self, encounter_id: str) -> OrderOut:
-        """Pass the turn to the next combatant still fighting; after the last, a new round begins."""
+        """Pass the turn to the next combatant still fighting; after the last, a new round begins. A
+        fight with no enemies left standing ends instead (status "ended")."""
         encounter, _ = self._gm_encounter(encounter_id)
+        if encounter.status == "ended":
+            # Ended by its last enemy falling: passing the turn after that blow is a no-op, not an error.
+            return self.order_for(encounter.id)
         if encounter.status != "running":
             raise _refuse("This encounter isn't running")
+        if self._end_if_won(encounter):
+            return self.order_for(encounter.id)
         members = ordered(self._members(encounter))
         acting = [one for one in members if not one.is_defeated]
         if not acting:
@@ -739,6 +766,8 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                 from zephyrex.extensions.rpg_scene.BLL_RPGScene import drop_where_fallen
 
                 dropped = drop_where_fallen(self.model_registry, str(target.person_id), str(encounter.scene_id))
+        # The last enemy down ends the fight (the VTT's mechanics decide it, not the narrator).
+        ended = defeated and self._end_if_won(self._trusted(EncounterManager).get(id=encounter.id))
         return CombatActionResultOut(
             encounter_id=encounter.id,
             person_id=body.person_id,
@@ -756,6 +785,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             target_hp=hp,
             target_defeated=defeated,
             dropped=dropped,
+            encounter_ended=ended,
             steps=outcome.steps,
         )
 

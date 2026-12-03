@@ -212,14 +212,16 @@ def test_a_fight_runs_to_its_end_on_abilities_alone_with_a_carried_weapon(server
         acting = next(one["person_id"] for one in order["combatants"] if one["id"] == order["current_combatant_id"])
         offered = _run(RPGCombatExtension.combat_options(str(gm.id), encounter, acting))
         if offered["action_available"] and offered["actions"] and offered["targets"]:
-            _run(RPGCombatExtension.take_combat_action(
+            blow = _run(RPGCombatExtension.take_combat_action(
                 str(gm.id), encounter, acting, offered["actions"][0]["id"], target_ids=[offered["targets"][0]["person_id"]],
             ))
+            # Zephyrex RPG, 2026-12-02: the last enemy down ends the fight itself.
+            assert blow["encounter_ended"] == blow["target_defeated"]
         _run(RPGCombatExtension.next_turn(str(gm.id), encounter))
     else:
         raise AssertionError("no one fell in 200 turns")
-    ended = _run(RPGCombatExtension.end_encounter(str(gm.id), encounter))
-    assert ended["status"] == "ended"
+    ended = _run(RPGCombatExtension.encounter_order(str(gm.id), encounter))
+    assert (ended["status"], ended["current_combatant_id"]) == ("ended", None), "ended by the blow, and next_turn after it is a no-op"
     after = {pid: _run(RPGCombatExtension.combat_options(str(gm.id), encounter, pid))["hp"] for pid in start_hp}
     assert any(after[pid] < start_hp[pid] for pid in start_hp) and 0 in after.values(), "hit points moved, and one side is down"
 
@@ -263,3 +265,42 @@ def test_a_monster_built_from_its_srd_block_by_name_fights_with_its_own_attacks_
     else:
         raise AssertionError("no one fell in 300 turns")
     assert _run(RPGCombatExtension.end_encounter(str(gm.id), encounter))["status"] == "ended"
+
+
+def test_a_fight_ends_when_no_enemies_are_left_standing_and_not_before(server: TestClient) -> None:
+    """Zephyrex RPG, 2026-12-02 (Down the Silverrun): everyone but Ansel was down and the fight ran
+    to round 9 with no one to target. Passing the turn ends a fight with no two hostile combatants
+    standing; a fight whose stances aren't set (no hostility at all) runs on."""
+    gm = create_user(server)
+    campaign = _create(server, gm, "campaign", name="Down the Silverrun", user_id=gm.id)
+    ansel = _create(server, gm, "person", name="Ansel Brook", kind="npc", campaign_id=campaign["id"])
+    tibb = _create(server, gm, "person", name="Old Tibb", kind="npc", campaign_id=campaign["id"])
+    moll = _create(server, gm, "person", name="Moll Briggs", kind="npc", campaign_id=campaign["id"])
+
+    calm = _run(RPGCombatExtension.start_encounter(str(gm.id), campaign["id"], person_ids=[ansel["id"], tibb["id"]]))["id"]
+    _run(RPGCombatExtension.start_combat(str(gm.id), calm))
+    assert _run(RPGCombatExtension.next_turn(str(gm.id), calm))["status"] == "running", "no stances set: it runs on"
+    _run(RPGCombatExtension.end_encounter(str(gm.id), calm))
+
+    fight = _run(RPGCombatExtension.start_encounter(str(gm.id), campaign["id"], person_ids=[ansel["id"], tibb["id"], moll["id"]]))
+    for one in (tibb, moll):
+        _run(RPGCombatExtension.set_disposition(str(gm.id), fight["id"], one["id"], hostile_to=[ansel["id"]]))
+    stances = {one["person_id"]: one["hostile_to"] for one in _run(RPGCombatExtension.encounter_order(str(gm.id), fight["id"]))["combatants"]}
+    assert stances[tibb["id"]] == [ansel["id"]] and stances[moll["id"]] == [ansel["id"]], stances
+    _run(RPGCombatExtension.start_combat(str(gm.id), fight["id"]))
+    by_person = {one["person_id"]: one["id"] for one in fight["combatants"]}
+
+    def down(person_id: str) -> None:
+        current = server.get(f"/v1/combatant/{by_person[person_id]}", headers=_headers(gm))
+        assert server.put(
+            f"/v1/combatant/{by_person[person_id]}",
+            json={"combatant": {"is_defeated": True}},
+            headers={**_headers(gm), "If-Match": current.headers["ETag"]},
+        ).status_code == 200
+
+    down(tibb["id"])
+    assert _run(RPGCombatExtension.next_turn(str(gm.id), fight["id"]))["status"] == "running", "Moll still stands against Ansel"
+    down(moll["id"])
+    ended = _run(RPGCombatExtension.next_turn(str(gm.id), fight["id"]))
+    assert (ended["status"], ended["current_combatant_id"]) == ("ended", None), "only Ansel stands: the fight is over"
+    assert _run(RPGCombatExtension.current_encounter(str(gm.id), campaign["id"])) is None
