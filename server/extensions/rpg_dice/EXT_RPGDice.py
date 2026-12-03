@@ -182,6 +182,19 @@ class RPGDiceExtension(AbstractStaticExtension):
         return cls.dice(requester_id).spend_inspiration_for(person_id, test_id, die).model_dump()
 
     @classmethod
+    @ability("roll_chance")
+    async def roll_chance(
+        cls, requester_id: str, campaign_id: str, chance: int, label: str, person_id: Optional[str] = None
+    ) -> dict[str, Any]:
+        """A luck roll on the server (the operator, 2026-12-03: an item nobody modelled that might be
+        there; the decision gives the chance, the dice decide): a d100, a success at or under
+        ``chance`` (a whole percent, 1 to 99; anything else is 422). ``label`` says what is being
+        hoped for ("coins on the table"); ``person_id`` whose luck it is. Returns {roll, chance,
+        success, text}, ``text`` the roll as a line ("Fennick Quill: luck (coins on the table), 25%.
+        Rolled 42: no luck."). The campaign's GM, or the character's own player for their roll."""
+        return cls.dice(requester_id).roll_chance_for(campaign_id, chance, label, person_id).model_dump()
+
+    @classmethod
     @ability("roll_location_loot")
     async def roll_location_loot(cls, requester_id: str, campaign_id: str, dry_run: bool = False) -> dict[str, Any]:
         """Generated loot at every location of a campaign, rolled once a playthrough (call it after a

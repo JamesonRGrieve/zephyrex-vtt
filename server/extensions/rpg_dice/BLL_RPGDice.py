@@ -591,6 +591,16 @@ class InitiativeResultEnvelope(PlainModel):
     initiative: InitiativeOut
 
 
+class ChanceOut(PlainModel):
+    """A luck roll: a d100 at or under the chance the GM's decision gave (the operator, 2026-12-03:
+    an item nobody modelled that might be there, e.g. coin left on a bar's table)."""
+
+    roll: int = Field(..., description="The d100, 1 to 100")
+    chance: int = Field(..., description="The chance in percent, 1 to 99")
+    success: bool = Field(..., description="The roll was at or under the chance")
+    text: str = Field(..., description="The roll as a line for the table")
+
+
 def initiative_bonus(value: float, kind: str) -> int:
     """A characteristic's initiative bonus by the pack's rule: ``tens``, its tens digit (a percentile
     lines' characteristic bonus); ``modifier``, (value − 10) / 2 rounded down (d20 ability modifiers)."""
@@ -1238,6 +1248,34 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         out.rerolled = {"die": index, "was": was, "now": now, "rule": rule.get("cite")}
         out.inspiration = self._inspiration(person.id, rule)
         return out
+
+    def roll_chance_for(self, campaign_id: str, chance: int, label: str, person_id: Optional[str] = None) -> ChanceOut:
+        """A d100 luck roll at ``chance`` percent, on the server: the campaign's GM, or a
+        character's own player when the roll is that character's. Anyone else, a character from
+        another campaign, or a campaign that isn't there gets the same 404."""
+        if isinstance(chance, bool) or not isinstance(chance, int) or not 1 <= chance <= 99:
+            raise HTTPException(status_code=422, detail={"message": "A chance is a whole percent from 1 to 99"})
+        campaign = self._get(CampaignManager, "CampaignModel", campaign_id)
+        if getattr(campaign, "deleted_at", None) is not None:
+            raise _not_found("CampaignModel")
+        requester = str(self.requester.id)
+        gm = requester in {
+            str(owner) for owner in (campaign.user_id, getattr(campaign, "created_by_user_id", None)) if owner
+        } | {str(env("ROOT_ID")), str(env("SYSTEM_ID"))}
+        who = None
+        if person_id:
+            person = self._get(PersonManager, "PersonModel", person_id)
+            if str(getattr(person, "campaign_id", None)) != str(campaign.id) or (not gm and requester not in self._players_of(person)):
+                raise _not_found("PersonModel")
+            who = person.name or "Someone"
+        elif not gm:
+            raise _not_found("CampaignModel")
+        roll = live_draw(100)
+        success = roll <= chance
+        what = " ".join((label or "").split())[:200]
+        luck = f"luck ({what})" if what else "luck"
+        text = f"{who + ': ' + luck if who else luck[0].upper() + luck[1:]}, {chance}%. Rolled {roll}: {'luck' if success else 'no luck'}."
+        return ChanceOut(roll=roll, chance=chance, success=success, text=text)
 
     def _test_for(self, body: TestRequest, preset: Optional[list[int]] = None) -> TestOut:
         """A test under the campaign's system pack (d100 roll-under with degrees, or a d20-over test),
