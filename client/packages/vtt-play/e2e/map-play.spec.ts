@@ -67,9 +67,10 @@ function near(colour: number[], art: number[], within: number): boolean {
   return colour.slice(0, 3).every((value, index) => Math.abs(value - art[index]!) <= within);
 }
 
-/** A square's centre with no token within three squares: where only the art (and the faint grid's
- * cell interior) is drawn. */
-function emptyCell(step: Step): [number, number] {
+/** A square's centre in view (the scene's left, top, right, bottom on screen; the camera opens on
+ * what's drawn, not the whole canvas, 2026-12-03) farthest from every token: where only the art
+ * (and the faint grid's cell interior) is drawn. */
+function emptyCell(step: Step, shown: [number, number, number, number]): [number, number] {
   const grid = step.view.grid_size;
   const columns = Math.floor(step.view.width / grid);
   const rows = Math.floor(step.view.height / grid);
@@ -77,6 +78,8 @@ function emptyCell(step: Step): [number, number] {
   let far = -1;
   for (let cx = 1; cx < columns - 1; cx += 1) {
     for (let cy = 1; cy < rows - 1; cy += 1) {
+      const [x, y] = [(cx + 0.5) * grid, (cy + 0.5) * grid];
+      if (x < shown[0] + grid || x > shown[2] - grid || y < shown[1] + grid || y > shown[3] - grid) continue;
       const nearest = Math.min(
         ...step.view.tokens.map((one) => Math.max(Math.abs(one.x / grid - cx), Math.abs(one.y / grid - cy))),
         Number.POSITIVE_INFINITY,
@@ -106,7 +109,9 @@ for (const size of SIZES) {
         await open(page, step, size.scheme === 'dark');
         await expect(page.getByRole('application', { name: new RegExp(`Map of ${step.scene}`) })).toBeVisible();
         // The art under the grid, where no one stands.
-        const [ex, ey] = emptyCell(step);
+        const [vz, vx, vy] = ((await page.locator('canvas').getAttribute('data-camera')) ?? '').split(',').map(Number);
+        const box = await page.locator('canvas').boundingBox();
+        const [ex, ey] = emptyCell(step, [vx!, vy!, vx! + box!.width / vz!, vy! + box!.height / vz!]);
         await expect
           .poll(async () => near(await pixelAt(page, ex, ey), step.art, 48), { message: 'the map art is drawn' })
           .toBe(true);

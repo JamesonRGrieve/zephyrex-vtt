@@ -54,6 +54,33 @@ export const viewSchema = z.object({
           y: z.number(),
           location_id: z.string().nullish(),
           picture_url: z.string().nullish(),
+          // The stamp it's drawn with, and, set out on tables, where each shown one stands (centres).
+          stamp_url: z.string().nullish(),
+          places: z.array(z.array(z.number())).default([]),
+        }),
+      )
+      .default([]),
+    // The map's stamps, live (the operator, 2026-12-03: never flattened into the picture; they change
+    // with the game), drawn over the base in sort order.
+    tiles: z
+      .array(
+        z.object({
+          id: z.string(),
+          key: z.string().nullish(),
+          name: z.string().nullish(),
+          url: z.string(),
+          x: z.number(),
+          y: z.number(),
+          width: z.number(),
+          height: z.number(),
+          rotation: z.number().default(0),
+          mirror_x: z.boolean().default(false),
+          mirror_y: z.boolean().default(false),
+          alpha: z.number().default(1),
+          sort: z.number().default(0),
+          state: z.string().nullish(),
+          surface: z.boolean().default(false),
+          is_hidden: z.boolean().default(false),
         }),
       )
       .default([]),
@@ -63,3 +90,4 @@ export type SceneViewData = z.infer<typeof viewSchema>['view'];
 export type ViewToken = SceneViewData['tokens'][number];
 export type ViewWall = SceneViewData['walls'][number];
 export type ViewItem = SceneViewData['items'][number];
+export type ViewTile = SceneViewData['tiles'][number];

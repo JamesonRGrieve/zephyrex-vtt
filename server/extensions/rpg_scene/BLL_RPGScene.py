@@ -20,6 +20,7 @@ Not yet: fog memory, elevation in sight, and lights in what a token sees.
 
 from __future__ import annotations
 
+import json
 import re
 
 from typing import Any, ClassVar, Literal, Optional, Type
@@ -384,6 +385,15 @@ class SceneTileModel(
     mirror_y: Optional[bool] = Field(False)
     alpha: Optional[float] = Field(1.0, description="0 to 1")
     is_hidden: Optional[bool] = Field(False, description="Hidden from players")
+    # A map's stamp, live (the operator, 2026-12-03: stamps are never flattened into the picture, and
+    # mutate with the game): its art by pack and path (Stamps.stamp_url), a state and the art per state.
+    key: Optional[str] = Field(None, description="The stamp's id in its map's features (key:level:index), so a re-import updates it in place")
+    name: Optional[str] = Field(None, description="What it is (Round Tavern Table)")
+    pack: Optional[str] = Field(None, description="The stamp pack its art is in (zephyr-cartography-assets)")
+    path: Optional[str] = Field(None, description="Its art's path under the pack's root")
+    state: Optional[str] = Field(None, description="Its state now (overturned, broken…); none is as placed")
+    states: Optional[str] = Field(None, description="JSON {state: {pack, path} or null}: its art in each state; null is gone")
+    surface: Optional[bool] = Field(False, description="Things are set on it (a table, a counter)")
     table_comment: ClassVar[str] = "An image placed on a scene"
 
     class Create(
@@ -399,6 +409,13 @@ class SceneTileModel(
         mirror_y: bool = False
         alpha: float = Field(1.0, ge=0, le=1)
         is_hidden: bool = False
+        key: Optional[str] = Field(None, max_length=200)
+        name: Optional[str] = Field(None, max_length=200)
+        pack: Optional[str] = Field(None, max_length=100)
+        path: Optional[str] = Field(None, max_length=500)
+        state: Optional[str] = Field(None, max_length=60)
+        states: Optional[str] = None
+        surface: bool = False
 
     class Update(BaseModel):
         x: Optional[float] = None
@@ -411,6 +428,13 @@ class SceneTileModel(
         mirror_y: Optional[bool] = None
         alpha: Optional[float] = Field(None, ge=0, le=1)
         is_hidden: Optional[bool] = None
+        key: Optional[str] = Field(None, max_length=200)
+        name: Optional[str] = Field(None, max_length=200)
+        pack: Optional[str] = Field(None, max_length=100)
+        path: Optional[str] = Field(None, max_length=500)
+        state: Optional[str] = Field(None, max_length=60)
+        states: Optional[str] = None
+        surface: Optional[bool] = None
 
     class Search(ApplicationModel.Search, SceneModel.Reference.ID.Search, SceneFeatureModel.Reference.ID.Search):
         pass
@@ -811,6 +835,27 @@ class ViewWall(PlainModel):
     door_state: Optional[str]
 
 
+class ViewTile(PlainModel):
+    """A stamp drawn on the scene, in depth order (sort), with its art for its state now."""
+
+    id: str
+    key: Optional[str] = None
+    name: Optional[str] = None
+    url: str
+    x: float
+    y: float
+    width: float
+    height: float
+    rotation: float = 0.0
+    mirror_x: bool = False
+    mirror_y: bool = False
+    alpha: float = 1.0
+    sort: int = 0
+    state: Optional[str] = None
+    surface: bool = False
+    is_hidden: bool = False
+
+
 class ViewItem(PlainModel):
     """A thing lying on the scene (the wiki's item instance with no owner at a place this scene
     shows), drawn at its square so it can be picked up from the map."""
@@ -823,6 +868,10 @@ class ViewItem(PlainModel):
     y: float
     location_id: Optional[str] = None
     picture_url: Optional[str] = None
+    stamp_url: Optional[str] = Field(None, description="The stamp it's drawn with on the map, where it has one")
+    places: list[list[float]] = Field(
+        default_factory=list, description="Set out on tables: where each shown one stands (centres, scene pixels); none lies in a pile at x, y"
+    )
 
 
 class ViewOut(PlainModel):
@@ -841,6 +890,7 @@ class ViewOut(PlainModel):
     walls: list[ViewWall]
     background_url: Optional[str] = None
     items: list[ViewItem] = Field(default_factory=list, description="Things lying here, to pick up from the map")
+    tiles: list[ViewTile] = Field(default_factory=list, description="The map's stamps, drawn over its base in sort order")
 
 
 class ViewResultEnvelope(PlainModel):
@@ -1000,6 +1050,28 @@ class PlaceOnScopeEnvelope(PlainModel):
     place_on_scope: PlaceOnScopeRequest
 
 
+class StampArt(PlainModel):
+    pack: str = Field(..., max_length=100)
+    path: str = Field(..., max_length=500)
+
+
+class StampIn(PlainModel):
+    """One of a map's stamps, as the composer's features file gives it (scene pixels, its top-left)."""
+
+    id: Optional[str] = Field(None, max_length=200, description="Its id in the features (key:level:index): a re-import updates it in place")
+    name: Optional[str] = Field(None, max_length=200)
+    pack: str = Field(..., max_length=100)
+    path: str = Field(..., max_length=500)
+    x: float
+    y: float
+    width: float = Field(..., gt=0)
+    height: float = Field(..., gt=0)
+    rotation: float = 0.0
+    mirror: bool = False
+    sort: int = 0
+    states: Optional[dict[str, Optional[StampArt]]] = Field(None, description="Its art in each state (overturned, broken…); null is gone")
+
+
 class UvttRequest(PlainModel):
     uvtt: dict[str, Any] = Field(description="A Universal VTT map's JSON (.uvtt / .dd2vtt); its embedded image is ignored")
     replace: bool = Field(True, description="Take off the scene's hand-placed and imported walls and lights first")
@@ -1024,6 +1096,9 @@ class LocationMapRequest(PlainModel):
     name: Optional[str] = Field(None, max_length=200, description="The scene's name; none is the place's (\"<place> (level N)\" for a floor above 0)")
     grid_size: Optional[float] = Field(None, gt=0, description="Pixels a square for a plain picture; none is 100 (a UVTT says its own)")
     floor: int = Field(0, ge=0, le=99, description="Which floor of the place: 0 the one it opens on, then 1, 2… (each its own scene)")
+    stamps: Optional[list[StampIn]] = Field(
+        None, max_length=5000, description="The floor's stamps, live on the scene over a stamp-free picture; given, they replace the scene's stamps"
+    )
 
 
 class LocationMapEnvelope(PlainModel):
@@ -1043,6 +1118,7 @@ class LocationMapOut(PlainModel):
     walls: int = 0
     doors: int = 0
     lights: int = 0
+    stamps: int = Field(0, description="The floor's stamps now live on the scene")
 
 
 class UvttOut(PlainModel):
@@ -1309,7 +1385,8 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             doors = set(perceived.doors)
             shown = [wall(row) for row in walls if row.id in doors] if not gm else [wall(row) for row in walls]
         grid = float(scene.grid_size or DEFAULT_GRID_SIZE)
-        items = self._items_on(scene, {_cell(one.x, one.y, grid) for one in tokens})
+        tiles = self._tiles_of(scene, gm)
+        items = self._items_on(scene, {_cell(one.x, one.y, grid) for one in tokens}, tiles)
         return ViewOut(
             scene_id=scene.id,
             name=scene.name,
@@ -1326,6 +1403,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             walls=shown,
             background_url=self._drawn_background(scene),
             items=items,
+            tiles=tiles,
         )
 
     def _portraits(self, campaign: Any, person_ids: list[str]) -> dict[str, Optional[str]]:
@@ -1426,6 +1504,93 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             removed=removed,
         )
 
+    def set_stamps_for(self, scene_id: str, stamps: list[StampIn], replace: bool = True) -> dict[str, Any]:
+        """A map's stamps onto its scene, live (the operator, 2026-12-03): each stamp a tile, matched
+        by its features id so a re-import moves and re-arts it in place and keeps its game state
+        (state, hidden); ``replace`` takes off the scene's imported stamps the new set no longer has
+        (a hand-placed tile, with no id, stays). The campaign's GM only."""
+        from zephyrex.extensions.rpg_scene.Stamps import is_surface, safe_path
+
+        scene = self._get(SceneManager, scene_id)
+        campaign = None if scene is None or scene.campaign_id is None else self._get(CampaignManager, scene.campaign_id)
+        if scene is None or str(self.requester.id) not in self._gms_of(campaign):
+            raise _not_found("SceneModel")
+        for one in stamps:
+            arts = [(one.pack, one.path)] + [(art.pack, art.path) for art in (one.states or {}).values() if art]
+            if any(not safe_path(path) for _, path in arts):
+                raise HTTPException(status_code=422, detail={"message": f"Not a path under a stamp pack: {one.path!r}"})
+        existing = {row.key: row for row in _live(self._trusted(SceneTileManager), scene_id=scene.id) if row.key}
+        fields = lambda one, index: {  # noqa: E731
+            "key": one.id or f"stamp:{index}", "name": one.name, "pack": one.pack, "path": one.path,
+            "x": one.x, "y": one.y, "width": one.width, "height": one.height, "rotation": one.rotation,
+            "mirror_x": one.mirror, "sort": one.sort, "surface": is_surface(one.name),
+            "states": None if one.states is None else json.dumps({key: (art.model_dump() if art else None) for key, art in one.states.items()}),
+        }
+        made, moved, kept = [], 0, set()
+        for index, one in enumerate(stamps):
+            values = fields(one, index)
+            kept.add(values["key"])
+            row = existing.get(values["key"])
+            if row is None:
+                made.append({"scene_id": scene.id, **{key: value for key, value in values.items() if value is not None}})
+            else:
+                self._trusted(SceneTileManager).update(id=row.id, **values)
+                moved += 1
+        if made:
+            SceneTileManager(requester_id=str(self.requester.id), model_registry=self.model_registry).create(entities=made)
+        removed = 0
+        if replace:
+            for key, row in existing.items():
+                if key not in kept:
+                    self._trusted(SceneTileManager).delete(id=row.id)
+                    removed += 1
+        return {"scene_id": scene.id, "made": len(made), "updated": moved, "removed": removed}
+
+    def set_stamp_for(
+        self,
+        scene_id: str,
+        stamp: str,
+        state: Optional[str] = None,
+        is_hidden: Optional[bool] = None,
+        x: Optional[float] = None,
+        y: Optional[float] = None,
+        rotation: Optional[float] = None,
+    ) -> dict[str, Any]:
+        """One stamp changed by what happened in play: its state (one its art names, or "" for as
+        placed), hidden or shown, moved or turned. ``stamp`` is its id, its features id, or its name
+        when only one stamp has it. The campaign's GM only."""
+        scene = self._get(SceneManager, scene_id)
+        campaign = None if scene is None or scene.campaign_id is None else self._get(CampaignManager, scene.campaign_id)
+        if scene is None or str(self.requester.id) not in self._gms_of(campaign):
+            raise _not_found("SceneModel")
+        rows = _live(self._trusted(SceneTileManager), scene_id=scene.id)
+        found = [row for row in rows if stamp in (row.id, row.key)] or [row for row in rows if (row.name or "").casefold() == stamp.casefold()]
+        if not found:
+            raise _not_found("SceneTileModel")
+        if len(found) > 1:
+            raise HTTPException(
+                status_code=409, detail={"message": f"{len(found)} stamps are named {stamp!r}: name one by its id", "ids": [row.id for row in found][:50]}
+            )
+        row = found[0]
+        states = json.loads(row.states) if row.states else {}
+        values: dict[str, Any] = {}
+        if state is not None:
+            if state and state not in states:
+                raise HTTPException(
+                    status_code=422, detail={"message": f"{row.name or 'This stamp'} has no state {state!r}", "states": sorted(states)}
+                )
+            # "" (as placed) is kept as itself: an update takes a None as "leave it".
+            values["state"] = state
+        for key, value in (("is_hidden", is_hidden), ("x", x), ("y", y), ("rotation", rotation)):
+            if value is not None:
+                values[key] = value
+        if values:
+            row = self._trusted(SceneTileManager).update(id=row.id, **values)
+        return {
+            "id": row.id, "key": row.key, "name": row.name, "state": row.state or None, "states": sorted(states),
+            "is_hidden": bool(row.is_hidden), "x": float(row.x or 0), "y": float(row.y or 0), "rotation": float(row.rotation or 0),
+        }
+
     def _clear_unfeatured(self, scene_id: str, managers: tuple[type[Any], ...]) -> int:
         """Soft-delete a scene's walls and lights that no feature made (hand-placed or imported), one
         statement per table; how many."""
@@ -1514,6 +1679,12 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             counts = {"walls": imported.walls, "doors": imported.doors, "lights": imported.lights}
         elif shape is not None:
             self._trusted(SceneManager).update(id=scene.id, width=shape[1], height=shape[2], grid_size=body.grid_size or scene.grid_size or DEFAULT_GRID_SIZE)
+        if body.stamps is not None:
+            # Off the event loop too: a re-import updates every stamp in place.
+            import asyncio
+
+            await asyncio.to_thread(self.set_stamps_for, scene.id, body.stamps, True)
+            counts["stamps"] = len(body.stamps)
         asset_id = None
         if uploaded is not None and body.asset_id:
             # The same picture already the place's map (a re-import uploads it again): that one is kept
@@ -1700,7 +1871,41 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"},
         )
 
-    def _items_on(self, scene: Any, taken: set[tuple[int, int]]) -> list[ViewItem]:
+    def _tiles_of(self, scene: Any, gm: bool) -> list[ViewTile]:
+        """The scene's stamps as drawn, in depth order: each with its art for its state now (a state
+        whose art is null is gone, not drawn); hidden ones to the GM only; one with no art left out."""
+        from zephyrex.extensions.rpg_scene.Stamps import stamp_url
+
+        drawn: list[ViewTile] = []
+        for row in _live(self._trusted(SceneTileManager), scene_id=scene.id):
+            if row.is_hidden and not gm:
+                continue
+            pack, path = row.pack, row.path
+            if row.state:
+                try:
+                    states = json.loads(row.states) if row.states else {}
+                except ValueError:
+                    states = {}
+                if row.state in states:
+                    art = states[row.state]
+                    if not art:
+                        continue
+                    pack, path = art.get("pack"), art.get("path")
+            url = stamp_url(pack, path)
+            if url is None:
+                continue
+            drawn.append(
+                ViewTile(
+                    id=row.id, key=row.key, name=row.name, url=url, x=float(row.x or 0), y=float(row.y or 0),
+                    width=float(row.width or 1), height=float(row.height or 1), rotation=float(row.rotation or 0),
+                    mirror_x=bool(row.mirror_x), mirror_y=bool(row.mirror_y), alpha=float(1.0 if row.alpha is None else row.alpha),
+                    sort=int(row.sort or 0), state=row.state or None, surface=bool(row.surface), is_hidden=bool(row.is_hidden),
+                )
+            )
+        drawn.sort(key=lambda one: (one.sort, one.id))
+        return drawn
+
+    def _items_on(self, scene: Any, taken: set[tuple[int, int]], tiles: Optional[list[ViewTile]] = None) -> list[ViewItem]:
         """What lies on this scene: the wiki's item instances with no owner at the scene's place or a
         place one of its regions shows (the operator, 2026-11-26: "I haven't seen any loot
         functionality at all"), each at its recorded spot (a fallen body's things, where it fell),
@@ -1753,8 +1958,28 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         # map draws them as one pile.
         piles: dict[str, tuple[float, float]] = {}
         used |= {_cell(*spots[one[0]], grid) for one in lying if one[0] in spots}
+        from zephyrex.extensions.rpg_scene.Stamps import item_stamp, set_out, tableware
+
+        # Tableware with no spot of its own is set out on the scene's tables and counters as stamps
+        # (the operator, 2026-12-03: "Items should be rendered on tables as stamps where sensible"),
+        # a table that's overturned or gone no longer holding anything.
+        surfaces = [
+            (one.x, one.y, one.width, one.height) for one in (tiles or []) if one.surface and not one.state and not one.is_hidden
+        ]
+        laid = [one for one in sorted(lying) if one[0] not in spots and tableware(one[2])] if surfaces else []
+        on_tables = dict(zip((one[0] for one in laid), set_out(surfaces, [one[3] for one in laid])))
         for instance_id, item_id, name, quantity, place in sorted(lying):
             spot = spots.get(instance_id)
+            if on_tables.get(instance_id):
+                shown = on_tables[instance_id]
+                x, y = shown[0]
+                drawn.append(
+                    ViewItem(
+                        id=instance_id, item_id=str(item_id) if item_id else None, name=name or "Something", quantity=quantity,
+                        x=x, y=y, location_id=place, stamp_url=item_stamp(name), places=[[px, py] for px, py in shown],
+                    )
+                )
+                continue
             if spot is not None:
                 column, row = _cell(spot[0], spot[1], grid)
                 x, y = column * grid, row * grid
@@ -1766,7 +1991,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             drawn.append(
                 ViewItem(
                     id=instance_id, item_id=str(item_id) if item_id else None, name=name or "Something",
-                    quantity=quantity, x=x, y=y, location_id=place,
+                    quantity=quantity, x=x, y=y, location_id=place, stamp_url=item_stamp(name),
                 )
             )
         return drawn
@@ -1784,7 +2009,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             "scene_id": scene.id,
             "items": [
                 {"item_instance_id": one.id, "item_id": one.item_id, "name": one.name, "quantity": one.quantity, "x": one.x, "y": one.y, "location_id": one.location_id}
-                for one in self._items_on(scene, tokens)
+                for one in self._items_on(scene, tokens, self._tiles_of(scene, True))
             ],
         }
 
@@ -1805,6 +2030,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             "tokens": [],
             "walls": [],
             "background_url": self._drawn_background(scene),
+            "tiles": self._tiles_of(scene, False),
         }
 
     def _gms_of(self, campaign: Any) -> set[str]:

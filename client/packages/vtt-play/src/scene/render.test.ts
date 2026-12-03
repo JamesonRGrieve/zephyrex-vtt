@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { clearBand, pileLabel, pilesOf, type Box } from './render';
+import { clearBand, pileLabel, pilesOf, shortName, type Box } from './render';
 
 const item = (id: string, x: number, y: number, quantity = 1) => ({
   id,
@@ -10,6 +10,7 @@ const item = (id: string, x: number, y: number, quantity = 1) => ({
   x,
   y,
   location_id: null,
+  places: [] as number[][],
 });
 
 describe('pilesOf', () => {
@@ -42,5 +43,16 @@ describe('clearBand', () => {
   it('keeps the preferred spot when nothing is there, and gives null when nowhere is clear', () => {
     expect(clearBand([], 0, 400, 0, 300, 40, 120)).toBe(120);
     expect(clearBand([[0, 0, 400, 300]], 0, 400, 0, 300, 40, 120)).toBeNull();
+  });
+});
+
+describe('shortName', () => {
+  it('keeps a name whole up to 26 characters', () => {
+    expect(shortName('Magistrate Corwin Aldous')).toBe('Magistrate Corwin Aldous');
+  });
+
+  it('cuts a longer one at a word, with an ellipsis', () => {
+    expect(shortName('Sister Maelis Varn of the Lantern Road')).toBe('Sister Maelis Varn of…');
+    expect(shortName('Abcdefghijklmnopqrstuvwxyzabcdef')).toBe('Abcdefghijklmnopqrstuvwxy…');
   });
 });

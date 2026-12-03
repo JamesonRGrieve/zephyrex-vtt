@@ -6,7 +6,16 @@
  * scene costs no frames. Colours come from the theme tokens, so it follows light and dark.
  */
 import { spreadDiscs, toScreen, type Camera, type Disc } from './geometry';
-import type { SceneViewData, ViewItem, ViewToken } from './schemas';
+import type { SceneViewData, ViewItem, ViewTile, ViewToken } from './schemas';
+
+/** A name as a chip shows it: whole up to 26 characters ("Magistrate Corwin Aldous" was cut to
+ * "Magistrate Corwin…" on dev, 2026-12-03), else cut at a word with an ellipsis. */
+export function shortName(name: string, most = 26): string {
+  if (name.length <= most) return name;
+  const cut = name.slice(0, most - 1);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > most / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
 
 export interface Palette {
   ground: string;
@@ -152,10 +161,101 @@ export function pilesOf(items: readonly ViewItem[], grid: number): Pile[] {
 export function pileLabel(pile: Pile): string {
   if (pile.items.length === 1) {
     const [one] = pile.items;
-    const name = one!.name.length > 18 ? `${one!.name.slice(0, 17)}…` : one!.name;
+    const name = shortName(one!.name);
     return one!.quantity > 1 ? `${name} ×${one!.quantity}` : name;
   }
   return `${pile.items.length} things`;
+}
+
+/** A stamp's on-screen box is clear of the view: it needn't be drawn. */
+function offView(x: number, y: number, w: number, h: number, size: [number, number]): boolean {
+  const reach = Math.hypot(w, h) / 2;
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  return cx + reach < 0 || cy + reach < 0 || cx - reach > size[0] || cy - reach > size[1];
+}
+
+/** The map's stamps in depth order, each turned about its centre and mirrored as placed; a hidden
+ * one (only the GM is sent those) faint. */
+export function drawTiles(
+  context: CanvasRenderingContext2D,
+  tiles: readonly ViewTile[],
+  camera: Camera,
+  size: [number, number],
+  redraw?: () => void,
+): void {
+  const ordered = [...tiles].sort((a, b) => a.sort - b.sort);
+  for (const one of ordered) {
+    const [x, y] = toScreen(camera, one.x, one.y);
+    const w = one.width * camera.zoom;
+    const h = one.height * camera.zoom;
+    if (w < 1 || h < 1 || offView(x, y, w, h, size)) continue;
+    const image = picture(one.url, redraw);
+    if (!image) continue;
+    context.save();
+    context.globalAlpha = one.alpha * (one.is_hidden ? 0.45 : 1);
+    context.translate(x + w / 2, y + h / 2);
+    if (one.rotation) context.rotate((one.rotation * Math.PI) / 180);
+    context.scale(one.mirror_x ? -1 : 1, one.mirror_y ? -1 : 1);
+    context.drawImage(image, -w / 2, -h / 2, w, h);
+    context.restore();
+  }
+}
+
+/** How big a thing set out on a table is drawn: under half a square, never too small to see. */
+export function setOutSize(grid: number, zoom: number): number {
+  return Math.max(grid * 0.45 * zoom, 10);
+}
+
+/** Things set out on the tables: each shown one as the item's stamp at its place (a small gold
+ * diamond until it has art), the stack's count on its first when more are there than shown. */
+function drawSetOut(
+  context: CanvasRenderingContext2D,
+  items: readonly ViewItem[],
+  camera: Camera,
+  grid: number,
+  palette: Palette,
+  redraw?: () => void,
+): void {
+  const side = setOutSize(grid, camera.zoom);
+  for (const one of items) {
+    const image = picture(one.stamp_url, redraw);
+    (one.places ?? []).forEach((place, index) => {
+      const [cx, cy] = toScreen(camera, place[0] ?? 0, place[1] ?? 0);
+      context.save();
+      if (image) {
+        const scale = side / Math.max(image.naturalWidth, image.naturalHeight);
+        const w = image.naturalWidth * scale;
+        const h = image.naturalHeight * scale;
+        context.drawImage(image, cx - w / 2, cy - h / 2, w, h);
+      } else {
+        const half = side / 3;
+        context.fillStyle = ITEM_FILL;
+        context.strokeStyle = palette.ink;
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(cx, cy - half);
+        context.lineTo(cx + half, cy);
+        context.lineTo(cx, cy + half);
+        context.lineTo(cx - half, cy);
+        context.closePath();
+        context.fill();
+        context.stroke();
+      }
+      if (index === 0 && one.quantity > (one.places ?? []).length && side >= 14) {
+        const label = `×${one.quantity}`;
+        context.font = '700 10px system-ui, sans-serif';
+        const tw = context.measureText(label).width + 6;
+        context.fillStyle = palette.wall;
+        context.fillRect(cx + side / 2 - tw / 2, cy - side / 2 - 7, tw, 13);
+        context.fillStyle = palette.ground;
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.fillText(label, cx + side / 2, cy - side / 2 - 0.5);
+      }
+      context.restore();
+    });
+  }
 }
 
 /** Where a band of ``height`` (screen px, centred on its returned middle) sits clear of every box,
@@ -198,14 +298,18 @@ export function drawScene(
   const [left, top] = toScreen(camera, 0, 0);
   context.fillStyle = view.background_color ?? palette.ground;
   context.fillRect(left, top, sceneWidth * camera.zoom, sceneHeight * camera.zoom);
-  // The scene's battlemap art (never a place's illustration): cover-fitted, a little dimmed so the grid
-  // and tokens read over it.
+  // The scene's battlemap art (never a place's illustration), drawn to the scene exactly: walls,
+  // doors and stamps are in its pixels, so a crop would set them off the art (the Leaning Lantern's
+  // cellar, its top wall cut off, dev 2026-12-03). A little dimmed so the grid and tokens read over it.
   const backdrop = picture(view.background_url, redraw);
   if (backdrop) {
     context.globalAlpha = 0.85;
-    cover(context, backdrop, left, top, sceneWidth * camera.zoom, sceneHeight * camera.zoom);
+    context.drawImage(backdrop, left, top, sceneWidth * camera.zoom, sceneHeight * camera.zoom);
     context.globalAlpha = 1;
   }
+  // The map's stamps over it, live and in depth order (the operator, 2026-12-03: never flattened
+  // into the picture; a stamp's state changes its art, or takes it off the map).
+  drawTiles(context, view.tiles ?? [], camera, size, redraw);
   // The grid, only where it's visible and only when cells are big enough to read.
   if (grid * camera.zoom >= 8) {
     // Over map art the grid is a faint guide, not a second picture on top of it.
@@ -247,7 +351,9 @@ export function drawScene(
   const exactAt = new Map(exact.map((disc) => [disc.id, disc]));
   // Every pile of things on screen: its diamond's centre and half-size.
   const half = Math.max((grid * camera.zoom) / 4, 7);
-  const piles = pilesOf(view.items ?? [], grid).map((pile) => {
+  const lying = (view.items ?? []).filter((one) => (one.places ?? []).length === 0);
+  const setOut = (view.items ?? []).filter((one) => (one.places ?? []).length > 0);
+  const piles = pilesOf(lying, grid).map((pile) => {
     const [ix, iy] = toScreen(camera, pile.x + grid / 2, pile.y + grid / 2);
     return { ...pile, ix, iy };
   });
@@ -326,6 +432,10 @@ export function drawScene(
     context.stroke();
   }
   context.setLineDash([]);
+
+  // Things set out on the tables, as their stamps (the operator, 2026-12-03); one with no art yet as
+  // a small diamond where it stands.
+  drawSetOut(context, setOut, camera, grid, palette, redraw);
 
   // Things lying here, under the tokens: one gold diamond per square, readable at any zoom, with
   // how many lie there when it's more than one.
@@ -419,7 +529,7 @@ export function drawScene(
     if (one.id !== selected && radius >= 8 && one.name) {
       // Every token's name under it (operator, 2026-11-24), on a faint chip so it reads over art.
       context.font = '600 11px system-ui, sans-serif';
-      const label = one.name.length > 18 ? `${one.name.slice(0, 17)}…` : one.name;
+      const label = shortName(one.name);
       const textWidth = context.measureText(label).width;
       // Below the token, else above, right or left: the first place that covers no other name or
       // face (operator, 2026-11-24: names lay across neighbours in a cluster). With none clear,

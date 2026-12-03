@@ -126,6 +126,7 @@ class RPGSceneExtension(AbstractStaticExtension):
         grid_size: Optional[float] = None,
         floor: int = 0,
         asset_id: Optional[str] = None,
+        stamps: Optional[list[dict[str, Any]]] = None,
     ) -> dict[str, Any]:
         """A place's map made into its scene (the vault's map beside a location note: a picture, a
         .dd2vtt/.uvtt, or both): the campaign's (a scenario's) scene bound to that place, made if it
@@ -137,14 +138,55 @@ class RPGSceneExtension(AbstractStaticExtension):
         its own scene, named "<place> (level N)" unless ``name`` says. Returns {scene_id, floor,
         created, name, width, height, grid_size, background_url, asset_id, walls, doors, lights}.
         Again with the same file and floor it updates the same scene; a start copies them all.
-        The campaign's GM only (wiki's vault_import as the importer)."""
-        from zephyrex.extensions.rpg_scene.BLL_RPGScene import LocationMapRequest
+        ``stamps`` (the operator, 2026-12-03: a map's stamps are live, never flattened into its
+        picture): the floor's stamps from the composer's features, each {id (key:level:index), name,
+        pack, path (its art under the pack's root), x, y, width, height (scene pixels, top-left),
+        rotation, mirror, sort (draw order), states ({state: {pack, path} or null})}; the picture
+        is then the floor without them. Given, they replace the scene's imported stamps (matched by
+        id, keeping each one's game state). The campaign's GM only (wiki's vault_import as the importer)."""
+        from zephyrex.extensions.rpg_scene.BLL_RPGScene import LocationMapRequest, StampIn
 
         body = LocationMapRequest(
             location_id=location_id, uvtt=uvtt, image_base64=image_base64, image_name=image_name, name=name, grid_size=grid_size, floor=floor,
-            asset_id=asset_id,
+            asset_id=asset_id, stamps=None if stamps is None else [StampIn(**one) for one in stamps],
         )
         return (await cls.scenes(requester_id).map_location_for(body)).model_dump()
+
+    @classmethod
+    @ability("set_stamps")
+    async def set_stamps(cls, requester_id: str, scene_id: str, stamps: list[dict[str, Any]], replace: bool = True) -> dict[str, Any]:
+        """A scene's stamps, live (as map_location's ``stamps``): each a drawn object with depth that
+        play can change (set_stamp). Matched by id, so a re-run moves and re-arts each in place and
+        keeps its state; ``replace`` takes off imported stamps the set no longer has. Returns
+        {scene_id, made, updated, removed}. The campaign's GM only."""
+        import asyncio
+
+        from zephyrex.extensions.rpg_scene.BLL_RPGScene import StampIn
+
+        body = [StampIn(**one) for one in stamps]
+        return await asyncio.to_thread(cls.scenes(requester_id).set_stamps_for, scene_id, body, replace)
+
+    @classmethod
+    @ability("set_stamp")
+    async def set_stamp(
+        cls,
+        requester_id: str,
+        scene_id: str,
+        stamp: str,
+        state: Optional[str] = None,
+        is_hidden: Optional[bool] = None,
+        x: Optional[float] = None,
+        y: Optional[float] = None,
+        rotation: Optional[float] = None,
+    ) -> dict[str, Any]:
+        """Change one of a scene's stamps because of what happened in play (the operator,
+        2026-12-03: stamps mutate with game state): ``state`` one its art has (e.g. "overturned",
+        "broken"; "" puts it back as placed; a state whose art is null takes it off the map),
+        ``is_hidden``, a move (``x``, ``y``, scene pixels) or a turn (``rotation``, degrees).
+        ``stamp`` is its id, its features id, or its name when only one stamp has it (409 lists the
+        ids when several do). An overturned or gone table holds nothing: what was set out on it is
+        piled. Returns {id, key, name, state, states, is_hidden, x, y, rotation}. The campaign's GM only."""
+        return cls.scenes(requester_id).set_stamp_for(scene_id, stamp, state, is_hidden, x, y, rotation)
 
     @classmethod
     @ability("scene_scope")

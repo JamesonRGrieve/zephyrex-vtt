@@ -73,6 +73,13 @@ export interface ContextAction {
 function itemAt(items: readonly ViewItem[], x: number, y: number, grid: number, minSize = 0): ViewItem | null {
   for (let index = items.length - 1; index >= 0; index -= 1) {
     const item = items[index]!;
+    // Set out on the tables: any one of its places, within half its reach.
+    const places = item.places ?? [];
+    if (places.length > 0) {
+      const reach = Math.max(grid * 0.35, minSize / 2);
+      if (places.some(([px = 0, py = 0]) => Math.hypot(x - px, y - py) <= reach)) return item;
+      continue;
+    }
     const size = Math.max(grid, minSize);
     const left = item.x + (grid - size) / 2;
     const top = item.y + (grid - size) / 2;
@@ -586,7 +593,9 @@ export function SceneCanvas({
   return (
     <div
       ref={box}
-      className={`bg-muted relative min-h-64 w-full overflow-hidden rounded-md ${fill ? 'h-full' : 'max-h-[70svh]'}`}
+      // flex-1 as well as h-full: a host's flex column with only a min-height (rpg-ai's PlayScene) gives
+      // h-full nothing to resolve against, and the map stopped at min-h-64 (dev, 2026-12-03).
+      className={`bg-muted relative min-h-64 w-full overflow-hidden rounded-md ${fill ? 'h-full flex-1' : 'max-h-[70svh]'}`}
       // Shaped like the map, so its width shows it whole with no empty band; or the host's height.
       style={
         fill ? undefined : { aspectRatio: `${view.width ?? 40 * view.grid_size} / ${view.height ?? 30 * view.grid_size}` }
