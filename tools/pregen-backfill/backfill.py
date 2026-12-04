@@ -2,11 +2,13 @@
 """Builds pregens' starting sheets (rpg_builder's build_pregen), server-side. A dry run unless --write.
 
     python tools/pregen-backfill/backfill.py (--owner <the pregens' owner> | --system) [--setting <setting id>] \
-        [--campaign <campaign id>] [--level <n>] [--app module:factory] [--write] [--replace]
+        [--campaign <campaign id> ...] [--level <n>] [--app module:factory] [--write] [--replace | --fill]
 
-By default every setting pregen of the owner (a pc with no campaign); with --campaign, that
-campaign's player characters (a scenario's pregens), the owner being its GM, built to the
-campaign's starting level (or --level). Each is built from its
+By default every setting pregen of the owner (a pc with no campaign); with --campaign (given once
+per campaign), those campaigns' player characters (scenarios' pregens), the owner being their GM,
+built to each campaign's starting level (or --level). --fill keeps a sheet already there (its
+authored scores and hit points) and adds only what it lacks: missing resources, the spells its
+note's "Cantrips: … Prepared: …" line names, and the starting kit. Each is built from its
 own line ("Level 1 Dragonborn Cleric, Acolyte background (SRD 5.2.1)") and the srd5e module, which must be installed for its
 system first (tools/foundry-bridge/install.py). The dry run prints, per pregen, what would be built
 and every choice left open; nothing is guessed. A pregen whose setting has no system with a rules
@@ -39,11 +41,13 @@ def main() -> int:
     who.add_argument("--owner", help="The pregens' owner (who imported them)")
     who.add_argument("--system", action="store_true", help="The instance's own (system-level) pregens, built as SYSTEM")
     parser.add_argument("--setting", help="Only this setting's pregens")
-    parser.add_argument("--campaign", help="This campaign's player characters (a scenario's pregens) instead")
+    parser.add_argument("--campaign", action="append", default=[], help="A campaign whose player characters (a scenario's pregens) to build instead; repeat for several")
     parser.add_argument("--level", type=int, help="Build to this level (default: the campaign's starting level, else 1)")
     parser.add_argument("--app", default="vtt_app:create", help="The app factory to boot, module:function")
     parser.add_argument("--write", action="store_true", help="Write the sheets (default: a dry run)")
-    parser.add_argument("--replace", action="store_true", help="Rebuild pregens that already have a sheet")
+    kept = parser.add_mutually_exclusive_group()
+    kept.add_argument("--replace", action="store_true", help="Rebuild pregens that already have a sheet")
+    kept.add_argument("--fill", action="store_true", help="Keep a sheet already there and add only what it lacks (resources, its note's spells, the kit)")
     args = parser.parse_args()
 
     from fastapi import HTTPException
@@ -67,7 +71,12 @@ def main() -> int:
         builder = BuilderManager(requester_id=requester, model_registry=registry)
         live = [persons.DB.deleted_at.is_(None)]
         if args.campaign:
-            pregens = [person for person in persons.list(filters=live, campaign_id=args.campaign) if getattr(person, "kind", None) == "pc"]
+            pregens = [
+                person
+                for campaign_id in args.campaign
+                for person in persons.list(filters=live, campaign_id=campaign_id)
+                if getattr(person, "kind", None) == "pc"
+            ]
         else:
             filters = {"setting_id": args.setting} if args.setting else {}
             pregens = [
@@ -76,7 +85,7 @@ def main() -> int:
                 if person.campaign_id is None and getattr(person, "setting_id", None) and getattr(person, "kind", None) == "pc"
             ]
         for person in sorted(pregens, key=lambda one: one.name or ""):
-            body = PregenRequest(person_id=person.id, replace=args.replace, dry_run=not args.write, level=args.level)
+            body = PregenRequest(person_id=person.id, replace=args.replace, fill=args.fill, dry_run=not args.write, level=args.level)
             try:
                 results.append(builder.build_pregen_for(body).model_dump())
             except HTTPException as error:
