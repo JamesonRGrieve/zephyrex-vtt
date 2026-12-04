@@ -99,7 +99,8 @@ def test_a_maps_stamps_are_live_and_tableware_is_set_out_on_its_tables(server: T
     # Play overturns the table: its art changes and it holds nothing; the tankards go to the counter.
     assert stamp(gm, state="overturned")["state"] == "overturned"
     view = _view(server, gm, scene["id"])
-    assert next(one for one in view["tiles"] if one["name"] == "Round Tavern Table")["url"] == BASE + OVERTURNED
+    overturned = next(one for one in view["tiles"] if one["name"] == "Round Tavern Table")
+    assert overturned["url"] == BASE + OVERTURNED and overturned["fallback_url"] == BASE + TABLE, "its placed art, if the state's won't load"
     tankards = next(one for one in view["items"] if one["name"] == "Tankard")
     assert tankards["places"] and all(_inside(place, (800, 400, 200, 100)) for place in tankards["places"])
 

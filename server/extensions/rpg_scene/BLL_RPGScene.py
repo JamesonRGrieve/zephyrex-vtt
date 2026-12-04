@@ -842,6 +842,7 @@ class ViewTile(PlainModel):
     key: Optional[str] = None
     name: Optional[str] = None
     url: str
+    fallback_url: Optional[str] = Field(None, description="Its art as placed, when its state's art differs: drawn if that won't load")
     x: float
     y: float
     width: float
@@ -1892,11 +1893,13 @@ class SceneManager(AbstractBLLManager, RouterMixin):
                         continue
                     pack, path = art.get("pack"), art.get("path")
             url = stamp_url(pack, path)
+            placed = stamp_url(row.pack, row.path)
             if url is None:
                 continue
             drawn.append(
                 ViewTile(
-                    id=row.id, key=row.key, name=row.name, url=url, x=float(row.x or 0), y=float(row.y or 0),
+                    id=row.id, key=row.key, name=row.name, url=url, fallback_url=placed if placed != url else None,
+                    x=float(row.x or 0), y=float(row.y or 0),
                     width=float(row.width or 1), height=float(row.height or 1), rotation=float(row.rotation or 0),
                     mirror_x=bool(row.mirror_x), mirror_y=bool(row.mirror_y), alpha=float(1.0 if row.alpha is None else row.alpha),
                     sort=int(row.sort or 0), state=row.state or None, surface=bool(row.surface), is_hidden=bool(row.is_hidden),

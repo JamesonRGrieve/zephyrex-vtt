@@ -65,6 +65,8 @@ export function paletteOf(element: Element): Palette {
 // loaded yet draws nothing; its load asks for one more draw (the `redraw` a caller passes).
 const pictures = new Map<string, HTMLImageElement>();
 const waiting = new Map<string, Set<() => void>>();
+// Pictures that wouldn't load (a stamp's state art not yet on the gallery): a caller can fall back.
+const failed = new Set<string>();
 
 function picture(url: string | null | undefined, redraw?: () => void): HTMLImageElement | null {
   if (!url || typeof Image === 'undefined') return null;
@@ -80,7 +82,10 @@ function picture(url: string | null | undefined, redraw?: () => void): HTMLImage
     waiting.delete(url);
   };
   image.onload = done;
-  image.onerror = done;
+  image.onerror = () => {
+    failed.add(url);
+    done();
+  };
   image.src = url;
   return null;
 }
@@ -190,7 +195,9 @@ export function drawTiles(
     const w = one.width * camera.zoom;
     const h = one.height * camera.zoom;
     if (w < 1 || h < 1 || offView(x, y, w, h, size)) continue;
-    const image = picture(one.url, redraw);
+    // A state's art that won't load falls back to the stamp as placed, rather than the stamp vanishing.
+    const image =
+      picture(one.url, redraw) ?? (one.fallback_url && failed.has(one.url) ? picture(one.fallback_url, redraw) : null);
     if (!image) continue;
     context.save();
     context.globalAlpha = one.alpha * (one.is_hidden ? 0.45 : 1);

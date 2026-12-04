@@ -69,6 +69,8 @@ export const viewSchema = z.object({
           key: z.string().nullish(),
           name: z.string().nullish(),
           url: z.string(),
+          // Its art as placed, when its state's art differs: drawn if the state's art won't load.
+          fallback_url: z.string().nullish(),
           x: z.number(),
           y: z.number(),
           width: z.number(),
