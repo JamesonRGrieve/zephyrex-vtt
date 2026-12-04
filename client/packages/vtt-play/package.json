@@ -16,6 +16,7 @@
     ".": "./src/index.ts",
     "./extension": "./src/extension.tsx",
     "./paths": "./src/paths.ts",
+    "./lite": "./src/lite.ts",
     "./package.json": "./package.json"
   },
   "peerDependencies": {
