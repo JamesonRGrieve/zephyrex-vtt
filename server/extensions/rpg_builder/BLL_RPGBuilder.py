@@ -833,8 +833,9 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
     ) -> PregenOut:
         """An authored sheet kept as it is (Zephyrex RPG, 2026-11-28: the vault's pregens have their own
         scores and hit points, which a rebuild would overwrite): only the resources it holds no value
-        for are added (Level, at the level built to, so a rest has its Hit Point Dice), and the
-        starting kit is given (nothing already carried twice)."""
+        for are added (Level, at the level built to, so a rest has its Hit Point Dice), with the
+        spells its note names that it lacks (2026-12-04: a wizard's note naming his cantrips gave a
+        filled sheet none), and the starting kit is given (nothing already carried twice)."""
         held = {str(row.trait_id) for row in existing}
         values = {"level": result.level, "hit-points": result.hp}
         if pack.get("proficiency"):
@@ -844,6 +845,14 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
             for slug, value in values.items()
             if value is not None and ("resource", slug) in by_slug and str(by_slug[("resource", slug)]) not in held
         ]
+        # Only the spells: an authored sheet's features may be its own records under their own names,
+        # and the module's copies beside them would be doubles. Its note's spells it has none of.
+        from zephyrex.logic.AbstractLogicManager.models import FieldComparison
+
+        granted = [str(one) for one, _ in feature_ids]
+        traits = self._trusted(TraitManager)
+        spells = {str(trait.id) for trait in traits.list(filters=[FieldComparison(traits.Model, "id", "in", granted)], kind="spell")} if granted else set()
+        missing += [{"trait_id": trait_id} for trait_id, _ in feature_ids if str(trait_id) in spells and str(trait_id) not in held]
         template = str(env("TEMPLATE_ID"))
         writer = str(env("SYSTEM_ID")) if system_level else str(self.requester.id)
         if result.buildable and missing and not dry_run:

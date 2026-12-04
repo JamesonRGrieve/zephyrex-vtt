@@ -88,6 +88,12 @@ def fight(server: TestClient) -> dict[str, Any]:
         description="Level 1 Human Wizard, Sage background (SRD 5.2.1). Cantrips: Fire Bolt, Sacred Flame, Frost Fingers. An academy dropout.",
     )
     built = _run(RPGBuilderExtension.build_pregen(str(gm.id), corin["id"]))["pregen"]
+    mirelle = _create(
+        server, gm, "person", name="Mirelle Vane", kind="pc", campaign_id=campaign["id"],
+        description="Level 1 Human Wizard, Sage background (SRD 5.2.1). Cantrips: Fire Bolt, Sacred Flame.",
+    )
+    found = server.get("/v1/trait", params={"slug": "intelligence", "game_system_id": systems["srd-5e"]["id"]}, headers=_headers(gm)).json()["traits"]
+    intelligence = next(one["id"] for one in found if one.get("campaign_id") is None)
     guard = _create(server, gm, "person", name="Brannoc", kind="npc", campaign_id=campaign["id"])
     _run(RPGBuilderExtension.npc_sheet(str(gm.id), guard["id"], "guard"))
     _create(server, gm, "disposition", person_id=guard["id"], target_kind="party", attitude="hostile", is_default=True)
@@ -96,7 +102,7 @@ def fight(server: TestClient) -> dict[str, Any]:
     encounter = started["id"]
     while not _run(RPGCombatExtension.combat_options(str(gm.id), encounter, corin["id"]))["turn"]:
         _run(RPGCombatExtension.next_turn(str(gm.id), encounter))
-    return {"gm": str(gm.id), "built": built, "corin": corin, "guard": guard, "encounter": encounter}
+    return {"gm": str(gm.id), "built": built, "corin": corin, "guard": guard, "encounter": encounter, "mirelle": mirelle, "intelligence": intelligence}
 
 
 def _options(fight: dict[str, Any], person: dict[str, Any]) -> dict[str, Any]:
@@ -137,3 +143,22 @@ def test_a_cast_cantrip_resolves_by_attack_or_by_save(fight: dict[str, Any], mon
     bolt = _run(RPGCombatExtension.take_combat_action(gm, encounter, corin["id"], offered["Fire Bolt"], target_ids=[guard["id"]]))
     assert (bolt["hit"], bolt["critical"], bolt["damage"], bolt["saved"]) == (True, True, 20, None)
     assert bolt["target_defeated"] is True and bolt["encounter_ended"] is True
+
+
+
+def test_filling_an_authored_sheet_adds_the_spells_its_note_names(server: TestClient, fight: dict[str, Any]) -> None:
+    """A vault pregen keeps its own scores (fill); the spells its note names, which it lacks, are added."""
+    from zephyrex.extensions.rpg_traits.BLL_RPGTraits import PersonTraitManager, TraitManager
+    from zephyrex.lib.Environment import env
+
+    registry = server.app.state.model_registry  # type: ignore[attr-defined]
+    traits = TraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
+    rows = PersonTraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
+    # Another wizard, her sheet authored by hand: Intelligence 17, and no spells.
+    mirelle = rows.create(person_id=fight["mirelle"]["id"], trait_id=fight["intelligence"], value=17.0)
+    filled = _run(RPGBuilderExtension.build_pregen(fight["gm"], fight["mirelle"]["id"], fill=True))["pregen"]
+    assert filled["built"], filled
+    held = {str(row.trait_id): row for row in rows.list(person_id=fight["mirelle"]["id"])}
+    names = {one.name for one in traits.list() if str(one.id) in held}
+    assert {"Fire Bolt", "Sacred Flame"} <= names, "the spells it lacked are added"
+    assert held[str(mirelle.trait_id)].value == 17.0, "its authored score is kept"
