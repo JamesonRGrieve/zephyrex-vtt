@@ -10,6 +10,7 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from zephyrex.extensions.rpg_builder.EXT_RPGBuilder import RPGBuilderExtension
 from zephyrex.extensions.rpg_combat import BLL_RPGCombat
@@ -72,6 +73,22 @@ def _bundle() -> dict[str, Any]:
             "type": "save", "save": {"ability": "dex", "dc": {"calculation": "spellcasting"}},
             "damage": {"onSave": "none", "parts": [{"number": 1, "denomination": "8", "types": ["radiant"], "scaling": {"mode": "whole"}}]},
         }, "60"),
+        _document("Compendium.dnd5e.spells24.Item.phbsplBurningHan", "Burning Hands", "spell", {
+            "level": 1, "range": {"units": "self"}, "activities": {"a1": {
+                "type": "save", "save": {"ability": ["dex"]},
+                "damage": {"onSave": "half", "parts": [{"number": 3, "denomination": 6, "types": ["fire"], "scaling": {"mode": "whole", "number": 1}}]},
+            }},
+        }, pack="spells24"),
+        _document("Compendium.dnd5e.spells24.Item.phbsplHealingWor", "Healing Word", "spell", {
+            "level": 1, "range": {"units": "ft", "value": "60"}, "activities": {"a1": {
+                "type": "heal", "healing": {"number": 2, "denomination": 4, "bonus": "@mod", "types": ["healing"], "scaling": {"mode": "whole", "number": 2}},
+            }},
+        }, pack="spells24"),
+        _document("Compendium.dnd5e.spells24.Item.phbsplMagicMissi", "Magic Missile", "spell", {
+            "level": 1, "range": {"units": "ft", "value": "120"}, "activities": {"a1": {
+                "type": "damage", "damage": {"parts": [{"number": 1, "denomination": 4, "bonus": "1", "types": ["force"]}]},
+            }},
+        }, pack="spells24"),
     ]
     return {"line": "srd5e", "system": "srd-5e", "name": "SRD 5.2 spells", "slug": "srd5e", "kinds": KINDS, "documents": documents, "problems": []}
 
@@ -85,7 +102,7 @@ def fight(server: TestClient) -> dict[str, Any]:
     campaign = _create(server, gm, "campaign", name="The Tavern Start", user_id=gm.id, game_system_id=systems["srd-5e"]["id"])
     corin = _create(
         server, gm, "person", name="Corin Ashvale", kind="pc", campaign_id=campaign["id"],
-        description="Level 1 Human Wizard, Sage background (SRD 5.2.1). Cantrips: Fire Bolt, Sacred Flame, Frost Fingers. An academy dropout.",
+        description="Level 1 Human Wizard, Sage background (SRD 5.2.1). Cantrips: Fire Bolt, Sacred Flame, Frost Fingers. Prepared: Burning Hands, Healing Word, Magic Missile. An academy dropout.",
     )
     built = _run(RPGBuilderExtension.build_pregen(str(gm.id), corin["id"]))["pregen"]
     mirelle = _create(
@@ -102,7 +119,10 @@ def fight(server: TestClient) -> dict[str, Any]:
     encounter = started["id"]
     while not _run(RPGCombatExtension.combat_options(str(gm.id), encounter, corin["id"]))["turn"]:
         _run(RPGCombatExtension.next_turn(str(gm.id), encounter))
-    return {"gm": str(gm.id), "built": built, "corin": corin, "guard": guard, "encounter": encounter, "mirelle": mirelle, "intelligence": intelligence}
+    return {
+        "gm": str(gm.id), "built": built, "corin": corin, "guard": guard, "encounter": encounter, "mirelle": mirelle, "intelligence": intelligence,
+        "campaign": campaign, "gm_user": gm,
+    }
 
 
 def _options(fight: dict[str, Any], person: dict[str, Any]) -> dict[str, Any]:
@@ -115,7 +135,7 @@ def test_a_pregens_note_names_its_spells_and_the_builder_grants_them(fight: dict
     assert {"Fire Bolt", "Sacred Flame"} <= set(built["features"])
     details = [gap["detail"] for gap in built["gaps"]]
     assert "No spell called 'Frost Fingers' in the srd5e module" in details, "a name the module lacks is a gap, not a guess"
-    assert "Wizard's spell slots by level: not tracked yet" in details
+    assert not any("spell slots" in detail for detail in details), "slots follow from the class and level now"
 
 
 def test_the_wizard_is_offered_his_cantrips_with_his_weapons(fight: dict[str, Any]) -> None:
@@ -162,3 +182,46 @@ def test_filling_an_authored_sheet_adds_the_spells_its_note_names(server: TestCl
     names = {one.name for one in traits.list() if str(one.id) in held}
     assert {"Fire Bolt", "Sacred Flame"} <= names, "the spells it lacked are added"
     assert held[str(mirelle.trait_id)].value == 17.0, "its authored score is kept"
+
+
+def test_levelled_spells_spend_slots_heal_and_come_back_on_a_long_rest(server: TestClient, fight: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """A level 1 Wizard has two 1st-level slots (the pack's full-caster table): each levelled spell
+    cast spends one; with none left they aren't offered; a Long Rest gives them back."""
+    gm, corin, campaign = fight["gm"], fight["corin"], fight["campaign"]
+    guard = _create(server, fight["gm_user"], "person", name="Dockhand", kind="npc", campaign_id=campaign["id"])
+    _run(RPGBuilderExtension.npc_sheet(gm, guard["id"], "guard"))
+    _create(server, fight["gm_user"], "disposition", person_id=guard["id"], target_kind="party", attitude="hostile", is_default=True)
+    encounter = _run(RPGCombatExtension.start_encounter(gm, campaign["id"], person_ids=[corin["id"], guard["id"]]))["id"]
+
+    def options() -> dict[str, Any]:
+        return {one["name"]: one for one in _run(RPGCombatExtension.combat_options(gm, encounter, corin["id"]))["actions"]}
+
+    def corins_turn() -> None:
+        while not _run(RPGCombatExtension.combat_options(gm, encounter, corin["id"]))["action_available"]:
+            _run(RPGCombatExtension.next_turn(gm, encounter))
+
+    offered = options()
+    assert "Magic Missile" not in offered, "built from its data alone it would be one dart: not offered"
+    hands, word = offered["Burning Hands"], offered["Healing Word"]
+    assert (hands["slot_levels"], word["slot_levels"]) == ([1], [1])
+    assert corin["id"] in word["targets"], "healing may be cast on oneself"
+    corins_turn()
+    monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 2)
+    burnt = _run(RPGCombatExtension.take_combat_action(gm, encounter, corin["id"], hands["id"], target_ids=[guard["id"]]))
+    assert (burnt["slot_level"], burnt["saved"], burnt["damage"]) == (1, False, 6), "3d6 at 2 each; the guard's save of 2 + 1 misses DC 12"
+    corins_turn()
+    healed = _run(RPGCombatExtension.take_combat_action(gm, encounter, corin["id"], word["id"], target_ids=[corin["id"]]))
+    assert (healed["slot_level"], healed["healed"]) == (1, 6), "2d4 at 2 each, plus Int +2"
+    assert healed["target_hp"] == _run(RPGCombatExtension.combat_options(gm, encounter, corin["id"]))["hp_max"], "never above the maximum"
+    corins_turn()
+    spent = options()
+    assert "Burning Hands" not in spent and "Healing Word" not in spent and "Fire Bolt" in spent, "both slots spent: cantrips only"
+    with pytest.raises(HTTPException) as refused:
+        _run(RPGCombatExtension.take_combat_action(gm, encounter, corin["id"], hands["id"], target_ids=[guard["id"]]))
+    assert refused.value.status_code == 422
+    _run(RPGCombatExtension.end_encounter(gm, encounter))
+    _run(RPGCombatExtension.rest(gm, campaign["id"], [corin["id"]], "long"))
+    again = _run(RPGCombatExtension.start_encounter(gm, campaign["id"], person_ids=[corin["id"], guard["id"]]))["id"]
+    back = {one["name"] for one in _run(RPGCombatExtension.combat_options(gm, again, corin["id"]))["actions"]}
+    assert {"Burning Hands", "Healing Word"} <= back, "a Long Rest restores the slots"
+

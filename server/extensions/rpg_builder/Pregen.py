@@ -266,9 +266,8 @@ def plan(
                 elif spell.source_id not in result.features:
                     result.features.append(spell.source_id)
             if not named:
-                result.gaps.append(Gap("spells", f"{document.name}'s spells known, prepared and slots by level: chosen by the player"))
-            else:
-                result.gaps.append(Gap("spells", f"{document.name}'s spell slots by level: not tracked yet"))
+                # Their slots follow from the class and level (rpg_combat, the pack's tables); the spells are chosen.
+                result.gaps.append(Gap("spells", f"{document.name}'s spells known and prepared: chosen by the player"))
         if kind in ("class", "background"):
             kit = ((pack.get("starting_equipment") or {}).get(f"{kind}es" if kind == "class" else f"{kind}s") or {}).get(document.name)
             if kit is None:

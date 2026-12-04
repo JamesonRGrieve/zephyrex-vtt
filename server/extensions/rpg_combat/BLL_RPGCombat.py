@@ -24,7 +24,7 @@ from zephyrex.extensions.genealogy.BLL_Genealogy import PersonManager, PersonMod
 from zephyrex.extensions.rpg_core.BLL_RPGCore import CampaignManager, CampaignModel  # type: ignore[import-not-found]
 from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
 from zephyrex.extensions.rpg_combat.Attacks import Attack, armor_class, attacks_for, resolve
-from zephyrex.extensions.rpg_combat.Spells import KnownSpell, SpellAction, resolve_save, spell_actions
+from zephyrex.extensions.rpg_combat.Spells import KnownSpell, SpellAction, resolve_heal, resolve_save, slots_for, spell_actions
 from zephyrex.extensions.rpg_combat.Stances import STANCES, Fighter, Stance, hostile_between, work_out
 from zephyrex.extensions.rpg_dice.BLL_RPGDice import DiceManager, InitiativeRequest, live_draw  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_dice.D20 import proficiency_bonus  # type: ignore[import-not-found]
@@ -177,19 +177,25 @@ class CharacterStateModel(
     hit_dice_spent: Optional[int] = Field(0, description="Hit Point Dice spent since the last Long Rest")
     exhaustion: Optional[int] = Field(0, description="The Exhaustion level (0 = none)")
     conditions: Optional[str] = Field(None, description="The conditions it has, names as JSON text")
-    table_comment: ClassVar[str] = "A character's state that outlasts a fight: hit points, spent Hit Point Dice, Exhaustion, conditions"
+    slots_spent: Optional[str] = Field(None, description="Spell slots spent since the last Long Rest, by slot level, as JSON text")
+    pact_spent: Optional[int] = Field(0, description="Pact Magic slots spent since the last Short or Long Rest")
+    table_comment: ClassVar[str] = "A character's state that outlasts a fight: hit points, spent Hit Point Dice and spell slots, Exhaustion, conditions"
 
     class Create(BaseModel, PersonModel.Reference.ID):
         hp: Optional[int] = None
         hit_dice_spent: int = 0
         exhaustion: int = 0
         conditions: Optional[str] = None
+        slots_spent: Optional[str] = None
+        pact_spent: int = 0
 
     class Update(BaseModel):
         hp: Optional[int] = None
         hit_dice_spent: Optional[int] = None
         exhaustion: Optional[int] = None
         conditions: Optional[str] = None
+        slots_spent: Optional[str] = None
+        pact_spent: Optional[int] = None
 
     class Search(ApplicationModel.Search, PersonModel.Reference.ID.Search):
         pass
@@ -338,6 +344,8 @@ class CombatActionResultOut(PlainModel):
     target_hp: Optional[int] = Field(None, description="The target's hit points after the damage")
     target_defeated: bool = False
     encounter_ended: bool = Field(False, description="No enemies are left standing, so the encounter ended (status \"ended\")")
+    slot_level: Optional[int] = Field(None, description="A levelled spell: the slot level it was cast with (one of its slot_levels; spent)")
+    healed: Optional[int] = Field(None, description="A healing spell: the hit points restored (target_hp is after)")
     save_ability: Optional[str] = Field(None, description="A saving-throw spell: the ability the target saved with (roll and total are theirs)")
     save_dc: Optional[int] = Field(None, description="A saving-throw spell: the caster's spell save DC")
     saved: Optional[bool] = Field(None, description="A saving-throw spell: whether the target made the save")
@@ -584,29 +592,63 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                 weapons.append(trait.slug)
         return scores, resources, weapons
 
-    def _spells_of(self, person: Any, system_id: str) -> tuple[list[KnownSpell], Optional[str]]:
-        """The spells on a person's sheet with their module documents, and their spellcasting ability
-        (their class's module document's ``spellcasting.ability``; none for a non-caster)."""
+    def _spells_of(self, person: Any, system_id: str) -> tuple[list[KnownSpell], Optional[str], Optional[str]]:
+        """The spells on a person's sheet with their module documents, their spellcasting ability and
+        its progression (their class's module document's ``spellcasting``: ability, progression; none
+        for a non-caster)."""
         from zephyrex.extensions.rpg_modules.BLL_RPGModules import ModuleRecordManager  # type: ignore[import-not-found]
         from zephyrex.logic.AbstractLogicManager.models import FieldComparison
 
         traits = {trait.id: trait for trait in self._trusted(TraitManager).list(game_system_id=system_id) if trait.kind in ("spell", "class")}
         held = [traits[row.trait_id] for row in self._trusted(PersonTraitManager).list(person_id=person.id) if row.trait_id in traits]
         if not held:
-            return [], None
+            return [], None, None
         records = self._trusted(ModuleRecordManager)
         data: dict[str, dict[str, Any]] = {}
         for record in records.list(filters=[FieldComparison(records.Model, "entity_id", "in", [one.id for one in held])], entity_type="trait") or []:
             data.setdefault(str(record.entity_id), record.data or {})
-        casting = next(
-            (((data.get(str(one.id)) or {}).get("spellcasting") or {}).get("ability") for one in held if one.kind == "class"), None
-        )
+        casting_of = next((((data.get(str(one.id)) or {}).get("spellcasting") or {}) for one in held if one.kind == "class"), {})
+        casting, progression = casting_of.get("ability"), casting_of.get("progression")
         spells = [
             KnownSpell(slug=str(one.slug or one.id), name=str(one.name or ""), data=data[str(one.id)])
             for one in held
             if one.kind == "spell" and str(one.id) in data
         ]
-        return spells, casting
+        return spells, casting, progression
+
+    def _slots_left(self, campaign: Any, pack: dict[str, Any], person_id: str, progression: Optional[str], level: int) -> tuple[dict[int, int], dict[str, Any]]:
+        """A caster's spell slots left now (slot level → count, Pact Magic's at its level included),
+        and the reading behind it: the pack's tables at their level, less what they've spent since
+        their last rest (rpg_combat.Recovery's character state)."""
+        from zephyrex.extensions.rpg_combat.Recovery import Recovery
+
+        slots, pact = slots_for(pack, progression, level)
+        row = Recovery(self.model_registry, campaign).row(person_id)
+        try:
+            spent = {int(at): int(count) for at, count in json.loads(getattr(row, "slots_spent", None) or "{}").items()}
+        except (TypeError, ValueError):
+            spent = {}
+        left = {at: max(0, count - spent.get(at, 0)) for at, count in slots.items()}
+        pact_left = 0
+        if pact is not None:
+            pact_left = max(0, pact[0] - int(getattr(row, "pact_spent", 0) or 0))
+            left[pact[1]] = left.get(pact[1], 0) + pact_left
+        reading = {"slots": slots, "spent": spent, "pact": None if pact is None else {"count": pact[0], "level": pact[1], "left": pact_left}}
+        return left, reading
+
+    def _spend_slot(self, campaign: Any, person_id: str, slot: int, reading: dict[str, Any]) -> None:
+        """One slot of this level spent: a Pact Magic slot when the pact's level is this one and one is
+        left, else a spell slot."""
+        from zephyrex.extensions.rpg_combat.Recovery import Recovery
+
+        recovery = Recovery(self.model_registry, campaign)
+        pact = reading.get("pact")
+        if pact and pact["level"] == slot and pact["left"] > 0:
+            recovery.write(person_id, pact_spent=pact["count"] - pact["left"] + 1)
+            return
+        spent = dict(reading.get("spent") or {})
+        spent[slot] = spent.get(slot, 0) + 1
+        recovery.write(person_id, slots_spent=json.dumps({str(at): count for at, count in spent.items()}))
 
     def _fighter(self, encounter: Any, campaign: Any, person_id: str) -> tuple[Any, Any, dict[str, Any], list[Attack], int, list[SpellAction]]:
         """A combatant's row, person, pack, attacks, AC and damaging cantrips, its hit points filled
@@ -648,10 +690,15 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                     step if step["step"] != "proficiency" else {"step": "proficiency", "value": int(bonus)} for step in one.steps
                 ]
         # Their cantrips (Zephyrex RPG's run99, 2026-12-04: a wizard's "casts fire bolt" had no spell to resolve).
-        spells, casting = self._spells_of(person, str(dice.system_id_of(campaign)))
+        spells, casting, progression = self._spells_of(person, str(dice.system_id_of(campaign)))
         caster_level = int(resources.get("level") or level or 1)
         proficiency = int(bonus) if bonus is not None else proficiency_bonus(pack, max(1, caster_level))
-        cantrips = spell_actions(pack, spells, casting, scores, proficiency, caster_level) if spells else []
+        # And their levelled spells, while a slot is left (operator's backlog: combat's spells, 2026-12-04).
+        self._slot_reading: dict[str, Any] = {}
+        slots_left: dict[int, int] = {}
+        if spells:
+            slots_left, self._slot_reading = self._slots_left(campaign, pack, person_id, progression, caster_level)
+        cantrips = spell_actions(pack, spells, casting, scores, proficiency, caster_level, slots_left) if spells else []
         if combatant.hp_max is None and resources.get("hit-points") is not None:
             # A fight starts from the hit points the last one (or a rest, or a potion) left.
             from zephyrex.extensions.rpg_combat.Recovery import Recovery
@@ -751,7 +798,14 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                 CombatActionOut(id=one.id, kind="attack", name=one.name, needs_target=True, targets=ids, summary=one.summary())
                 for one in attacks
             ]
-            + [CombatActionOut(id=one.id, kind="spell", name=one.name, needs_target=True, targets=ids, summary=one.summary()) for one in cantrips],
+            + [
+                CombatActionOut(
+                    id=one.id, kind="spell", name=one.name, needs_target=True, summary=one.summary(), slot_levels=one.slot_levels,
+                    # Healing goes to an ally or themselves (one at 0 hit points too), never only to others.
+                    targets=([body.person_id] + [other.person_id for other in everyone if other.person_id and other.id != combatant.id]) if one.kind == "heal" else ids,
+                )
+                for one in cantrips
+            ],
             targets=targets,
             hp=combatant.hp,
             hp_max=combatant.hp_max,
@@ -771,31 +825,55 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                 raise _refuse("Its reaction is already used this round")
         elif not options.action_available:
             raise _refuse("It isn't this combatant's turn, or its action is already taken this round")
-        if body.slot_level is not None:
+        if action.slot_levels:
+            slot = body.slot_level if body.slot_level is not None else action.slot_levels[0]
+            if slot not in action.slot_levels:
+                raise _refuse(f"{action.name} can be cast now with a slot of level {', '.join(str(one) for one in action.slot_levels)}")
+        elif body.slot_level is not None:
             raise _refuse("A weapon attack or a cantrip takes no spell slot")
+        else:
+            slot = None
         if len(body.target_ids) != 1 or body.target_ids[0] not in action.targets:
             raise _refuse("Name one target from the action's targets")
         combatant, _, pack, attacks, _, cantrips = self._fighter(encounter, campaign, body.person_id)
+        reading = dict(self._slot_reading)
         target, target_person, _, _, target_ac, _ = self._fighter(encounter, campaign, body.target_ids[0])
         spell = next((one for one in cantrips if one.id == body.action_id), None)
+        if spell is not None and slot is not None:
+            self._spend_slot(campaign, body.person_id, slot, reading)
         save = None
-        if spell is not None and spell.kind == "save":
+        outcome = None
+        healed: Optional[int] = None
+        heal_roll: Optional[dict[str, Any]] = None
+        if spell is not None and spell.kind == "heal":
+            healed, heal_roll = resolve_heal(spell, live_draw, slot)
+        elif spell is not None and spell.kind == "save":
             # The target's saving throw against the caster's DC: their ability scores off their sheet.
             target_scores, _, _ = self._sheet(target_person, str(DiceManager.trusted(self.model_registry).system_id_of(campaign)))
-            save = resolve_save(pack, spell, target_scores, live_draw)
-            outcome = None
+            save = resolve_save(pack, spell, target_scores, live_draw, slot)
         else:
             attack = spell.attack if spell is not None and spell.attack is not None else next(one for one in attacks if one.id == body.action_id)
+            if spell is not None and slot is not None:
+                attack = Attack(**{**vars(attack), "damage": spell.at(slot)})
             outcome = resolve(pack, attack, target_ac, live_draw)
-        hit = save.damage > 0 if save is not None else bool(outcome and outcome.hit)
-        damage = save.damage if save is not None else (outcome.damage if outcome else 0)
+        hit = (healed or 0) > 0 if healed is not None else (save.damage > 0 if save is not None else bool(outcome and outcome.hit))
+        damage = 0 if healed is not None else (save.damage if save is not None else (outcome.damage if outcome else 0))
         round_now = int(encounter.round or 0)
         combatants = self._trusted(CombatantManager)
         combatants.update_trusted(id=combatant.id, **({"reaction_round": round_now} if body.use_reaction else {"action_round": round_now}))
         hp = target.hp
         defeated = bool(target.is_defeated)
         dropped = 0
-        if hit and hp is not None:
+        if healed is not None and hp is not None:
+            # Healing: back up to the maximum at most; one at 0 is up again (no longer defeated).
+            hp = min(int(target.hp_max if target.hp_max is not None else hp + healed), hp + healed)
+            defeated = hp == 0
+            combatants.update_trusted(id=target.id, hp=hp, is_defeated=defeated)
+            if target.person_id:
+                from zephyrex.extensions.rpg_combat.Recovery import Recovery
+
+                Recovery(self.model_registry, campaign).set_hp(str(target.person_id), hp)
+        elif hit and hp is not None:
             hp = max(0, hp - damage)
             defeated = hp == 0
             combatants.update_trusted(id=target.id, hp=hp, is_defeated=defeated)
@@ -819,12 +897,14 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             target_id=body.target_ids[0],
             hit=hit,
             critical=bool(outcome and outcome.critical),
-            roll=save.roll if save is not None else outcome.roll,  # type: ignore[union-attr]
-            natural_roll=None if save is not None or outcome.roll not in (1, int(pack["test"].get("die", 20))) else outcome.roll,  # type: ignore[union-attr]
-            total=save.total if save is not None else outcome.total,  # type: ignore[union-attr]
+            roll=save.roll if save is not None else (outcome.roll if outcome is not None else 0),
+            natural_roll=None if outcome is None or outcome.roll not in (1, int(pack["test"].get("die", 20))) else outcome.roll,
+            total=save.total if save is not None else (outcome.total if outcome is not None else 0),
             target_ac=target_ac,
             damage=damage,
-            damage_roll=save.damage_roll if save is not None else outcome.damage_roll,  # type: ignore[union-attr]
+            damage_roll=heal_roll if healed is not None else (save.damage_roll if save is not None else outcome.damage_roll),  # type: ignore[union-attr]
+            slot_level=slot,
+            healed=healed,
             save_ability=spell.save_ability if save is not None and spell is not None else None,
             save_dc=spell.dc if save is not None and spell is not None else None,
             saved=save.saved if save is not None else None,
@@ -832,7 +912,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             target_defeated=defeated,
             dropped=dropped,
             encounter_ended=ended,
-            steps=save.steps if save is not None else outcome.steps,  # type: ignore[union-attr]
+            steps=spell.steps if healed is not None and spell is not None else (save.steps if save is not None else outcome.steps),  # type: ignore[union-attr]
         )
 
     @custom_route(

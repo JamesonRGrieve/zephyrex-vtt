@@ -2,7 +2,7 @@
 """Cantrips as fight actions, from the module's spell documents (rpg_combat.Spells)."""
 
 from zephyrex.extensions.rpg_combat.Attacks import resolve
-from zephyrex.extensions.rpg_combat.Spells import KnownSpell, resolve_save, spell_actions, tier
+from zephyrex.extensions.rpg_combat.Spells import KnownSpell, resolve_heal, resolve_save, slots_for, spell_actions, tier
 from zephyrex.extensions.rpg_systems.Packs import load_pack  # type: ignore[import-not-found]
 
 PACK = load_pack("srd-5e")
@@ -48,3 +48,43 @@ def test_a_spell_attack_resolves_like_a_weapon_and_a_save_spell_by_the_targets_s
     assert (failed.roll, failed.total, failed.saved, failed.damage) == (4, 4, False, 6)
     made = resolve_save(PACK, flame, {"dexterity": 18}, lambda sides: 9 if sides == 20 else 6)
     assert (made.total, made.saved, made.damage) == (13, True, 0), "a success at the DC takes none"
+
+
+BURNING_HANDS = KnownSpell("burning-hands", "Burning Hands", {
+    "level": 1, "range": {"units": "self"},
+    "activities": {"a": {"type": "save", "save": {"ability": ["dex"]}, "damage": {"onSave": "half", "parts": [
+        {"number": 3, "denomination": 6, "types": ["fire"], "scaling": {"mode": "whole", "number": 1}},
+    ]}}},
+})
+HEALING_WORD = KnownSpell("healing-word", "Healing Word", {
+    "level": 1, "range": {"value": "60"},
+    "activities": {"a": {"type": "heal", "healing": {"number": 2, "denomination": 4, "bonus": "@mod", "types": ["healing"],
+                                                     "scaling": {"mode": "whole", "number": 2}}}},
+})
+MAGIC_MISSILE_DARTS = KnownSpell("magic-missile", "Magic Missile", {
+    "level": 1, "activities": {"a": {"type": "damage", "damage": {"parts": [{"number": 1, "denomination": 4, "bonus": "1", "types": ["force"]}]}}},
+})
+
+
+def test_a_casters_slots_follow_the_packs_tables_by_class_and_level() -> None:
+    assert slots_for(PACK, "full", 1) == ({1: 2}, None)
+    assert slots_for(PACK, "full", 5) == ({1: 4, 2: 3, 3: 2}, None)
+    assert slots_for(PACK, "half", 1) == ({1: 2}, None), "a half caster's level rounds up: slots at level 1"
+    assert slots_for(PACK, "half", 5) == ({1: 4, 2: 2}, None)
+    assert slots_for(PACK, "pact", 1) == ({}, (1, 1)) and slots_for(PACK, "pact", 3) == ({}, (2, 2))
+    assert slots_for(PACK, None, 5) == ({}, None) and slots_for(PACK, "none", 5) == ({}, None)
+
+
+def test_a_levelled_spell_is_offered_while_a_slot_is_left_and_grows_when_cast_higher() -> None:
+    spells = [BURNING_HANDS, HEALING_WORD, MAGIC_MISSILE_DARTS, FIRE_BOLT]
+    assert [one.name for one in spell_actions(PACK, spells, "int", SCORES, 2, 3, {})] == ["Fire Bolt"], "no slot left: cantrips only"
+    found = {one.name: one for one in spell_actions(PACK, spells, "int", SCORES, 2, 3, {1: 1, 2: 1})}
+    assert "Magic Missile" not in found, "its darts are in its text, not its data: not offered"
+    hands, word = found["Burning Hands"], found["Healing Word"]
+    assert (hands.slot_levels, hands.at(1), hands.at(2), hands.on_save) == ([1, 2], "3d6", "4d6", "half")
+    assert hands.summary() == "dexterity save DC 13, 3d6 fire, half on a success; self (level 1, slot 1/2)"
+    assert (word.kind, word.at(1), word.at(2)) == ("heal", "2d4+3", "4d4+3"), "its dice plus the casting modifier (Int 16: +3)"
+    assert resolve_heal(word, lambda sides: 1, 2)[0] == 7
+    made = resolve_save(PACK, hands, {"dexterity": 18}, lambda sides: 15 if sides == 20 else 4, 2)
+    assert (made.saved, made.damage) == (True, 8), "half of 4d6 at 4 each"
+

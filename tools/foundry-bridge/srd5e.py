@@ -377,6 +377,43 @@ def hit_dice(root: Path) -> dict[str, int]:
     return found
 
 
+def spell_slots(root: Path) -> dict[str, Any]:
+    """A caster's spell slots (rpg_combat: a levelled spell spends one), from the system's own tables
+    (module/config.mjs), which are the SRD's class tables' Spell Slots columns: a full caster's slots
+    per spell level by caster level; a half or third caster's caster level is its class level divided
+    (rounded up where the system says, as the 2024 rules give Paladins and Rangers slots at level 1);
+    Pact Magic (a Warlock's) is its own table, its slots all of one level, regained on a Short Rest."""
+    source = (root / "module" / "config.mjs").read_text(encoding="utf-8")
+    table = re.search(r"SPELL_SLOT_TABLE = DND5E\.SPELL_SLOT_TABLE = \[(.*?)\n\];", source, re.S)
+    if table is None:
+        raise RulesTextError("the system no longer states its spell slot table")
+    rows = [[int(one) for one in re.findall(r"\d+", row)] for row in re.findall(r"\[([\d, ]*)\]", table.group(1))]
+    pact = re.search(r"pactCastingProgression = DND5E\.pactCastingProgression = \{(.*?)\n\};", source, re.S)
+    if pact is None:
+        raise RulesTextError("the system no longer states its Pact Magic table")
+    pact_rows = {
+        level: {"slots": int(slots), "level": int(slot_level)}
+        for level, slots, slot_level in re.findall(r"(\d+): \{ slots: (\d+), level: (\d+) \}", pact.group(1))
+    }
+    progressions: dict[str, Any] = {}
+    for kind, key, body in re.findall(r"(\w+): \{\s*label: \"DND5E\.SPELLCASTING\.METHODS\.(Spell|Pact)\.\w+\.label\",([^}]*)\}", source):
+        divisor = re.search(r"divisor: (\d+)", body)
+        progressions[kind] = {
+            "divisor": int(divisor.group(1)) if divisor else 1,
+            "round_up": "roundUp: true" in body,
+            "table": "pact" if key == "Pact" else "slots",
+        }
+    if len(rows) != 20 or not pact_rows or "full" not in progressions or "pact" not in progressions:
+        raise RulesTextError("the system's spell slot tables no longer read as a full caster's 20 levels and Pact Magic")
+    return {
+        "slots_by_caster_level": rows,
+        "pact_by_level": pact_rows,
+        "progressions": progressions,
+        "pact_recovers_on": "short",
+        "cite": "Character Classes › each spellcasting class's Features table (Spell Slots per Spell Level; Pact Magic)",
+    }
+
+
 def consumables(root: Path) -> list[dict[str, Any]]:
     """The SRD's consumables that heal (the Potions of Healing): their healing dice from the item's own
     heal activity, and whether using one spends it (the item's uses destroy it when empty)."""
@@ -780,6 +817,8 @@ def test_pack(root: Path) -> dict[str, Any]:
         },
         # The SRD's simple and martial weapons, for a character's attacks (rpg_combat).
         "weapons": weapons(root),
+        # A caster's spell slots by level, and Pact Magic's (rpg_combat: levelled spells spend them).
+        "spellcasting": spell_slots(root),
         # Character creation's three methods (Step 3), from the same text the module's rules step reads.
         "ability_methods": {**rules(root)["ability_methods"], "cite": "Creating a Character › Generate Your Scores"},
         # The creation steps a builder walks, with the trait kinds each chooses (the module's 5e kinds).

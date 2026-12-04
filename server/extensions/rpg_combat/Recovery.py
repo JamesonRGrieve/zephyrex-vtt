@@ -195,10 +195,14 @@ class Recovery:
             exhaustion = max(0, before["exhaustion"] + int(rules.get("exhaustion") or 0))
             if exhaustion == 0 and "Exhaustion" in conditions:
                 conditions.remove("Exhaustion")
-            self.write(person_id, hp=before["hp_max"], hit_dice_spent=0, exhaustion=exhaustion, conditions=conditions)
+            # And every spell slot back (Pact Magic's too): a Long Rest restores them.
+            self.write(person_id, hp=before["hp_max"], hit_dice_spent=0, exhaustion=exhaustion, conditions=conditions, slots_spent="{}", pact_spent=0)
             if before["hp_max"] is not None:
                 self._sync_fights(person_id, int(before["hp_max"]))
             return {**out, **self.state(person_id), "rolls": []}
+        # Pact Magic's slots come back on a Short Rest (the pack's pact_recovers_on).
+        if ((self.pack.get("spellcasting") or {}).get("pact_recovers_on")) == kind:
+            self.write(person_id, pact_spent=0)
         dice = before["hit_dice"]
         rolls: list[dict[str, Any]] = []
         hp = before["hp"]
