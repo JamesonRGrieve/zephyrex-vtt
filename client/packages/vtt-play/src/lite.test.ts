@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readPacks, spellNames, vttLite } from './lite';
+import { readPacks, spellNames, VTT_LITE_EXTENSIONS, vttLite } from './lite';
 
 function packsDir(): string {
   const open = mkdtempSync(join(tmpdir(), 'vtt-packs-'));
@@ -73,6 +73,10 @@ describe('the VTT lite edition', () => {
     expect(sheet.system).toBeNull();
     expect((await lite.diceSheet.POST(ask({ sheet: { person_id: 'nobody' } }))).status).toBe(404);
     expect((await lite.diceSheet.POST(ask({ sheet: {} }))).status).toBe(422);
+  });
+
+  it('lists rpg_systems as the extension it serves, and not rpg_dice', () => {
+    expect(VTT_LITE_EXTENSIONS.map((one) => one.name)).toEqual(['rpg_systems']);
   });
 
   it("reads a note's spell lines as the builder does", () => {

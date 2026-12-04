@@ -19,6 +19,17 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
+/**
+ * The server-side extensions these routes serve, as server-framework lists its own (GET /v1/extension):
+ * an app's own extension route lists them beside the wiki's (WIKI_LITE_EXTENSIONS). Only rpg_systems:
+ * its game systems are served whole, so the wiki's vault_import sets a campaign's game_system_id from a
+ * framing note's `system:`. rpg_dice isn't listed: it would turn on the dice tray and checks, which
+ * lite doesn't serve; its one sheet route is called by name.
+ */
+export const VTT_LITE_EXTENSIONS = [
+  { id: 'lite-rpg_systems', name: 'rpg_systems', friendly_name: 'Game systems', description: 'The rules packs a campaign is played under' },
+] as const;
+
 export interface VttLiteOptions {
   /** Where the rules packs are: the VTT's server/extensions/rpg_systems/packs, then VTT_PACKS_DIRS. */
   packsDirs: readonly string[];
