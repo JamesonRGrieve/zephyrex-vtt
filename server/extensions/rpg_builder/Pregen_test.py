@@ -4,7 +4,7 @@ The documents are cut-down shapes of the open fifth-edition system's own (SRD 5.
 
 from typing import Any
 
-from zephyrex.extensions.rpg_builder.Pregen import Document, name_key, parse_line, plan
+from zephyrex.extensions.rpg_builder.Pregen import Document, name_key, parse_line, plan, spell_names
 
 FIGHTER = "Compendium.dnd5e.classes24.Item.phbftrFighter000"
 PACK: dict[str, Any] = {
@@ -160,3 +160,10 @@ def test_a_species_named_alone_with_several_lineages_builds_with_the_lineage_ope
     # A species the module holds as one lineage only is that lineage: nothing to choose.
     only = plan(parse_line("Level 1 Elf Fighter, Acolyte background (SRD 5.2.1).", ["Fighter"]), _catalog(), PACK)
     assert only.buildable and only.origins["species"] == "t-elf"
+
+
+def test_a_casters_note_names_its_cantrips_and_prepared_spells() -> None:
+    text = "Level 1 Human Wizard, Sage background (SRD 5.2.1). Cantrips: Fire Bolt, Mage Hand, Light. Prepared: Magic Missile, Shield. Clever."
+    assert spell_names(text) == ["Fire Bolt", "Mage Hand", "Light", "Magic Missile", "Shield"]
+    assert spell_names("cantrips: Light, light") == ["Light"], "case-insensitive, each once"
+    assert spell_names("Level 1 Human Fighter, Acolyte background (SRD 5.2.1).") == []

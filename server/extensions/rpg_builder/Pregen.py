@@ -20,6 +20,9 @@ from typing import Any, Optional
 EDITIONS = ("5.2", "5.2.1")
 # A pregen's first line: its level, species, class and background, and the SRD it follows.
 LINE = re.compile(r"Level (\d+) (.+?), (.+?) background \(SRD ([\d.]+)\)", re.IGNORECASE)
+# A caster's spells, after their line (Zephyrex VTT, 2026-12-04: Corin's "casts fire bolt" had no spell):
+# "Cantrips: Fire Bolt, Mage Hand, Light. Prepared: Magic Missile, Shield, Sleep."
+SPELL_LINES = re.compile(r"\b(Cantrips|Prepared)\s*:\s*([^.\n]+)", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -140,11 +143,23 @@ def _at(advancement: Mapping[str, Any], level: int) -> bool:
     return at is None or int(at) <= level
 
 
+def spell_names(text: str) -> list[str]:
+    """The spells a pregen's note names on its Cantrips: and Prepared: lines, in order, once each."""
+    found: list[str] = []
+    for _, names in SPELL_LINES.findall(text or ""):
+        for name in names.split(","):
+            name = name.strip()
+            if name and name.casefold() not in {one.casefold() for one in found}:
+                found.append(name)
+    return found
+
+
 def plan(
     line: Optional[PregenLine],
     catalog: Mapping[str, Mapping[str, Document]],
     pack: Mapping[str, Any],
     level: Optional[int] = None,
+    text: str = "",
 ) -> Plan:
     """The pregen's sheet: ``catalog`` is kind (class, background, species) → name_key → document.
     ``level`` advances the level-1 base build to that level (a campaign's starting level); none
@@ -243,7 +258,17 @@ def plan(
                 result.gaps.append(Gap(kind, f"{document.name} › {title}: choose a subclass"))
         casting = (system.get("spellcasting") or {}).get("progression")
         if kind == "class" and casting and casting != "none":
-            result.gaps.append(Gap("spells", f"{document.name}'s spells known, prepared and slots by level: chosen by the player"))
+            named = spell_names(text)
+            for name in named:
+                spell = catalog.get("spell", {}).get(name_key(name))
+                if spell is None:
+                    result.gaps.append(Gap("spells", f"No spell called {name!r} in the srd5e module"))
+                elif spell.source_id not in result.features:
+                    result.features.append(spell.source_id)
+            if not named:
+                result.gaps.append(Gap("spells", f"{document.name}'s spells known, prepared and slots by level: chosen by the player"))
+            else:
+                result.gaps.append(Gap("spells", f"{document.name}'s spell slots by level: not tracked yet"))
         if kind in ("class", "background"):
             kit = ((pack.get("starting_equipment") or {}).get(f"{kind}es" if kind == "class" else f"{kind}s") or {}).get(document.name)
             if kit is None:

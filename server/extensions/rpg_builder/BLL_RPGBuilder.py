@@ -619,17 +619,23 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
     def _catalog(self, system_id: str) -> dict[str, dict[str, Document]]:
         """The system's class, background and species traits that came from a module, each with its
         record's source data (Foundry's system), by name_key."""
+        from zephyrex.logic.AbstractLogicManager.models import FieldComparison
+
         traits = self._trusted(TraitManager)
         records = self._trusted(ModuleRecordManager)
         catalog: dict[str, dict[str, Document]] = {}
-        for kind in ("class", "background", "species"):
+        # And the spells, which a caster's note names (one records read per kind: the SRD has hundreds).
+        for kind in ("class", "background", "species", "spell"):
             found: dict[str, Document] = {}
-            for trait in traits.list(game_system_id=system_id, kind=kind):
-                if trait.campaign_id is not None:
-                    continue
-                for record in records.list(entity_type="trait", entity_id=trait.id):
+            own = [trait for trait in traits.list(game_system_id=system_id, kind=kind) if trait.campaign_id is None]
+            first: dict[str, Any] = {}
+            if own:
+                for record in records.list(filters=[FieldComparison(records.Model, "entity_id", "in", [trait.id for trait in own])], entity_type="trait") or []:
+                    first.setdefault(str(record.entity_id), record)
+            for trait in own:
+                record = first.get(str(trait.id))
+                if record is not None:
                     found[name_key(trait.name or "")] = Document(trait.id, record.source_id, trait.name or "", record.data or {})
-                    break
             catalog[kind] = found
         return catalog
 
@@ -751,7 +757,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         line = parse_line(text, [document.name for document in catalog["class"].values()])
         # The level to build to: the caller's, else the campaign's starting level (a scenario's), else 1.
         target = body.level if body.level is not None else (getattr(campaign, "starting_level", None) if campaign is not None else None)
-        result = plan(line, catalog, pack, level=target)
+        result = plan(line, catalog, pack, level=target, text=text)
 
         records = self._trusted(ModuleRecordManager)
         traits = self._trusted(TraitManager)

@@ -24,8 +24,10 @@ from zephyrex.extensions.genealogy.BLL_Genealogy import PersonManager, PersonMod
 from zephyrex.extensions.rpg_core.BLL_RPGCore import CampaignManager, CampaignModel  # type: ignore[import-not-found]
 from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
 from zephyrex.extensions.rpg_combat.Attacks import Attack, armor_class, attacks_for, resolve
+from zephyrex.extensions.rpg_combat.Spells import KnownSpell, SpellAction, resolve_save, spell_actions
 from zephyrex.extensions.rpg_combat.Stances import STANCES, Fighter, Stance, hostile_between, work_out
 from zephyrex.extensions.rpg_dice.BLL_RPGDice import DiceManager, InitiativeRequest, live_draw  # type: ignore[import-not-found]
+from zephyrex.extensions.rpg_dice.D20 import proficiency_bonus  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_traits.BLL_RPGTraits import PersonTraitManager, TraitManager  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_scene.BLL_RPGScene import SceneManager, SceneModel, SceneTokenManager, SceneTokenModel  # type: ignore[import-not-found]
 from zephyrex.lib.CustomRoute import ExposeIn, custom_route
@@ -276,7 +278,7 @@ class CombatActionOut(PlainModel):
     name: str
     needs_target: bool
     targets: list[str] = Field(default_factory=list, description="The person ids it may target")
-    slot_levels: list[int] = Field(default_factory=list, description="A spell's castable slot levels (spells come later)")
+    slot_levels: list[int] = Field(default_factory=list, description="A levelled spell's castable slot levels (cantrips need none; slots aren't tracked yet)")
     summary: str
 
 
@@ -336,6 +338,9 @@ class CombatActionResultOut(PlainModel):
     target_hp: Optional[int] = Field(None, description="The target's hit points after the damage")
     target_defeated: bool = False
     encounter_ended: bool = Field(False, description="No enemies are left standing, so the encounter ended (status \"ended\")")
+    save_ability: Optional[str] = Field(None, description="A saving-throw spell: the ability the target saved with (roll and total are theirs)")
+    save_dc: Optional[int] = Field(None, description="A saving-throw spell: the caster's spell save DC")
+    saved: Optional[bool] = Field(None, description="A saving-throw spell: whether the target made the save")
     steps: list[dict[str, Any]] = Field(default_factory=list)
 
 
@@ -579,8 +584,33 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                 weapons.append(trait.slug)
         return scores, resources, weapons
 
-    def _fighter(self, encounter: Any, campaign: Any, person_id: str) -> tuple[Any, Any, dict[str, Any], list[Attack], int]:
-        """A combatant's row, person, pack, attacks and AC, its hit points filled from the sheet."""
+    def _spells_of(self, person: Any, system_id: str) -> tuple[list[KnownSpell], Optional[str]]:
+        """The spells on a person's sheet with their module documents, and their spellcasting ability
+        (their class's module document's ``spellcasting.ability``; none for a non-caster)."""
+        from zephyrex.extensions.rpg_modules.BLL_RPGModules import ModuleRecordManager  # type: ignore[import-not-found]
+        from zephyrex.logic.AbstractLogicManager.models import FieldComparison
+
+        traits = {trait.id: trait for trait in self._trusted(TraitManager).list(game_system_id=system_id) if trait.kind in ("spell", "class")}
+        held = [traits[row.trait_id] for row in self._trusted(PersonTraitManager).list(person_id=person.id) if row.trait_id in traits]
+        if not held:
+            return [], None
+        records = self._trusted(ModuleRecordManager)
+        data: dict[str, dict[str, Any]] = {}
+        for record in records.list(filters=[FieldComparison(records.Model, "entity_id", "in", [one.id for one in held])], entity_type="trait") or []:
+            data.setdefault(str(record.entity_id), record.data or {})
+        casting = next(
+            (((data.get(str(one.id)) or {}).get("spellcasting") or {}).get("ability") for one in held if one.kind == "class"), None
+        )
+        spells = [
+            KnownSpell(slug=str(one.slug or one.id), name=str(one.name or ""), data=data[str(one.id)])
+            for one in held
+            if one.kind == "spell" and str(one.id) in data
+        ]
+        return spells, casting
+
+    def _fighter(self, encounter: Any, campaign: Any, person_id: str) -> tuple[Any, Any, dict[str, Any], list[Attack], int, list[SpellAction]]:
+        """A combatant's row, person, pack, attacks, AC and damaging cantrips, its hit points filled
+        from the sheet."""
         combatant = next(
             (one for one in self._trusted(CombatantManager).list(encounter_id=encounter.id) if one.person_id == person_id), None
         )
@@ -617,6 +647,11 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                 one.steps = [
                     step if step["step"] != "proficiency" else {"step": "proficiency", "value": int(bonus)} for step in one.steps
                 ]
+        # Their cantrips (Zephyrex RPG's run99, 2026-12-04: a wizard's "casts fire bolt" had no spell to resolve).
+        spells, casting = self._spells_of(person, str(dice.system_id_of(campaign)))
+        caster_level = int(resources.get("level") or level or 1)
+        proficiency = int(bonus) if bonus is not None else proficiency_bonus(pack, max(1, caster_level))
+        cantrips = spell_actions(pack, spells, casting, scores, proficiency, caster_level) if spells else []
         if combatant.hp_max is None and resources.get("hit-points") is not None:
             # A fight starts from the hit points the last one (or a rest, or a potion) left.
             from zephyrex.extensions.rpg_combat.Recovery import Recovery
@@ -627,7 +662,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             down = {"is_defeated": True} if hp == 0 else {}  # still down from the last fight
             self._trusted(CombatantManager).update_trusted(id=combatant.id, hp=hp, hp_max=hp_max, **down)
             combatant = self._find(CombatantManager, combatant.id)
-        return combatant, person, pack, attacks, armor_class(pack, scores, resources.get("armor-class"))
+        return combatant, person, pack, attacks, armor_class(pack, scores, resources.get("armor-class")), cantrips
 
     def assign_stances(self, encounter: Any, overrides: Optional[dict[str, dict[str, Any]]] = None) -> list[dict[str, Any]]:
         """Each combatant's stance in the fight, from its current attitudes in the wiki toward the
@@ -691,7 +726,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         and its action is free, its reaction, its weapon attacks, and the other combatants it may
         target (distance isn't checked yet). The campaign's GM only."""
         encounter, campaign = self._gm_encounter(encounter_id)
-        combatant, person, _, attacks, _ = self._fighter(encounter, campaign, body.person_id)
+        combatant, person, _, attacks, _, cantrips = self._fighter(encounter, campaign, body.person_id)
         round_now = int(encounter.round or 0)
         everyone = self._trusted(CombatantManager).list(encounter_id=encounter.id)
         own = {one.person_id: _hostile_of(one) for one in everyone if one.person_id}
@@ -715,7 +750,8 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             actions=[
                 CombatActionOut(id=one.id, kind="attack", name=one.name, needs_target=True, targets=ids, summary=one.summary())
                 for one in attacks
-            ],
+            ]
+            + [CombatActionOut(id=one.id, kind="spell", name=one.name, needs_target=True, targets=ids, summary=one.summary()) for one in cantrips],
             targets=targets,
             hp=combatant.hp,
             hp_max=combatant.hp_max,
@@ -736,21 +772,31 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         elif not options.action_available:
             raise _refuse("It isn't this combatant's turn, or its action is already taken this round")
         if body.slot_level is not None:
-            raise _refuse("A weapon attack takes no spell slot")
+            raise _refuse("A weapon attack or a cantrip takes no spell slot")
         if len(body.target_ids) != 1 or body.target_ids[0] not in action.targets:
             raise _refuse("Name one target from the action's targets")
-        combatant, _, pack, attacks, _ = self._fighter(encounter, campaign, body.person_id)
-        attack = next(one for one in attacks if one.id == body.action_id)
-        target, _, _, _, target_ac = self._fighter(encounter, campaign, body.target_ids[0])
-        outcome = resolve(pack, attack, target_ac, live_draw)
+        combatant, _, pack, attacks, _, cantrips = self._fighter(encounter, campaign, body.person_id)
+        target, target_person, _, _, target_ac, _ = self._fighter(encounter, campaign, body.target_ids[0])
+        spell = next((one for one in cantrips if one.id == body.action_id), None)
+        save = None
+        if spell is not None and spell.kind == "save":
+            # The target's saving throw against the caster's DC: their ability scores off their sheet.
+            target_scores, _, _ = self._sheet(target_person, str(DiceManager.trusted(self.model_registry).system_id_of(campaign)))
+            save = resolve_save(pack, spell, target_scores, live_draw)
+            outcome = None
+        else:
+            attack = spell.attack if spell is not None and spell.attack is not None else next(one for one in attacks if one.id == body.action_id)
+            outcome = resolve(pack, attack, target_ac, live_draw)
+        hit = save.damage > 0 if save is not None else bool(outcome and outcome.hit)
+        damage = save.damage if save is not None else (outcome.damage if outcome else 0)
         round_now = int(encounter.round or 0)
         combatants = self._trusted(CombatantManager)
         combatants.update_trusted(id=combatant.id, **({"reaction_round": round_now} if body.use_reaction else {"action_round": round_now}))
         hp = target.hp
         defeated = bool(target.is_defeated)
         dropped = 0
-        if outcome.hit and hp is not None:
-            hp = max(0, hp - outcome.damage)
+        if hit and hp is not None:
+            hp = max(0, hp - damage)
             defeated = hp == 0
             combatants.update_trusted(id=target.id, hp=hp, is_defeated=defeated)
             if target.person_id:
@@ -771,19 +817,22 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             action_id=action.id,
             name=action.name,
             target_id=body.target_ids[0],
-            hit=outcome.hit,
-            critical=outcome.critical,
-            roll=outcome.roll,
-            natural_roll=outcome.roll if outcome.roll in (1, int(pack["test"].get("die", 20))) else None,
-            total=outcome.total,
+            hit=hit,
+            critical=bool(outcome and outcome.critical),
+            roll=save.roll if save is not None else outcome.roll,  # type: ignore[union-attr]
+            natural_roll=None if save is not None or outcome.roll not in (1, int(pack["test"].get("die", 20))) else outcome.roll,  # type: ignore[union-attr]
+            total=save.total if save is not None else outcome.total,  # type: ignore[union-attr]
             target_ac=target_ac,
-            damage=outcome.damage,
-            damage_roll=outcome.damage_roll,
+            damage=damage,
+            damage_roll=save.damage_roll if save is not None else outcome.damage_roll,  # type: ignore[union-attr]
+            save_ability=spell.save_ability if save is not None and spell is not None else None,
+            save_dc=spell.dc if save is not None and spell is not None else None,
+            saved=save.saved if save is not None else None,
             target_hp=hp,
             target_defeated=defeated,
             dropped=dropped,
             encounter_ended=ended,
-            steps=outcome.steps,
+            steps=save.steps if save is not None else outcome.steps,  # type: ignore[union-attr]
         )
 
     @custom_route(
