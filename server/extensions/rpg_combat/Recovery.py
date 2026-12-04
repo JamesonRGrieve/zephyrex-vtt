@@ -32,8 +32,6 @@ def _not_found(model: str) -> HTTPException:
     return HTTPException(status_code=404, detail={"message": f"Request searched {model} and could not find the required record."})
 
 
-def _live(manager: Any, **filters: Any) -> list[Any]:
-    return list(manager.list(filters=[manager.DB.deleted_at.is_(None)], **filters))
 
 
 def _modifier(score: Optional[float]) -> int:
@@ -49,7 +47,7 @@ class Recovery:
         self.model_registry = model_registry
         self.campaign = campaign
         self.draw = draw
-        self.dice = DiceManager(requester_id=env("ROOT_ID"), model_registry=model_registry)
+        self.dice = DiceManager.trusted(model_registry)
         system_id = self.dice.system_id_of(campaign)
         self.system_id = None if system_id is None else str(system_id)
         try:
@@ -58,14 +56,14 @@ class Recovery:
             self.pack = {}
 
     def _trusted(self, manager: type[Any]) -> Any:
-        return manager(requester_id=env("ROOT_ID"), model_registry=self.model_registry)
+        return manager.trusted(self.model_registry)
 
     # The record.
 
     def row(self, person_id: str) -> Any | None:
         from zephyrex.extensions.rpg_combat.BLL_RPGCombat import CharacterStateManager
 
-        found = _live(self._trusted(CharacterStateManager), person_id=person_id)
+        found = self._trusted(CharacterStateManager).list(person_id=person_id)
         return found[0] if found else None
 
     def write(self, person_id: str, **values: Any) -> Any:
@@ -85,7 +83,7 @@ class Recovery:
         scores: dict[str, float] = {}
         resources: dict[str, float] = {}
         classes: list[str] = []
-        for value in _live(self._trusted(PersonTraitManager), person_id=person_id):
+        for value in self._trusted(PersonTraitManager).list(person_id=person_id):
             try:
                 trait = traits.get(id=value.trait_id)
             except HTTPException:
@@ -158,7 +156,7 @@ class Recovery:
 
         encounters = self._trusted(EncounterManager)
         combatants = self._trusted(CombatantManager)
-        for one in _live(combatants, person_id=person_id):
+        for one in combatants.list(person_id=person_id):
             try:
                 encounter = encounters.get(id=one.encounter_id)
             except HTTPException:
@@ -177,7 +175,7 @@ class Recovery:
     def _fighting(self) -> bool:
         from zephyrex.extensions.rpg_combat.BLL_RPGCombat import EncounterManager
 
-        return any(one.status == "running" for one in _live(self._trusted(EncounterManager), campaign_id=self.campaign.id))
+        return any(one.status == "running" for one in self._trusted(EncounterManager).list(campaign_id=self.campaign.id))
 
     def rest(self, person_id: str, kind: str, hit_dice: Optional[int] = None) -> dict[str, Any]:
         """One character's rest of ``kind`` (the pack's: short or long), as the pack's rest rules say.
@@ -327,7 +325,7 @@ class Recovery:
 def recovery_for(model_registry: Any, requester_id: str, campaign_id: str, draw: Draw = live_draw) -> Recovery:
     """The campaign's Recovery, for its GM (or the server); anyone else a 404."""
     try:
-        campaign = CampaignManager(requester_id=env("ROOT_ID"), model_registry=model_registry).get(id=campaign_id)
+        campaign = CampaignManager.trusted(model_registry).get(id=campaign_id)
     except HTTPException as error:
         raise _not_found("CampaignModel") from error
     owners = {str(one) for one in (campaign.user_id, getattr(campaign, "created_by_user_id", None)) if one}
@@ -340,7 +338,7 @@ def recovery_for(model_registry: Any, requester_id: str, campaign_id: str, draw:
 
 def campaign_of_person(model_registry: Any, person_id: str) -> str:
     try:
-        person = PersonManager(requester_id=env("ROOT_ID"), model_registry=model_registry).get(id=person_id)
+        person = PersonManager.trusted(model_registry).get(id=person_id)
     except HTTPException as error:
         raise _not_found("PersonModel") from error
     if getattr(person, "deleted_at", None) is not None or not getattr(person, "campaign_id", None):

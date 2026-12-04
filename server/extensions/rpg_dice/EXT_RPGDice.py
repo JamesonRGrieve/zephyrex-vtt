@@ -215,7 +215,7 @@ class RPGDiceExtension(AbstractStaticExtension):
 
         dice = cls.dice(requester_id)
         try:
-            campaign = CampaignManager(requester_id=env("ROOT_ID"), model_registry=dice.model_registry).get(id=campaign_id)
+            campaign = CampaignManager.trusted(dice.model_registry).get(id=campaign_id)
         except HTTPException as error:
             raise HTTPException(status_code=404, detail={"message": "Request searched CampaignModel and could not find the required record."}) from error
         owners = {str(one) for one in (campaign.user_id, getattr(campaign, "created_by_user_id", None)) if one}

@@ -352,7 +352,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
     routes_to_register: ClassVar[list[RouteType] | None] = []
 
     def _trusted(self, manager: type[Any]) -> Any:
-        return manager(requester_id=env("ROOT_ID"), model_registry=self.model_registry)
+        return manager.trusted(self.model_registry)
 
     def _dice(self) -> DiceManager:
         return DiceManager(requester_id=str(self.requester.id), model_registry=self.model_registry)
@@ -378,7 +378,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
 
     def _roll_of(self, person_id: str) -> Any | None:
         rolls = self._trusted(AbilityRollManager)
-        rows = list(rolls.list(filters=[rolls.DB.deleted_at.is_(None)], person_id=person_id))
+        rows = list(rolls.list(person_id=person_id))
         rows.sort(key=lambda row: row.created_at.timestamp() if row.created_at else 0)
         return rows[-1] if rows else None
 
@@ -430,7 +430,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         rows = self._trusted(PersonTraitManager)
         for one, trait, _ in abilities:
             value = float(body.scores[one["slug"]])
-            live = list(rows.list(filters=[rows.DB.deleted_at.is_(None)], person_id=person.id, trait_id=trait.id))
+            live = list(rows.list(person_id=person.id, trait_id=trait.id))
             if live:
                 rows.update_trusted(id=live[0].id, value=value)
             else:
@@ -439,20 +439,16 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
             self._trusted(AbilityRollManager).update_trusted(id=rolled.id, is_used=True)
         return self.options_for(person.id)
 
-    def _live(self, manager: Any, **filters: Any) -> list[Any]:
-        """A trusted manager's rows without soft-deleted ones: ROOT reads include tombstones and the
-        rows don't carry deleted_at, so the filter goes in the query."""
-        return list(manager.list(filters=[manager.DB.deleted_at.is_(None)], **filters))
 
     def _available(self, campaign: Any, kind: str) -> list[Any]:
         """The traits of a kind a character in this campaign may choose: the campaign's own, then the
         system's (a content module's only while that module is enabled on the campaign)."""
         traits = self._trusted(TraitManager)
-        own = self._live(traits, campaign_id=campaign.id, kind=kind)
+        own = traits.list(campaign_id=campaign.id, kind=kind)
         enabled = {row.content_module_id for row in self._trusted(CampaignModuleManager).list(campaign_id=campaign.id)}
         records = self._trusted(ModuleRecordManager)
         system = []
-        for trait in self._live(traits, game_system_id=self._dice().system_id_of(campaign), kind=kind):
+        for trait in traits.list(game_system_id=self._dice().system_id_of(campaign), kind=kind):
             if trait.campaign_id is not None:
                 continue
             modules = {row.content_module_id for row in records.list(entity_type="trait", entity_id=trait.id)}
@@ -463,7 +459,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
     def _chosen(self, person_id: str, kind: str) -> list[tuple[Any, Any]]:
         """The character's live rows of a kind, each with its trait."""
         found = []
-        for row in self._live(self._trusted(PersonTraitManager), person_id=person_id):
+        for row in self._trusted(PersonTraitManager).list(person_id=person_id):
             trait = self._trusted(TraitManager).get(id=row.trait_id) if row.trait_id else None
             if trait is not None and trait.kind == kind:
                 found.append((row, trait))
@@ -577,7 +573,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         mine = PersonTraitManager(requester_id=str(self.requester.id), model_registry=self.model_registry)
 
         def write(trait_id: str, **values: Any) -> None:
-            for row in self._live(rows, person_id=person.id, trait_id=trait_id):
+            for row in rows.list(person_id=person.id, trait_id=trait_id):
                 rows.delete(id=row.id)
             mine.create(person_id=person.id, trait_id=trait_id, **values)
 
@@ -591,7 +587,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         # Proficiency Bonus by its CR. A system without those templates (no 006 seed) skips them.
         templates = {
             (trait.kind, trait.slug): trait.id
-            for trait in self._live(self._trusted(TraitManager), game_system_id=dice.system_id_of(campaign))
+            for trait in self._trusted(TraitManager).list(game_system_id=dice.system_id_of(campaign))
             if trait.campaign_id is None and trait.slug and trait.kind in ("weapon", "resource")
         }
         weapons = {one["name"].casefold(): one["slug"] for one in pack.get("weapons") or []}
@@ -628,7 +624,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         catalog: dict[str, dict[str, Document]] = {}
         for kind in ("class", "background", "species"):
             found: dict[str, Document] = {}
-            for trait in self._live(traits, game_system_id=system_id, kind=kind):
+            for trait in traits.list(game_system_id=system_id, kind=kind):
                 if trait.campaign_id is not None:
                     continue
                 for record in records.list(entity_type="trait", entity_id=trait.id):
@@ -691,7 +687,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         level = body.level if body.level is not None else levels.starting_level
         results: list[PregenOut] = []
         skipped: list[dict[str, Any]] = []
-        people = self._live(self._trusted(PersonManager), campaign_id=body.campaign_id)
+        people = self._trusted(PersonManager).list(campaign_id=body.campaign_id)
         for person in sorted((one for one in people if getattr(one, "kind", None) == "pc"), key=lambda one: one.name or ""):
             try:
                 built = self.build_pregen_for(
@@ -723,11 +719,11 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         from zephyrex.extensions.genealogy.BLL_Genealogy import PersonManager
 
         persons = self._trusted(PersonManager)
-        person = next(iter(self._live(persons, id=body.person_id)), None)
+        person = next(iter(persons.list(id=body.person_id)), None)
         requester = str(self.requester.id)
         campaign = None
         if person is not None and getattr(person, "campaign_id", None) is not None:
-            campaign = next(iter(self._live(self._trusted(CampaignManager), id=person.campaign_id)), None)
+            campaign = next(iter(self._trusted(CampaignManager).list(id=person.campaign_id)), None)
             allowed = set() if campaign is None else {
                 str(owner) for owner in (campaign.user_id, getattr(campaign, "created_by_user_id", None)) if owner
             }
@@ -762,18 +758,18 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         feature_ids: list[tuple[str, str]] = []
         for source_id in result.features:
             record = next((row for row in records.list(source_id=source_id, entity_type="trait") if row.entity_id), None)
-            trait = None if record is None else next(iter(self._live(traits, id=record.entity_id)), None)
+            trait = None if record is None else next(iter(traits.list(id=record.entity_id)), None)
             if trait is None:
                 result.gaps.append(Gap("feature", f"{source_id} isn't a trait in the module"))
                 continue
             feature_ids.append((trait.id, trait.name or ""))
         by_slug = {
             (trait.kind, trait.slug): trait.id
-            for trait in self._live(traits, game_system_id=system.id)
+            for trait in traits.list(game_system_id=system.id)
             if trait.campaign_id is None and trait.kind in ("characteristic", "skill", "resource") and trait.slug
         }
         rows = self._trusted(PersonTraitManager)
-        existing = self._live(rows, person_id=person.id)
+        existing = rows.list(person_id=person.id)
         adopted = 0
         if existing and body.fill and not body.replace:
             return self._fill(person, campaign, pack, line, result, feature_ids, existing, by_slug, system_level, body.dry_run)

@@ -631,7 +631,7 @@ class SceneTokenManager(AbstractBLLManager, RouterMixin):
     _model = SceneTokenModel
 
     def _trusted(self, manager: type[Any]) -> Any:
-        return manager(requester_id=env("ROOT_ID"), model_registry=self.model_registry)
+        return manager.trusted(self.model_registry)
 
     def move_for(self, token_id: str, body: MoveRequest) -> dict[str, Any]:
         """Move a token: the campaign's GM moves any token anywhere; a player moves their own
@@ -1155,10 +1155,6 @@ def _cell(x: Any, y: Any, grid: float) -> tuple[int, int]:
     return (int((float(x or 0) + grid / 2) // grid), int((float(y or 0) + grid / 2) // grid))
 
 
-def _live(manager: Any, **filters: Any) -> list[Any]:
-    """A trusted manager's rows, without soft-deleted ones. The framework surfaces tombstones to
-    ROOT (an audit read), and the rows don't carry deleted_at, so the filter goes in the query."""
-    return list(manager.list(filters=[manager.DB.deleted_at.is_(None)], **filters))
 
 
 def _most_common(values: list[str]) -> Optional[str]:
@@ -1193,8 +1189,8 @@ def _controllers(model_registry: Any, person: Any) -> set[str]:
         from zephyrex.extensions.rpg_table.BLL_RPGTable import TableSeatManager  # type: ignore[import-not-found]
     except ImportError:
         return found
-    seats = TableSeatManager(requester_id=env("ROOT_ID"), model_registry=model_registry)
-    for seat in _live(seats, person_id=person.id):
+    seats = TableSeatManager.trusted(model_registry)
+    for seat in seats.list(person_id=person.id):
         if getattr(seat, "controller_id", None):
             found.add(str(seat.controller_id))
     return found
@@ -1239,7 +1235,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
 
     def _trusted(self, manager: type[Any]) -> Any:
         """A manager reading as the system, once the access rule has passed."""
-        return manager(requester_id=env("ROOT_ID"), model_registry=self.model_registry)
+        return manager.trusted(self.model_registry)
 
     def _get(self, manager: type[Any], record_id: str) -> Any | None:
         try:
@@ -1260,7 +1256,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         if not (gm or player):
             # The same answer as a scene or token that isn't there.
             raise _not_found("SceneTokenModel")
-        rows = list(_live(self._trusted(SceneTokenManager), scene_id=scene.id))
+        rows = list(self._trusted(SceneTokenManager).list(scene_id=scene.id))
         walls = list(self._trusted(SceneWallManager).list(scene_id=scene.id))
         perceived = perceive(
             Scene(
@@ -1314,8 +1310,8 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         requester = str(self.requester.id)
         campaign = None if scene.campaign_id is None else self._get(CampaignManager, scene.campaign_id)
         gm = requester in _campaign_gms(campaign)
-        rows = list(_live(self._trusted(SceneTokenManager), scene_id=scene.id))
-        walls = list(_live(self._trusted(SceneWallManager), scene_id=scene.id))
+        rows = list(self._trusted(SceneTokenManager).list(scene_id=scene.id))
+        walls = list(self._trusted(SceneWallManager).list(scene_id=scene.id))
         people: dict[str, Any] = {}
 
         pictures: dict[str, Optional[str]] = {}
@@ -1520,7 +1516,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             arts = [(one.pack, one.path)] + [(art.pack, art.path) for art in (one.states or {}).values() if art]
             if any(not safe_path(path) for _, path in arts):
                 raise HTTPException(status_code=422, detail={"message": f"Not a path under a stamp pack: {one.path!r}"})
-        existing = {row.key: row for row in _live(self._trusted(SceneTileManager), scene_id=scene.id) if row.key}
+        existing = {row.key: row for row in self._trusted(SceneTileManager).list(scene_id=scene.id) if row.key}
         fields = lambda one, index: {  # noqa: E731
             "key": one.id or f"stamp:{index}", "name": one.name, "pack": one.pack, "path": one.path,
             "x": one.x, "y": one.y, "width": one.width, "height": one.height, "rotation": one.rotation,
@@ -1564,7 +1560,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         campaign = None if scene is None or scene.campaign_id is None else self._get(CampaignManager, scene.campaign_id)
         if scene is None or str(self.requester.id) not in self._gms_of(campaign):
             raise _not_found("SceneModel")
-        rows = _live(self._trusted(SceneTileManager), scene_id=scene.id)
+        rows = self._trusted(SceneTileManager).list(scene_id=scene.id)
         found = [row for row in rows if stamp in (row.id, row.key)] or [row for row in rows if (row.name or "").casefold() == stamp.casefold()]
         if not found:
             raise _not_found("SceneTileModel")
@@ -1653,7 +1649,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         gm = str(self.requester.id)
         scenes = sorted(
             (
-                one for one in _live(self._trusted(SceneManager), campaign_id=campaign.id)
+                one for one in self._trusted(SceneManager).list(campaign_id=campaign.id)
                 if getattr(one, "location_id", None) == location.id and int(getattr(one, "floor", None) or 0) == body.floor
             ),
             key=lambda one: one.created_at.timestamp() if one.created_at else 0,
@@ -1878,7 +1874,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         from zephyrex.extensions.rpg_scene.Stamps import stamp_url
 
         drawn: list[ViewTile] = []
-        for row in _live(self._trusted(SceneTileManager), scene_id=scene.id):
+        for row in self._trusted(SceneTileManager).list(scene_id=scene.id):
             if row.is_hidden and not gm:
                 continue
             pack, path = row.pack, row.path
@@ -1920,7 +1916,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         places: dict[str, tuple[float, float]] = {}
         if getattr(scene, "location_id", None):
             places[str(scene.location_id)] = self._arrival_point(scene)
-        for region in _live(self._trusted(SceneRegionManager), scene_id=scene.id):
+        for region in self._trusted(SceneRegionManager).list(scene_id=scene.id):
             boxes = [box for box in (shape_box(shape) for shape in region.shapes or []) if box]
             if getattr(region, "location_id", None) and boxes:
                 left, top, right, bottom = boxes[0]
@@ -1941,7 +1937,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
                     for one in answer.get("items") or []
                 )
                 continue
-            for one in _live(self._trusted(ItemInstanceManager), location_id=place):
+            for one in self._trusted(ItemInstanceManager).list(location_id=place):
                 if getattr(one, "owner_person_id", None):
                     continue
                 if one.item_id and str(one.item_id) not in names:
@@ -1952,7 +1948,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
                 lying.append((str(one.id), one.item_id, names.get(str(one.item_id), "Something"), int(getattr(one, "quantity", None) or 1), place))
         if not lying:
             return []
-        spots = {str(row.item_instance_id): (float(row.x or 0), float(row.y or 0)) for row in _live(self._trusted(SceneItemSpotManager), scene_id=scene.id)}
+        spots = {str(row.item_instance_id): (float(row.x or 0), float(row.y or 0)) for row in self._trusted(SceneItemSpotManager).list(scene_id=scene.id)}
         grid = float(scene.grid_size or DEFAULT_GRID_SIZE)
         used = set(taken)
         drawn: list[ViewItem] = []
@@ -2007,7 +2003,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         if scene is None or (str(self.requester.id) not in _campaign_gms(campaign) and (campaign is None or not self._is_member(campaign))):
             raise _not_found("SceneModel")
         grid = float(scene.grid_size or DEFAULT_GRID_SIZE)
-        tokens = {_cell(one.x, one.y, grid) for one in _live(self._trusted(SceneTokenManager), scene_id=scene.id)}
+        tokens = {_cell(one.x, one.y, grid) for one in self._trusted(SceneTokenManager).list(scene_id=scene.id)}
         return {
             "scene_id": scene.id,
             "items": [
@@ -2060,7 +2056,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             return True
         return any(
             requester in _controllers(self.model_registry, person)
-            for person in _live(self._trusted(PersonManager), campaign_id=campaign.id)
+            for person in self._trusted(PersonManager).list(campaign_id=campaign.id)
         )
 
     def current_scene_for(self, campaign_id: str) -> Optional[SceneSummary]:
@@ -2072,7 +2068,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         if campaign is None or not self._is_member(campaign):
             return None
         scenes = sorted(
-            _live(self._trusted(SceneManager), campaign_id=campaign.id),
+            self._trusted(SceneManager).list(campaign_id=campaign.id),
             key=lambda one: one.created_at.timestamp() if one.created_at else 0,
         )
         for scene in scenes:
@@ -2110,7 +2106,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
                 if not after:
                     break
         shown = [one for one in found if not one.get("deleted") and (gm or not one.get("gm_only"))]
-        kinds = {person.id: getattr(person, "kind", None) for person in _live(self._trusted(PersonManager), campaign_id=campaign_id)}
+        kinds = {person.id: getattr(person, "kind", None) for person in self._trusted(PersonManager).list(campaign_id=campaign_id)}
         place_ids = sorted({one["id"] for one in shown if one.get("kind") == "location"})
         locations = self._trusted(LocationManager)
         # A place's kind (city, building, room) isn't in world_entities: one read for them all.
@@ -2143,7 +2139,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         gm = str(self.requester.id) in self._gms_of(campaign)
         places, people = self._world(campaign, gm)
         scenes = sorted(
-            _live(self._trusted(SceneManager), campaign_id=campaign.id),
+            self._trusted(SceneManager).list(campaign_id=campaign.id),
             key=lambda one: (not one.is_active, one.created_at.timestamp() if one.created_at else 0),
         )
         location_id = body.location_id
@@ -2156,13 +2152,13 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         scene = next((one for one in scenes if getattr(one, "location_id", None) == location_id), None)
         positions: dict[str, tuple[float, float]] = {}
         if scene is not None and scene.width and scene.height:
-            for region in _live(self._trusted(SceneRegionManager), scene_id=scene.id):
+            for region in self._trusted(SceneRegionManager).list(scene_id=scene.id):
                 boxes = [box for box in (shape_box(shape) for shape in region.shapes or []) if box]
                 if getattr(region, "location_id", None) and boxes:
                     left, top, right, bottom = boxes[0]
                     positions[region.location_id] = ((left + right) / 2 / float(scene.width), (top + bottom) / 2 / float(scene.height))
         gms = self._gms_of(campaign)
-        for pinned in _live(self._trusted(ScopePlaceManager), campaign_id=campaign.id):
+        for pinned in self._trusted(ScopePlaceManager).list(campaign_id=campaign.id):
             # Only the GM's pins count: the table is open to REST like the rest, but the map is theirs.
             if str(getattr(pinned, "created_by_user_id", "")) in gms and pinned.x is not None and pinned.y is not None:
                 positions[pinned.location_id] = (float(pinned.x), float(pinned.y))
@@ -2223,7 +2219,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         if place is None or not place.parent_id or place.parent_id not in places:
             raise HTTPException(status_code=422, detail={"message": "That place has no parent map to sit on"})
         mine = ScopePlaceManager(requester_id=str(self.requester.id), model_registry=self.model_registry)
-        held = [one for one in _live(mine, campaign_id=campaign.id, location_id=place.id)]
+        held = [one for one in mine.list(campaign_id=campaign.id, location_id=place.id)]
         if held:
             mine.update(id=held[0].id, x=body.x, y=body.y)
             for extra in held[1:]:
@@ -2242,7 +2238,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             return None
         # In a fixed order (by name, then id), so the same campaign always gets the same scene
         # (Zephyrex RPG's find on dev: two starts of one scenario opened in two places).
-        persons = sorted(_live(self._trusted(PersonManager), campaign_id=campaign.id), key=lambda one: (str(one.name or ""), str(one.id)))
+        persons = sorted(self._trusted(PersonManager).list(campaign_id=campaign.id), key=lambda one: (str(one.name or ""), str(one.id)))
         players = [one for one in persons if _controllers(self.model_registry, one) or getattr(one, "kind", None) == "pc"]
         # Where the party is: the place most of the player characters stand in (the opening
         # place), a tie going to the first by name; else where most of anyone stands.
@@ -2308,7 +2304,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
 
         copied: list[tuple[Any, Any]] = []
         sources = sorted(
-            _live(self._trusted(SceneManager), campaign_id=from_campaign_id),
+            self._trusted(SceneManager).list(campaign_id=from_campaign_id),
             key=lambda one: one.created_at.timestamp() if one.created_at else 0,
         )
         from zephyrex.lib.Logging import logger
@@ -2322,7 +2318,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
                 continue
             for part in (SceneLevelManager, SceneFeatureManager, SceneWallManager, SceneLightManager,
                          SceneTileManager, SceneNoteManager, SceneRegionManager, SceneTokenManager):
-                for row in _live(self._trusted(part), scene_id=source.id):
+                for row in self._trusted(part).list(scene_id=source.id):
                     try:
                         copy(part, row, scene_id=scene.id)
                     except Exception as error:  # noqa: BLE001
@@ -2331,7 +2327,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         # The GM's marker pins on the scope maps (scope_places), onto the copied places. Only the
         # source GM's count there (scope_for), so only theirs come across.
         source_gms = self._gms_of(self._get(CampaignManager, from_campaign_id))
-        for pin in _live(self._trusted(ScopePlaceManager), campaign_id=from_campaign_id):
+        for pin in self._trusted(ScopePlaceManager).list(campaign_id=from_campaign_id):
             if str(getattr(pin, "created_by_user_id", "")) in source_gms and pin.x is not None and pin.y is not None:
                 try:
                     copy(ScopePlaceManager, pin, campaign_id=to_campaign_id)
@@ -2346,7 +2342,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             (scene for source, scene in copied if source.is_active), copied[0][1]
         )
         scenes = self._trusted(SceneManager)
-        for other in _live(scenes, campaign_id=to_campaign_id):
+        for other in scenes.list(campaign_id=to_campaign_id):
             if other.is_active and other.id != current.id:
                 scenes.update_trusted(id=other.id, is_active=False)
         scenes.update_trusted(id=current.id, is_active=True)
@@ -2359,14 +2355,14 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         picked pregens (a scenario has no tokens for its party), and anyone else the scenario left
         off. At their place's region centre or the scene's entry, spread a cell apart; made as the
         GM, as pilot_token makes them. How many were placed."""
-        scenes = _live(self._trusted(SceneManager), campaign_id=campaign_id)
+        scenes = self._trusted(SceneManager).list(campaign_id=campaign_id)
         tokens = self._trusted(SceneTokenManager)
-        held = {token.person_id for scene in scenes for token in _live(tokens, scene_id=scene.id) if token.person_id}
+        held = {token.person_id for scene in scenes for token in tokens.list(scene_id=scene.id) if token.person_id}
         mine = SceneTokenManager(requester_id=gm, model_registry=self.model_registry)
         taken: dict[str, set[tuple[int, int]]] = {}
         placed = 0
         people = sorted(
-            (one for one in _live(self._trusted(PersonManager), campaign_id=campaign_id) if getattr(one, "location_id", None) and one.id not in held),
+            (one for one in self._trusted(PersonManager).list(campaign_id=campaign_id) if getattr(one, "location_id", None) and one.id not in held),
             key=lambda one: (getattr(one, "kind", None) != "pc", str(one.name or ""), str(one.id)),
         )
         for person in people:
@@ -2377,7 +2373,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             grid = float(scene.grid_size or DEFAULT_GRID_SIZE)
             if scene.id not in taken:
                 taken[scene.id] = {
-                    _cell(token.x, token.y, grid) for token in _live(tokens, scene_id=scene.id)
+                    _cell(token.x, token.y, grid) for token in tokens.list(scene_id=scene.id)
                 }
             x, y = self._free_cell(scene, point, taken[scene.id], gap=self._arrival_gap(scene))
             taken[scene.id].add(_cell(x, y, grid))
@@ -2401,7 +2397,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         if not bound:
             return None
         party = sorted(
-            (one for one in _live(self._trusted(PersonManager), campaign_id=campaign_id) if getattr(one, "kind", None) == "pc" and getattr(one, "location_id", None)),
+            (one for one in self._trusted(PersonManager).list(campaign_id=campaign_id) if getattr(one, "kind", None) == "pc" and getattr(one, "location_id", None)),
             key=lambda one: (str(one.name or ""), str(one.id)),
         )
         locations = self._trusted(LocationManager)
@@ -2506,7 +2502,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         columns = max(1, int(float(scene.width or 40 * grid) // grid))
         rows = max(1, int(float(scene.height or 30 * grid) // grid))
         if blocked is None:
-            blocked = wall_cells((row.points or [] for row in _live(self._trusted(SceneWallManager), scene_id=scene.id)), grid, columns, rows)
+            blocked = wall_cells((row.points or [] for row in self._trusted(SceneWallManager).list(scene_id=scene.id)), grid, columns, rows)
 
         def free(at: tuple[int, int]) -> bool:
             if at in blocked:
@@ -2534,18 +2530,18 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         any of the campaign's maps stands on ``scene_id``, it becomes the current scene. One of two
         walking off leaves the map with the rest; nothing changes on a turn no one moved. True when
         it switched."""
-        scenes = {scene.id: scene for scene in _live(self._trusted(SceneManager), campaign_id=campaign_id)}
+        scenes = {scene.id: scene for scene in self._trusted(SceneManager).list(campaign_id=campaign_id)}
         target = scenes.get(scene_id)
         if target is None or target.is_active:
             return False
-        party = {one.id for one in _live(self._trusted(PersonManager), campaign_id=campaign_id) if getattr(one, "kind", None) == "pc"}
+        party = {one.id for one in self._trusted(PersonManager).list(campaign_id=campaign_id) if getattr(one, "kind", None) == "pc"}
         if not party:
             return False
         tokens = self._trusted(SceneTokenManager)
         on_maps = {
             token.person_id: token.scene_id
             for one in scenes
-            for token in _live(tokens, scene_id=one)
+            for token in tokens.list(scene_id=one)
             if token.person_id in party
         }
         if not on_maps or any(where != scene_id for where in on_maps.values()):
@@ -2580,7 +2576,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             raise HTTPException(status_code=422, detail={"message": "Give either a location or a scene"})
         tokens = self._trusted(SceneTokenManager)
         scenes = {scene.id: scene for scene in self._trusted(SceneManager).list(campaign_id=campaign_id)}
-        held = [token for token in _live(tokens, person_id=person_id) if token.scene_id in scenes]
+        held = [token for token in tokens.list(person_id=person_id) if token.scene_id in scenes]
         if scene_id is not None:
             scene = scenes.get(scene_id)
             if scene is None:
@@ -2606,7 +2602,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
                 removed += 1
         others = {
             _cell(token.x, token.y, grid)
-            for token in _live(tokens, scene_id=scene.id)
+            for token in tokens.list(scene_id=scene.id)
             if token.person_id != person_id
         }
         if here is None:
@@ -2675,7 +2671,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         grid = float(there.grid_size or DEFAULT_GRID_SIZE)
         taken = {
             _cell(one.x, one.y, grid)
-            for one in _live(self._trusted(SceneTokenManager), scene_id=there.id)
+            for one in self._trusted(SceneTokenManager).list(scene_id=there.id)
         }
         x, y = self._free_cell(there, self._arrival_point(there), taken, gap=self._arrival_gap(there))
         self._trusted(SceneTokenManager).update_trusted(id=token.id, scene_id=there.id, scene_level_id=None, x=x, y=y)
@@ -2689,7 +2685,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         if scene is None or str(self.requester.id) not in self._gms_of(campaign):
             raise _not_found("SceneModel")
         tokens = self._trusted(SceneTokenManager)
-        held = _live(tokens, scene_id=scene.id, person_id=body.person_id)
+        held = tokens.list(scene_id=scene.id, person_id=body.person_id)
         for token in held:
             tokens.delete(id=token.id)
         return RemoveOut(scene_id=scene.id, person_id=body.person_id, removed=bool(held))
@@ -2704,7 +2700,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             raise _not_found("SceneModel")
         x, y = body.x, body.y
         if body.near_person_id is not None:
-            beside = next(iter(_live(self._trusted(SceneTokenManager), scene_id=scene.id, person_id=body.near_person_id)), None)
+            beside = next(iter(self._trusted(SceneTokenManager).list(scene_id=scene.id, person_id=body.near_person_id)), None)
             if beside is not None:
                 grid = float(scene.grid_size or DEFAULT_GRID_SIZE)
                 x = float(beside.x or 0) + float(beside.width or 1) * grid / 2
@@ -2721,7 +2717,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         requester = str(self.requester.id)
         campaign = None if scene.campaign_id is None else self._get(CampaignManager, scene.campaign_id)
         gm = requester in _campaign_gms(campaign)
-        rows = list(_live(self._trusted(SceneTokenManager), scene_id=scene.id))
+        rows = list(self._trusted(SceneTokenManager).list(scene_id=scene.id))
         if not gm and (campaign is None or not self._is_member(campaign)):
             raise _not_found("SceneModel")
         return [
@@ -2947,18 +2943,17 @@ def drop_where_fallen(model_registry: Any, person_id: str, scene_id: str) -> int
         return 0
     from zephyrex.extensions.rpg_scene.WikiItems import carried_by, wiki_items
 
-    root = env("ROOT_ID")
-    scene = SceneManager(requester_id=root, model_registry=model_registry).get(id=scene_id)
-    token = next(iter(_live(SceneTokenManager(requester_id=root, model_registry=model_registry), scene_id=scene_id, person_id=person_id)), None)
-    person = PersonManager(requester_id=root, model_registry=model_registry).get(id=person_id)
+    scene = SceneManager.trusted(model_registry).get(id=scene_id)
+    token = next(iter(SceneTokenManager.trusted(model_registry).list(scene_id=scene_id, person_id=person_id)), None)
+    person = PersonManager.trusted(model_registry).get(id=person_id)
     place = getattr(person, "location_id", None) or getattr(scene, "location_id", None)
     if place is None:
         return 0
-    spots = SceneItemSpotManager(requester_id=root, model_registry=model_registry)
+    spots = SceneItemSpotManager.trusted(model_registry)
     held = carried_by(model_registry, env("SYSTEM_ID"), person_id)
     if held is not None:
         dropped = 0
-        drawn = {str(one.item_instance_id) for one in _live(spots, scene_id=scene_id)}
+        drawn = {str(one.item_instance_id) for one in spots.list(scene_id=scene_id)}
         for one in held:
             answer = wiki_items(
                 model_registry, "drop_item", env("SYSTEM_ID"), person_id=person_id, item_instance_id=str(one["item_instance_id"]), location_id=str(place)
@@ -2969,8 +2964,8 @@ def drop_where_fallen(model_registry: Any, person_id: str, scene_id: str) -> int
                 spots.create(scene_id=scene_id, item_instance_id=lying, x=float(token.x or 0), y=float(token.y or 0))
                 drawn.add(lying)
         return dropped
-    instances = ItemInstanceManager(requester_id=root, model_registry=model_registry)
-    carried = [one for one in _live(instances, owner_person_id=person_id)]
+    instances = ItemInstanceManager.trusted(model_registry)
+    carried = [one for one in instances.list(owner_person_id=person_id)]
     if not carried:
         return 0
     session = model_registry.DB.session()

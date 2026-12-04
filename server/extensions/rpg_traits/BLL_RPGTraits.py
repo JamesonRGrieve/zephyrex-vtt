@@ -407,20 +407,20 @@ def _copy_on_instantiate(model_registry: Any, requester_id: str, source_id: str,
     # source → copy kept for the sheets below. System traits (no campaign) stay shared.
     # Read as the system (a scenario's rows may be its author's), write as the requester: the
     # playthrough's GM, who owns the copies and reads them like the rest of their campaign.
-    traits = TraitManager(requester_id=env("ROOT_ID"), model_registry=model_registry)
+    traits = TraitManager.trusted(model_registry)
     traits_out = TraitManager(requester_id=requester_id, model_registry=model_registry)
     trait_fields = set(TraitModel.Create.model_fields)
     copied_traits: dict[str, str] = {}
-    for trait in traits.list(filters=[traits.DB.deleted_at.is_(None)], campaign_id=source_id):
+    for trait in traits.list(campaign_id=source_id):
         fields = {key: value for key, value in trait.model_dump().items() if key in trait_fields and key not in skip}
         copied_traits[str(trait.id)] = str(traits_out.create(campaign_id=made_id, **fields).id)
-    rows = PersonTraitManager(requester_id=env("ROOT_ID"), model_registry=model_registry)
+    rows = PersonTraitManager.trusted(model_registry)
     rows_out = PersonTraitManager(requester_id=requester_id, model_registry=model_registry)
     creatable = set(PersonTraitModel.Create.model_fields)
     for source_person, copy_person in id_map.items():
         if source_person == source_id:
             continue
-        for row in rows.list(filters=[rows.DB.deleted_at.is_(None)], person_id=source_person):
+        for row in rows.list(person_id=source_person):
             fields = {key: value for key, value in row.model_dump().items() if key in creatable and key not in skip}
             if fields.get("trait_id") is not None:
                 fields["trait_id"] = copied_traits.get(str(fields["trait_id"]), fields["trait_id"])

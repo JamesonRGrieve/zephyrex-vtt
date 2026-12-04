@@ -679,7 +679,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
 
     def _trusted(self, manager: type[Any]) -> Any:
         """A manager reading as the system, once the access rule has passed (as update_trusted)."""
-        return manager(requester_id=env("ROOT_ID"), model_registry=self.model_registry)
+        return manager.trusted(self.model_registry)
 
     def _readable(self, manager: type[Any], record_id: str) -> bool:
         """Whether the requester could read this record themselves."""
@@ -815,7 +815,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         except ImportError:
             return found
         seats = self._trusted(TableSeatManager)
-        for seat in seats.list(filters=[seats.DB.deleted_at.is_(None)], person_id=person.id):
+        for seat in seats.list(person_id=person.id):
             if getattr(seat, "controller_id", None):
                 found.add(str(seat.controller_id))
         return found
@@ -1163,7 +1163,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
 
     def _state_row(self, person_id: str) -> Any | None:
         states = self._trusted(DiceStateManager)
-        rows = list(states.list(filters=[states.DB.deleted_at.is_(None)], person_id=person_id))
+        rows = list(states.list(person_id=person_id))
         return rows[0] if rows else None
 
     def _write_state(self, person_id: str, **values: Any) -> Any:

@@ -50,7 +50,7 @@ class PartyChecks:
         self.requester_id = str(requester_id)
 
     def _trusted(self, manager: type[Any]) -> Any:
-        return manager(requester_id=env("ROOT_ID"), model_registry=self.model_registry)
+        return manager.trusted(self.model_registry)
 
     def _get(self, manager: type[Any], record_id: str) -> Any | None:
         try:

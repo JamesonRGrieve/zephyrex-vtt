@@ -71,7 +71,7 @@ class RPGCombatExtension(AbstractStaticExtension):
             return None
         campaign_id = arguments.get("campaign_id")
         if not campaign_id and arguments.get("encounter_id"):
-            encounter = EncounterManager(requester_id=str(env("ROOT_ID")), model_registry=registry)._find(EncounterManager, str(arguments["encounter_id"]))
+            encounter = EncounterManager.trusted(registry)._find(EncounterManager, str(arguments["encounter_id"]))
             campaign_id = None if encounter is None else encounter.campaign_id
         person_id = arguments.get("person_id")
         if not campaign_id and not person_id:

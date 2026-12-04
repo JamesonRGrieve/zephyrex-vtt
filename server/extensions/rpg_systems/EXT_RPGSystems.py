@@ -39,7 +39,7 @@ class RPGSystemsExtension(AbstractStaticExtension):
         read as the system. A campaign's system is its game_system_id; checks run under it through
         the character's traits (rpg_dice ``check``)."""
         registry = cls.as_requester(GameSystemManager, requester_id).model_registry
-        catalog = GameSystemManager(requester_id=env("ROOT_ID"), model_registry=registry)
+        catalog = GameSystemManager.trusted(registry)
         rows = catalog.list(setting_id=setting_id) if setting_id else catalog.list()
         systems = [{"id": row.id, "slug": row.slug, "name": row.name, "setting_id": row.setting_id} for row in rows]
         return sorted(systems, key=lambda one: (one["name"] or "").lower())

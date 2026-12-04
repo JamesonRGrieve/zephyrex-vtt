@@ -152,7 +152,7 @@ def _data(document: Mapping[str, Any]) -> Any:
 def _installs(model_registry: Any, slug: str) -> list[tuple[str, str]]:
     """Every live install of a slug, the instance's and each account's own, oldest first: (module id,
     who wrote it). Read from the table itself: a ROOT read would also list soft-deleted rows."""
-    manager = ContentModuleManager(requester_id=env("ROOT_ID"), model_registry=model_registry)
+    manager = ContentModuleManager.trusted(model_registry)
     session = manager.db
     try:
         Module = manager.DB
@@ -179,9 +179,9 @@ def _adopt(model_registry: Any, module_id: str) -> None:
     re-owned by TEMPLATE in place (the same ids, so person traits and campaign links stand). SYSTEM
     writes and rebuilds them; TEMPLATE's rows every account reads, and only ROOT or SYSTEM changes."""
     system_id = str(env("TEMPLATE_ID"))
-    manager = ContentModuleManager(requester_id=env("ROOT_ID"), model_registry=model_registry)
-    records = ModuleRecordManager(requester_id=env("ROOT_ID"), model_registry=model_registry)
-    traits = TraitManager(requester_id=env("ROOT_ID"), model_registry=model_registry)
+    manager = ContentModuleManager.trusted(model_registry)
+    records = ModuleRecordManager.trusted(model_registry)
+    traits = TraitManager.trusted(model_registry)
     session = manager.db
     try:
         Module, Record, Trait = manager.DB, records.DB, traits.DB
@@ -229,7 +229,7 @@ def install(
     def as_writer(manager: type[Any]) -> Any:
         return manager(requester_id=writer, model_registry=model_registry)
 
-    catalog = GameSystemManager(requester_id=env("ROOT_ID"), model_registry=model_registry)
+    catalog = GameSystemManager.trusted(model_registry)
     systems = catalog.list(slug=system_slug)
     system_id = systems[0].id if systems else None
 

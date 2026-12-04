@@ -120,9 +120,6 @@ def _refuse(message: str) -> HTTPException:
     return HTTPException(status_code=422, detail={"message": message})
 
 
-def _live(manager: Any, **filters: Any) -> list[Any]:
-    """A trusted manager's rows without soft-deleted ones (ROOT reads include tombstones)."""
-    return list(manager.list(filters=[manager.DB.deleted_at.is_(None)], **filters))
 
 
 def _hostile_of(combatant: Any) -> list[str]:
@@ -353,7 +350,7 @@ class _Combat:
     requester: Any
 
     def _trusted(self, manager: type[Any]) -> Any:
-        return manager(requester_id=env("ROOT_ID"), model_registry=self.model_registry)
+        return manager.trusted(self.model_registry)
 
     def _find(self, manager: type[Any], record_id: Optional[str]) -> Any | None:
         if record_id is None:
@@ -396,7 +393,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         return super().create(**kwargs)
 
     def _members(self, encounter: Any) -> list[Any]:
-        return _live(self._trusted(CombatantManager), encounter_id=encounter.id)
+        return self._trusted(CombatantManager).list(encounter_id=encounter.id)
 
     def _end_if_won(self, encounter: Any) -> bool:
         """End a running fight that is over (Zephyrex RPG, 2026-12-02: everyone but Ansel down, the
@@ -428,7 +425,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         requester = str(self.requester.id)
         gm = self._is_gm(campaign)
         if not gm:
-            players = {getattr(one, "user_id", None) for one in _live(self._trusted(PersonManager), campaign_id=campaign.id)}
+            players = {getattr(one, "user_id", None) for one in self._trusted(PersonManager).list(campaign_id=campaign.id)}
             if requester not in players:
                 raise _not_found("EncounterModel")
         owners: dict[str, Optional[str]] = {}
@@ -553,7 +550,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
     def current_for(self, campaign_id: str) -> Optional[OrderOut]:
         """A campaign's fight in progress (running, else the newest still in setup), for anyone who
         may read it; none when there is none."""
-        found = [one for one in _live(self._trusted(EncounterManager), campaign_id=campaign_id) if one.status != "ended"]
+        found = [one for one in self._trusted(EncounterManager).list(campaign_id=campaign_id) if one.status != "ended"]
         if not found:
             return None
         found.sort(key=lambda one: (one.status != "running", -(one.created_at.timestamp() if one.created_at else 0)))
@@ -566,11 +563,11 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
 
     def _sheet(self, person: Any, system_id: str) -> tuple[dict[str, float], dict[str, float], list[str]]:
         """The person's ability scores and resources by slug, and the weapons on their sheet."""
-        traits = {trait.id: trait for trait in _live(self._trusted(TraitManager), game_system_id=system_id) if trait.campaign_id is None}
+        traits = {trait.id: trait for trait in self._trusted(TraitManager).list(game_system_id=system_id) if trait.campaign_id is None}
         scores: dict[str, float] = {}
         resources: dict[str, float] = {}
         weapons: list[str] = []
-        for row in _live(self._trusted(PersonTraitManager), person_id=person.id):
+        for row in self._trusted(PersonTraitManager).list(person_id=person.id):
             trait = traits.get(row.trait_id)
             if trait is None or not trait.slug:
                 continue
@@ -585,11 +582,11 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
     def _fighter(self, encounter: Any, campaign: Any, person_id: str) -> tuple[Any, Any, dict[str, Any], list[Attack], int]:
         """A combatant's row, person, pack, attacks and AC, its hit points filled from the sheet."""
         combatant = next(
-            (one for one in _live(self._trusted(CombatantManager), encounter_id=encounter.id) if one.person_id == person_id), None
+            (one for one in self._trusted(CombatantManager).list(encounter_id=encounter.id) if one.person_id == person_id), None
         )
         if combatant is None:
             raise _refuse("That character isn't in this encounter")
-        dice = DiceManager(requester_id=env("ROOT_ID"), model_registry=self.model_registry)
+        dice = DiceManager.trusted(self.model_registry)
         pack = dice._pack_for(campaign)
         if not pack.get("attack"):
             raise _refuse(f"{pack['system']}'s pack has no attack rules yet")
@@ -636,7 +633,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         """Each combatant's stance in the fight, from its current attitudes in the wiki toward the
         others (rpg_core's current_attitudes, read by rpg_combat.Stances), with ``overrides`` (person id → disposition and/or hostile_to)
         in their place; stored on the combatants. Returns the open choices the record leaves."""
-        members = [one for one in _live(self._trusted(CombatantManager), encounter_id=encounter.id) if one.person_id]
+        members = [one for one in self._trusted(CombatantManager).list(encounter_id=encounter.id) if one.person_id]
         fighters = []
         for one in members:
             person = self._find(PersonManager, one.person_id)
@@ -696,7 +693,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         encounter, campaign = self._gm_encounter(encounter_id)
         combatant, person, _, attacks, _ = self._fighter(encounter, campaign, body.person_id)
         round_now = int(encounter.round or 0)
-        everyone = _live(self._trusted(CombatantManager), encounter_id=encounter.id)
+        everyone = self._trusted(CombatantManager).list(encounter_id=encounter.id)
         own = {one.person_id: _hostile_of(one) for one in everyone if one.person_id}
         targets = []
         for other in everyone:

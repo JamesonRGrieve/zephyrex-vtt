@@ -79,7 +79,7 @@ class RPGSceneExtension(AbstractStaticExtension):
             return None
         campaign_id = arguments.get("campaign_id")
         if not campaign_id and arguments.get("scene_id"):
-            scene = SceneManager(requester_id=str(env("ROOT_ID")), model_registry=registry)._get(SceneManager, str(arguments["scene_id"]))
+            scene = SceneManager.trusted(registry)._get(SceneManager, str(arguments["scene_id"]))
             campaign_id = None if scene is None else scene.campaign_id
         person_id = arguments.get("person_id")
         if not campaign_id and not person_id:

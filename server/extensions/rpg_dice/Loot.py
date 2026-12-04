@@ -32,8 +32,6 @@ def _refuse(message: str) -> HTTPException:
     return HTTPException(status_code=422, detail={"message": message})
 
 
-def _live(manager: Any, **filters: Any) -> list[Any]:
-    return list(manager.list(filters=[manager.DB.deleted_at.is_(None)], **filters))
 
 
 def _chance(draw: Draw, chance: float) -> bool:
@@ -120,9 +118,9 @@ class LocationLoot:
         from zephyrex.extensions.rpg_dice.BLL_RPGDice import LocationLootManager  # type: ignore[import-not-found]
         from zephyrex.extensions.world_spatial.BLL_WorldSpatial import LocationManager  # type: ignore[import-not-found]
 
-        records = LocationLootManager(requester_id=str(env("ROOT_ID")), model_registry=self.model_registry)
-        done = {str(one.location_id) for one in _live(records, campaign_id=str(self.campaign.id))}
-        places = _live(LocationManager(requester_id=str(env("ROOT_ID")), model_registry=self.model_registry), campaign_id=str(self.campaign.id))
+        records = LocationLootManager.trusted(self.model_registry)
+        done = {str(one.location_id) for one in records.list(campaign_id=str(self.campaign.id))}
+        places = LocationManager.trusted(self.model_registry).list(campaign_id=str(self.campaign.id))
         rolled: list[dict[str, Any]] = []
         already = 0
         for location in sorted(places, key=lambda one: (str(one.name or ""), str(one.id))):
