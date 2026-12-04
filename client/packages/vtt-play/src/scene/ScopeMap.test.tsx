@@ -109,4 +109,22 @@ describe('the map at a scope', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Play here' }));
     expect(play).toHaveBeenCalledWith('s1');
   });
+
+  it('draws someone only last seen there with a cloudy border, and says so', async () => {
+    const seen = town();
+    const marker = (seen.markers as Record<string, unknown>[])[0]!;
+    marker.people = [
+      { person_id: 'mara', name: 'A grey-haired woman', picture: 'https://pictures.example/mara.webp', last_known: true },
+      { person_id: 'hesk', name: 'Old Hesk', picture: null },
+    ];
+    marker.count = 2;
+    post.mockResolvedValue(seen);
+    const { container } = render(<ScopeMap campaignId='k1' locationId='saltmere' />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Halloway house, 2 people' }));
+    expect(screen.getByRole('button', { name: 'A grey-haired woman, last seen here' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Old Hesk' })).toBeInTheDocument();
+    const cloudy = container.querySelectorAll('[data-last-known]');
+    expect(cloudy.length).toBe(2); // her face on the map's group and in the list
+    expect(cloudy[0]).toHaveClass('border-dashed');
+  });
 });

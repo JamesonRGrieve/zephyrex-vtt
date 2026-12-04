@@ -994,6 +994,7 @@ class ScopePerson(PlainModel):
     person_id: str
     name: str
     picture: Optional[str] = Field(None, description="Their portrait (the wiki's picture: a link, else their newest upload)")
+    last_known: bool = Field(False, description="Shown where the party last saw them, not where they are (drawn with a cloudy border)")
 
 
 class ScopePlace(PlainModel):
@@ -1013,6 +1014,7 @@ class ScopeMarker(PlainModel):
     placed: bool = Field(description="Pinned by the GM or from a region of the map; false is an even layout")
     people: list[ScopePerson] = Field(description="The NPCs in it, however deep (the parlour's count for the house)")
     count: int
+    last_known: bool = Field(False, description="Everyone in it is where the party last saw them, not seen there now")
 
 
 class ScopeParty(PlainModel):
@@ -2121,11 +2123,56 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             if one.get("kind") == "location"
         }
         people = [
-            ScopedPerson(one["id"], one.get("name") or "", one.get("location_id"), kinds.get(one["id"]) == "pc", one.get("picture"))
+            ScopedPerson(
+                one["id"], one.get("name") or "", one.get("location_id"), kinds.get(one["id"]) == "pc", one.get("picture"),
+                unnamed_as=one.get("unnamed_as"),
+            )
             for one in shown
             if one.get("kind") == "person" and not one.get("canon")
         ]
         return places, people
+
+    def _as_the_party_knows(self, campaign: Any, people: list[ScopedPerson], scenes: list[Any]) -> list[ScopedPerson]:
+        """The people as the party knows them (operator, 2026-12-04: "True locations of npcs should
+        never be shown on the area maps etc unless they are known. Last known location only
+        (indicated with a different cloudy token border), and people never seen shouldn't be shown at
+        all"): an NPC with a token the party can see on its current scene is where they are; one the
+        party has seen before is where they last saw them (the wiki's party_sightings), last_known;
+        anyone else is left out. A name the party doesn't know (the wiki's known_names) reads as the
+        person's unnamed_as. The PCs are as they are. For anyone but the campaign's GM."""
+        import dataclasses
+
+        def ask(ability: str) -> dict[str, Any]:
+            found = loaded_ability(self.model_registry, "rpg_core", ability)
+            if found is None:
+                return {}
+            answer = found(self.model_registry, str(env("SYSTEM_ID")), str(campaign.id))
+            if hasattr(answer, "__await__"):
+                # A coroutine can't be run here; the scope reads as if the wiki had no answer.
+                answer.close()
+                return {}
+            return dict(answer or {})
+
+        active = next((one for one in scenes if one.is_active), None)
+        present = (
+            {str(row.person_id) for row in self._trusted(SceneTokenManager).list(scene_id=active.id) if row.person_id and not row.is_hidden}
+            if active is not None
+            else set()
+        )
+        seen = {
+            str(one["person_id"]): str(one["location_id"])
+            for one in ask("party_sightings").get("sightings") or []
+            if one.get("person_id") and one.get("location_id")
+        }
+        known = {str(one) for one in ask("known_names").get("party") or []}
+        shown: list[ScopedPerson] = []
+        for one in people:
+            name = one.name if one.is_pc or one.id in known else (one.unnamed_as or "Someone")
+            if one.is_pc or one.id in present:
+                shown.append(dataclasses.replace(one, name=name))
+            elif one.id in seen:
+                shown.append(dataclasses.replace(one, name=name, location_id=seen[one.id], last_known=True))
+        return shown
 
     def scope_for(self, body: ScopeRequest) -> ScopeOut:
         """A place at its scope, for the campaign's GM and players (operator, 2026-11-24: a
@@ -2142,6 +2189,8 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             self._trusted(SceneManager).list(campaign_id=campaign.id),
             key=lambda one: (not one.is_active, one.created_at.timestamp() if one.created_at else 0),
         )
+        if not gm:
+            people = self._as_the_party_knows(campaign, people, scenes)
         location_id = body.location_id
         if location_id is None:
             location_id = next((one.location_id for one in scenes if one.is_active and getattr(one, "location_id", None)), None)
@@ -2165,7 +2214,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         scoped = scope_of(places, people, location_id, positions)
 
         def person(one: ScopedPerson) -> ScopePerson:
-            return ScopePerson(person_id=one.id, name=one.name, picture=self._drawn_portrait(one.id, one.picture))
+            return ScopePerson(person_id=one.id, name=one.name, picture=self._drawn_portrait(one.id, one.picture), last_known=one.last_known)
 
         def place(one: ScopedPlace) -> ScopePlace:
             return ScopePlace(id=one.id, name=one.name, kind=one.kind, picture=one.picture)
@@ -2181,6 +2230,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
                 placed=group.placed,
                 people=[person(one) for one in group.npcs],
                 count=len(group.npcs),
+                last_known=all(one.last_known for one in group.npcs),
             )
             for group in scoped.groups
             if group.npcs

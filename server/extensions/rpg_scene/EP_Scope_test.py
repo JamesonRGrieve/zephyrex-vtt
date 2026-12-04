@@ -80,12 +80,64 @@ def test_the_town_shows_a_group_per_occupied_building_and_the_party(server: Test
 
 
 def test_scoping_out_shows_the_town_as_one_group_and_players_see_it_too(server: TestClient, town: dict[str, Any]) -> None:
-    answer = _scope(server, town["player"], town["campaign"]["id"], town["coast"]["id"])
-    assert answer.status_code == 200, answer.text
-    region = answer.json()
+    region = _scope(server, town["gm"], town["campaign"]["id"], town["coast"]["id"]).json()
     assert region["parent"] is None and [one["name"] for one in region["markers"]] == ["Saltmere"]
     assert region["markers"][0]["count"] == 5
+    # A player sees the town too, but no one the party has never seen (operator, 2026-12-04).
+    answer = _scope(server, town["player"], town["campaign"]["id"], town["coast"]["id"])
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["markers"] == [] and [one["name"] for one in answer.json()["parties"][0]["people"]] == ["Brann"]
     assert _scope(server, town["stranger"], town["campaign"]["id"], town["saltmere"]["id"]).status_code == 404
+
+
+def test_a_player_sees_npcs_only_where_the_party_last_saw_them(server: TestClient, town: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Operator, 2026-12-04: "True locations of npcs should never be shown on the area maps etc
+    unless they are known. Last known location only (indicated with a different cloudy token
+    border), and people never seen shouldn't be shown at all." The GM's map stays true."""
+    from zephyrex.extensions.rpg_scene import BLL_RPGScene
+
+    gm, campaign = town["gm"], town["campaign"]
+    people = {one["name"]: one for one in server.get("/v1/person", params={"campaign_id": campaign["id"]}, headers=_headers(gm)).json()["persons"]}
+    # The party saw Mara at the inn (she has since gone home) and Old Hesk in the house's hall.
+    sightings = [
+        {"person_id": people["Mara Halloway"]["id"], "location_id": town["inn"]["id"], "seen_at": "2026-12-04T01:00:00Z"},
+        {"person_id": people["Old Hesk"]["id"], "location_id": town["house"]["id"], "seen_at": "2026-12-04T01:05:00Z"},
+    ]
+    real = BLL_RPGScene.loaded_ability
+
+    def wiki(registry: Any, extension: str, name: str) -> Any:
+        if (extension, name) == ("rpg_core", "party_sightings"):
+            return lambda registry, requester, campaign_id: {"sightings": sightings}
+        if (extension, name) == ("rpg_core", "known_names"):
+            return lambda registry, requester, campaign_id: {"party": [town["brann"]["id"], people["Old Hesk"]["id"]], "by_pc": {}}
+        return real(registry, extension, name)
+
+    monkeypatch.setattr(BLL_RPGScene, "loaded_ability", wiki)
+    # The innkeeper stands in the scene the party is in now; the town crier is there but hidden.
+    inn_scene = _create(server, gm, "scene", name="The Drowned Lantern", campaign_id=campaign["id"], location_id=town["inn"]["id"], width=1000, height=800)
+    _create(server, gm, "scene_token", scene_id=inn_scene["id"], name="Rusk", person_id=people["Innkeeper Rusk"]["id"], x=200, y=200)
+    _create(server, gm, "scene_token", scene_id=inn_scene["id"], name="Crier", person_id=people["Town crier"]["id"], x=300, y=300, is_hidden=True)
+    activated = server.post(f"/v1/scene/{inn_scene['id']}/activate", json={}, headers=_headers(gm))
+    assert activated.status_code == 200, activated.text
+
+    seen = _scope(server, town["player"], campaign["id"], town["saltmere"]["id"]).json()
+    markers = {one["name"]: one for one in seen["markers"]}
+    assert set(markers) == {"The Drowned Lantern", "Halloway house"}, "the never-seen Tobin and the hidden crier aren't shown"
+    inn, house = markers["The Drowned Lantern"], markers["Halloway house"]
+    by_id = {one["person_id"]: one for one in inn["people"] + house["people"]}
+    assert by_id[people["Innkeeper Rusk"]["id"]]["last_known"] is False, "in the party's scene: where he is"
+    assert by_id[people["Mara Halloway"]["id"]]["last_known"] is True, "at the inn, where she was seen, not at home"
+    assert by_id[people["Mara Halloway"]["id"]] in inn["people"] and inn["last_known"] is False
+    assert house["last_known"] is True and [one["person_id"] for one in house["people"]] == [people["Old Hesk"]["id"]]
+    # A name the party doesn't know reads as the person's description.
+    assert by_id[people["Old Hesk"]["id"]]["name"] == "Old Hesk"
+    assert by_id[people["Mara Halloway"]["id"]]["name"] != "Mara Halloway"
+    assert by_id[people["Innkeeper Rusk"]["id"]]["name"] != "Innkeeper Rusk"
+
+    # The GM's map is the truth.
+    truth = {one["name"]: one for one in _scope(server, gm, campaign["id"], town["saltmere"]["id"]).json()["markers"]}
+    assert truth["Halloway house"]["count"] == 3 and truth["Halloway house"]["last_known"] is False
+    assert all(not one["last_known"] for marker in truth.values() for one in marker["people"])
 
 
 def test_a_region_on_the_towns_map_and_a_pin_place_the_markers(server: TestClient, town: dict[str, Any]) -> None:

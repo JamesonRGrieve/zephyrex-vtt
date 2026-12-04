@@ -43,6 +43,10 @@ class Person:
     location_id: Optional[str]
     is_pc: bool
     picture: Optional[str] = None
+    # How they read to a party that doesn't know their name (the wiki's unnamed_as).
+    unnamed_as: Optional[str] = None
+    # Placed where the party last saw them, not where they are (operator, 2026-12-04).
+    last_known: bool = False
 
 
 @dataclass
