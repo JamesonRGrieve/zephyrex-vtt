@@ -842,7 +842,13 @@ def main() -> int:
     args = parser.parse_args()
     if args.pack:
         pack = test_pack(args.system)
-        args.pack.write_text(json.dumps(pack, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        text = json.dumps(pack, indent=2, ensure_ascii=False) + "\n"
+        args.pack.write_text(text, encoding="utf-8")
+        # And the copy the lite edition ships (@zephyrex/vtt-play's open packs), kept identical: a
+        # server test fails if the two ever differ.
+        lite = Path(__file__).resolve().parents[2] / "client" / "packages" / "vtt-play" / "packs" / args.pack.name
+        if lite.parent.is_dir():
+            lite.write_text(text, encoding="utf-8")
         print(json.dumps({"skills": len(pack["skills"]), "difficulties": pack["difficulties"]}, ensure_ascii=False))
         if not args.out:
             return 0

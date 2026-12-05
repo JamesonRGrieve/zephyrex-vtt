@@ -35,9 +35,21 @@ function wikiAnswers(campaign: Record<string, unknown>): void {
 const ask = (body: unknown): Request =>
   new Request('http://table.local/api/v1/dice/sheet', { method: 'POST', body: JSON.stringify(body), headers: { cookie: 'session=1' } });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 describe('the VTT lite edition', () => {
+  it('ships the open packs, so an app passes no path, and adds a private table\'s from VTT_PACKS_DIRS', async () => {
+    const own = mkdtempSync(join(tmpdir(), 'vtt-private-'));
+    writeFileSync(join(own, 'dh2.json'), JSON.stringify({ system: 'dh2', name: 'Dark Heresy 2e' }));
+    expect((await (vttLite().gameSystems.GET().json() as Promise<{ game_systems: { id: string }[] }>)).game_systems.map((one) => one.id)).toEqual(['srd-5e']);
+    vi.stubEnv('VTT_PACKS_DIRS', own);
+    const listed = (await vttLite().gameSystems.GET().json()) as { game_systems: { id: string }[] };
+    expect(listed.game_systems.map((one) => one.id).sort()).toEqual(['dh2', 'srd-5e']);
+  });
+
   it('knows the rules packs as its game systems, by slug', async () => {
     const lite = vttLite({ packsDirs: [packsDir(), '/nowhere'] });
     expect([...readPacks([packsDir()]).keys()]).toEqual(['srd-5e']);

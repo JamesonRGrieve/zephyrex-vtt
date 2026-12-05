@@ -4,9 +4,9 @@
  * the vttLite catch-all … serving game_system and dice/sheet with the real system"). Server-side only:
  * route handlers on the Web Request/Response, with no database of their own.
  *
- * - `game_system`: the game systems lite knows are its rules packs (the server's rpg_systems packs:
- *   the open ones, then a private table's own, as VTT_PACKS_DIRS lists them), each keyed by its slug,
- *   which is its id here ("srd-5e").
+ * - `game_system`: the game systems lite knows are its rules packs: the open ones this package ships
+ *   (packs/, the server's rpg_systems packs, kept identical), then a private table's own, from each
+ *   directory in VTT_PACKS_DIRS as the server reads them, each keyed by its slug, its id here ("srd-5e").
  * - `dice/sheet`: rpg_dice's character_sheet in the server's shape, read through the wiki's lite API
  *   (same origin, the caller's own credentials, so its access is the wiki's): the system is the
  *   campaign's game_system_id; gear is what the person owns; lite has no trait store yet, so the
@@ -17,7 +17,10 @@
  * beside its other catch-alls.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
+// The open packs, imported so an app's bundler carries them into its server build (a path to the
+// package's files would not survive a standalone build).
+import srd5e from '../packs/srd-5e.json';
 
 /**
  * The server-side extensions these routes serve, as server-framework lists its own (GET /v1/extension):
@@ -31,13 +34,19 @@ export const VTT_LITE_EXTENSIONS = [
 ] as const;
 
 export interface VttLiteOptions {
-  /** Where the rules packs are: the VTT's server/extensions/rpg_systems/packs, then VTT_PACKS_DIRS. */
-  packsDirs: readonly string[];
+  /** More directories of packs, after the open ones and VTT_PACKS_DIRS; none is usual. */
+  packsDirs?: readonly string[];
   /** The app's Prisma client: unused for now (lite's VTT records are read through the wiki). */
   prisma?: unknown;
 }
 
 type Pack = Record<string, unknown> & { system: string };
+
+/** The packs this package ships, by slug. */
+const OPEN_PACKS: ReadonlyMap<string, Pack> = new Map([[srd5e.system, srd5e as unknown as Pack]]);
+
+/** A private table's pack directories, as the server reads them (VTT_PACKS_DIRS, path-separated). */
+const envDirs = (): string[] => (process.env.VTT_PACKS_DIRS ?? '').split(delimiter).filter(Boolean);
 type Params = { params: Promise<Record<string, string | undefined>> };
 
 /** Every pack in the directories, by its slug: the first directory with a slug wins, as the server's. */
@@ -110,8 +119,13 @@ async function wiki(request: Request, path: string): Promise<Record<string, unkn
 const record = (body: Record<string, unknown> | null, key: string): Record<string, unknown> | null =>
   body !== null && typeof body[key] === 'object' && body[key] !== null ? (body[key] as Record<string, unknown>) : null;
 
-export function vttLite({ packsDirs }: VttLiteOptions) {
-  const packs = (): Map<string, Pack> => readPacks(packsDirs);
+export function vttLite({ packsDirs = [] }: VttLiteOptions = {}) {
+  // The open packs first, then a private table's own: the first with a slug wins, as the server's.
+  const packs = (): Map<string, Pack> => {
+    const found = new Map(OPEN_PACKS);
+    for (const [slug, pack] of readPacks([...envDirs(), ...packsDirs])) if (!found.has(slug)) found.set(slug, pack);
+    return found;
+  };
 
   async function sheet(request: Request): Promise<Response> {
     let body: unknown;
