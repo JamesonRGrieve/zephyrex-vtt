@@ -14758,6 +14758,19 @@
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepSling00000"
     }
   ],
+  "unarmed_strike": {
+    "slug": "unarmed-strike",
+    "name": "Unarmed Strike",
+    "category": "natural",
+    "melee": true,
+    "damage": "1",
+    "damage_type": "bludgeoning",
+    "versatile": null,
+    "properties": [],
+    "range": null,
+    "ability": null,
+    "uuid": "Compendium.dnd5e.equipment24.Item.phbUnarmedStrike"
+  },
   "spellcasting": {
     "slots_by_caster_level": [
       [

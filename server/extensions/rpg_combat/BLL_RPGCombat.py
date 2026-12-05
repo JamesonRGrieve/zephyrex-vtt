@@ -679,6 +679,11 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         block = dice.stat_block_of(person_id, pack)
         for index, natural in enumerate(one for one in (block or {}).get("attacks") or [] if one.get("category") == "natural"):
             weapons.append({**natural, "slug": f"{block['slug']}-natural-{index}"})  # type: ignore[index]
+        # And the Unarmed Strike any creature can make, when the pack has one (Zephyrex RPG's run101,
+        # 2026-12-05: "punches the stranger" matched none of a Tough's weapons, so the turn held).
+        unarmed = pack.get("unarmed_strike")
+        if unarmed and not any(one.get("slug") == unarmed["slug"] for one in weapons):
+            weapons.append(unarmed)
         # The Proficiency Bonus on the sheet (an NPC's, by its CR), else by the character's Level.
         bonus = resources.get("proficiency-bonus")
         level = None if bonus is not None else dice._level(person_id, campaign, True)

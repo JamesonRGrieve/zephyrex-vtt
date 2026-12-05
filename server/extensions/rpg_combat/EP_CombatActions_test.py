@@ -81,11 +81,19 @@ def _options(fight: dict[str, Any], person: dict[str, Any]) -> dict[str, Any]:
 
 def test_each_is_offered_its_own_attacks_and_the_other_as_a_hostile_target(fight: dict[str, Any]) -> None:
     brann, guard = _options(fight, fight["brann"]), _options(fight, fight["guard"])
-    assert [(one["id"], one["kind"], one["needs_target"]) for one in brann["actions"]] == [("attack:longsword", "attack", True)]
+    assert [(one["id"], one["kind"], one["needs_target"]) for one in brann["actions"]] == [
+        ("attack:longsword", "attack", True),
+        ("attack:unarmed-strike", "attack", True),
+    ]
     assert brann["actions"][0]["summary"].startswith("+5 to hit, 1d8+3 slashing")
     assert [(one["person_id"], one["hostile"]) for one in brann["targets"]] == [(fight["guard"]["id"], True)]
-    assert [one["id"] for one in guard["actions"]] == ["attack:spear"] and guard["hp_max"] == 11
+    assert [one["id"] for one in guard["actions"]] == ["attack:spear", "attack:unarmed-strike"] and guard["hp_max"] == 11
     assert guard["actions"][0]["summary"].startswith("+3 to hit, 1d6+1 piercing"), "the Guard: STR 13, PB 2 at CR 1/8"
+    # Any creature can make an Unarmed Strike (Rules Glossary): 1 + Strength modifier bludgeoning,
+    # proficient (Zephyrex RPG's run101, 2026-12-05: "punches the stranger" had nothing to match).
+    assert brann["actions"][1]["name"] == "Unarmed Strike"
+    assert brann["actions"][1]["summary"].startswith("+5 to hit, 1+3 bludgeoning")
+    assert guard["actions"][1]["summary"].startswith("+3 to hit, 1+1 bludgeoning")
     assert brann["reach"] == "unchecked" and brann["reaction"] == {"available": True, "trigger": None}
     assert [brann["turn"], guard["turn"]].count(True) == 1
 
@@ -201,7 +209,7 @@ def test_a_fight_runs_to_its_end_on_abilities_alone_with_a_carried_weapon(server
     started = _run(RPGCombatExtension.start_encounter(str(gm.id), campaign["id"], person_ids=[pip["id"], guard["id"]]))
     encounter = started["id"]
     options = _run(RPGCombatExtension.combat_options(str(gm.id), encounter, pip["id"]))
-    assert [one["id"] for one in options["actions"]] == ["attack:greatsword"], "the carried greatsword is his attack"
+    assert [one["id"] for one in options["actions"]] == ["attack:greatsword", "attack:unarmed-strike"], "the carried greatsword is his attack"
     start_hp = {pip["id"]: options["hp_max"], guard["id"]: _run(RPGCombatExtension.combat_options(str(gm.id), encounter, guard["id"]))["hp_max"]}
 
     for _ in range(200):
@@ -248,7 +256,7 @@ def test_a_monster_built_from_its_srd_block_by_name_fights_with_its_own_attacks_
     _create(server, gm, "disposition", person_id=suit["id"], target_kind="party", attitude="hostile", is_default=True)
     encounter = _run(RPGCombatExtension.start_encounter(str(gm.id), campaign["id"], person_ids=[pip["id"], suit["id"]]))["id"]
     offered = _run(RPGCombatExtension.combat_options(str(gm.id), encounter, suit["id"]))
-    assert offered["hp_max"] == 33 and [one["name"] for one in offered["actions"]] == ["Slam"]
+    assert offered["hp_max"] == 33 and [one["name"] for one in offered["actions"]] == ["Slam", "Unarmed Strike"]
     assert offered["actions"][0]["summary"].startswith("+4 to hit, 1d6+2 bludgeoning"), "STR 14, PB 2 at CR 1"
 
     for _ in range(300):

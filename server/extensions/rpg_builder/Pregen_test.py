@@ -4,7 +4,7 @@ The documents are cut-down shapes of the open fifth-edition system's own (SRD 5.
 
 from typing import Any
 
-from zephyrex.extensions.rpg_builder.Pregen import Document, name_key, parse_line, plan, spell_names
+from zephyrex.extensions.rpg_builder.Pregen import Document, name_key, parse_line, plan, spell_names, stated_equipment
 
 FIGHTER = "Compendium.dnd5e.classes24.Item.phbftrFighter000"
 PACK: dict[str, Any] = {
@@ -167,3 +167,15 @@ def test_a_casters_note_names_its_cantrips_and_prepared_spells() -> None:
     assert spell_names(text) == ["Fire Bolt", "Mage Hand", "Light", "Magic Missile", "Shield"]
     assert spell_names("cantrips: Light, light") == ["Light"], "case-insensitive, each once"
     assert spell_names("Level 1 Human Fighter, Acolyte background (SRD 5.2.1).") == []
+
+
+def test_a_note_that_states_its_equipment_gets_that_in_place_of_option_a() -> None:
+    """Brakka's warhammer (Zephyrex RPG's run101, 2026-12-05): her story named it, her kit didn't."""
+    text = "Level 1 High Elf Fighter, Acolyte background (SRD 5.2.1). Equipment: Chain Mail, Warhammer, Handaxe ×2, 10 GP. Loud."
+    assert stated_equipment(text) == ([("Chain Mail", 1), ("Warhammer", 1), ("Handaxe", 2)], {"gp": 10})
+    assert stated_equipment("equipment: 2 Dagger, dagger x1") == ([("Dagger", 3)], {}), "counted either way, each once"
+    assert stated_equipment("Level 1 Human Fighter, Acolyte background (SRD 5.2.1).") is None
+    got = plan(parse_line(text, ["Fighter"]), _catalog(), PACK, text=text)
+    assert got.equipment == [("Chain Mail", 1), ("Warhammer", 1), ("Handaxe", 2)] and got.coins == {"gp": 10}
+    open_choices = [gap.detail for gap in got.gaps]
+    assert not any("starting equipment" in one for one in open_choices), "the note settles it: no option A, nothing open"

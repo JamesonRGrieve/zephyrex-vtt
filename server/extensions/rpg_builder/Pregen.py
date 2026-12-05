@@ -23,6 +23,12 @@ LINE = re.compile(r"Level (\d+) (.+?), (.+?) background \(SRD ([\d.]+)\)", re.IG
 # A caster's spells, after their line (Zephyrex VTT, 2026-12-04: Corin's "casts fire bolt" had no spell):
 # "Cantrips: Fire Bolt, Mage Hand, Light. Prepared: Magic Missile, Shield, Sleep."
 SPELL_LINES = re.compile(r"\b(Cantrips|Prepared)\s*:\s*([^.\n]+)", re.IGNORECASE)
+# A pregen's own loadout, when its note states one (Zephyrex RPG's run101, 2026-12-05: Brakka's
+# warhammer was in her story, not her kit): "Equipment: Chain Mail, Warhammer, Handaxe ×2, 10 GP."
+# It replaces the class's and background's option A; each item is still matched by its name.
+EQUIPMENT_LINE = re.compile(r"\bEquipment\s*:\s*([^.\n]+)", re.IGNORECASE)
+_COUNTED = re.compile(r"^(?:(\d+)\s+(.+?)|(.+?)\s*[×x]\s*(\d+))$")
+_COINS = re.compile(r"^(\d+)\s*(cp|sp|ep|gp|pp)$", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -154,6 +160,31 @@ def spell_names(text: str) -> list[str]:
     return found
 
 
+def stated_equipment(text: str) -> Optional[tuple[list[tuple[str, int]], dict[str, int]]]:
+    """The loadout a pregen's note states on its Equipment: line, as (items by name with their count,
+    coins by currency); None when the note states none. "Handaxe ×2", "Handaxe x2" and "2 Handaxe"
+    count two; "10 GP" is coins."""
+    found = EQUIPMENT_LINE.search(text or "")
+    if found is None:
+        return None
+    items: dict[str, tuple[str, int]] = {}
+    coins: dict[str, int] = {}
+    for part in found.group(1).split(","):
+        part = part.strip()
+        if not part:
+            continue
+        coin = _COINS.match(part)
+        if coin:
+            coins[coin.group(2).lower()] = coins.get(coin.group(2).lower(), 0) + int(coin.group(1))
+            continue
+        counted = _COUNTED.match(part)
+        name, count = (part, 1) if counted is None else ((counted.group(2), int(counted.group(1))) if counted.group(1) else (counted.group(3), int(counted.group(4))))
+        key = name.strip().casefold()
+        held = items.get(key)
+        items[key] = (held[0], held[1] + count) if held else (name.strip(), count)
+    return list(items.values()), coins
+
+
 def plan(
     line: Optional[PregenLine],
     catalog: Mapping[str, Mapping[str, Document]],
@@ -165,6 +196,7 @@ def plan(
     ``level`` advances the level-1 base build to that level (a campaign's starting level); none
     keeps the line's own."""
     result = Plan(line=line)
+    stated = stated_equipment(text)
     if line is None:
         result.gaps.append(Gap("line", "No 'Level N <species> <class>, <background> background (SRD x)' line to build from"))
         return result
@@ -268,7 +300,7 @@ def plan(
             if not named:
                 # Their slots follow from the class and level (rpg_combat, the pack's tables); the spells are chosen.
                 result.gaps.append(Gap("spells", f"{document.name}'s spells known and prepared: chosen by the player"))
-        if kind in ("class", "background"):
+        if kind in ("class", "background") and stated is None:
             kit = ((pack.get("starting_equipment") or {}).get(f"{kind}es" if kind == "class" else f"{kind}s") or {}).get(document.name)
             if kit is None:
                 if system.get("startingEquipment"):
@@ -285,6 +317,9 @@ def plan(
                         Gap("equipment", f"{document.name}'s starting equipment: option A given; instead, {' or '.join(kit['passed_over'])}")
                     )
 
+    if stated is not None:
+        # The note's own loadout in place of option A: nothing chosen for the player, nothing left open.
+        result.equipment, result.coins = stated
     result.saves = list(dict.fromkeys(result.saves))
     result.skills = list(dict.fromkeys(result.skills))
     result.features = list(dict.fromkeys(result.features))

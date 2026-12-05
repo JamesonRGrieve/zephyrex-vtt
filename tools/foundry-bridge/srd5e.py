@@ -251,6 +251,32 @@ def _weapon(document: dict[str, Any]) -> Optional[dict[str, Any]]:
     }
 
 
+def unarmed_strike(root: Path) -> dict[str, Any]:
+    """The Unarmed Strike every creature can make (Rules Glossary › Unarmed Strike), as the pack's
+    weapon: the system's own item (equipment24 › Unarmed Strike, a natural weapon it is proficient
+    with), whose damage is a flat number plus the attack's modifier ("1 + @mod"), bludgeoning."""
+    path = root / "packs" / "_source" / "equipment24" / "weapons" / "unarmed-strike.yml"
+    document = yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else None
+    system = (document or {}).get("system") or {}
+    base = (system.get("damage") or {}).get("base") or {}
+    flat = re.fullmatch(r"\s*(\d+)\s*\+\s*@mod\s*", str(base.get("bonus") or ""))
+    if document is None or ((system.get("type") or {}).get("value")) != "natural" or flat is None or base.get("number"):
+        raise RulesTextError("the equipment pack's Unarmed Strike is no longer a natural weapon of 1 + modifier")
+    return {
+        "slug": path.stem,
+        "name": document["name"],
+        "category": "natural",
+        "melee": True,
+        "damage": flat.group(1),
+        "damage_type": next(iter(base.get("types") or []), None),
+        "versatile": None,
+        "properties": [],
+        "range": None,
+        "ability": None,
+        "uuid": f"Compendium.dnd5e.equipment24.Item.{document['_id']}",
+    }
+
+
 def weapons(root: Path) -> list[dict[str, Any]]:
     """The SRD's simple and martial weapons (the 2024 equipment pack, its non-magical ones), keyed by
     slug with their compendium UUID: what a character's carried weapon attacks with."""
@@ -817,6 +843,8 @@ def test_pack(root: Path) -> dict[str, Any]:
         },
         # The SRD's simple and martial weapons, for a character's attacks (rpg_combat).
         "weapons": weapons(root),
+        # The Unarmed Strike any creature can make, beside whatever it carries (rpg_combat).
+        "unarmed_strike": unarmed_strike(root),
         # A caster's spell slots by level, and Pact Magic's (rpg_combat: levelled spells spend them).
         "spellcasting": spell_slots(root),
         # Character creation's three methods (Step 3), from the same text the module's rules step reads.

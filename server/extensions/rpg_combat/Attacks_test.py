@@ -39,6 +39,18 @@ def test_a_hit_rolls_damage_a_miss_none_a_natural_20_doubles_the_dice_and_a_natu
     assert not fumble.hit, "a natural 1 misses whatever the total"
 
 
+def test_an_unarmed_strike_deals_one_plus_strength_with_no_dice_to_double() -> None:
+    """The pack's Unarmed Strike (the system's own item): Strength, proficient, 1 + the modifier
+    bludgeoning; a Critical Hit doubles dice, and it has none, so it deals the same."""
+    fist = attacks_for(PACK, [PACK["unarmed_strike"]], SCORES, True, 1)[0]
+    assert (fist.name, fist.ability, fist.to_hit, fist.damage, fist.damage_type) == ("Unarmed Strike", "strength", 5, "1+3", "bludgeoning")
+    assert resolve(PACK, fist, 12, drawing_from([10])).damage == 4
+    critical = resolve(PACK, fist, 30, drawing_from([20]))
+    assert (critical.critical, critical.damage) == (True, 4)
+    weak = attacks_for(PACK, [PACK["unarmed_strike"]], {**SCORES, "strength": 6}, True, 1)[0]
+    assert weak.damage == "1-2" and resolve(PACK, weak, 1, drawing_from([15])).damage == 0, "never below zero"
+
+
 def test_damage_is_never_below_zero_and_ac_defaults_to_ten_plus_dexterity() -> None:
     weak = attacks_for(PACK, [WEAPONS["club"]], {**SCORES, "strength": 3}, False, None)[0]  # 1d4-4
     assert resolve(PACK, weak, 5, drawing_from([15, 1])).damage == 0

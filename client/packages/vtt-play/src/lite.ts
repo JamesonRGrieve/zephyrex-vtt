@@ -30,7 +30,12 @@ import srd5e from '../packs/srd-5e.json';
  * lite doesn't serve; its one sheet route is called by name.
  */
 export const VTT_LITE_EXTENSIONS = [
-  { id: 'lite-rpg_systems', name: 'rpg_systems', friendly_name: 'Game systems', description: 'The rules packs a campaign is played under' },
+  {
+    id: 'lite-rpg_systems',
+    name: 'rpg_systems',
+    friendly_name: 'Game systems',
+    description: 'The rules packs a campaign is played under',
+  },
 ] as const;
 
 export interface VttLiteOptions {
@@ -55,7 +60,9 @@ export function readPacks(dirs: readonly string[]): Map<string, Pack> {
   for (const dir of dirs) {
     let names: string[];
     try {
-      names = readdirSync(dir).filter((name) => name.endsWith('.json')).sort();
+      names = readdirSync(dir)
+        .filter((name) => name.endsWith('.json'))
+        .sort();
     } catch {
       continue;
     }
@@ -76,7 +83,13 @@ export function readPacks(dirs: readonly string[]): Map<string, Pack> {
 /** A pack as a game system record, in the server's game_systems shape. */
 function systemOf(slug: string, pack: Pack): Record<string, unknown> {
   const name = typeof pack.name === 'string' ? pack.name : typeof pack.source === 'string' ? pack.source : slug;
-  return { id: slug, slug, name, description: typeof pack.license === 'string' ? `${name} (${pack.license})` : null, setting_id: null };
+  return {
+    id: slug,
+    slug,
+    name,
+    description: typeof pack.license === 'string' ? `${name} (${pack.license})` : null,
+    setting_id: null,
+  };
 }
 
 const SPELL_LINES = /\b(Cantrips|Prepared)\s*:\s*([^.\n]+)/gi;
@@ -140,14 +153,18 @@ export function vttLite({ packsDirs = [] }: VttLiteOptions = {}) {
     const person = record(await wiki(request, `person/${encodeURIComponent(personId)}`), 'person');
     if (person === null) return problem(404, 'Request searched PersonModel and could not find the required record.');
     const campaignId = typeof person.campaign_id === 'string' ? person.campaign_id : null;
-    const campaign = campaignId === null ? null : record(await wiki(request, `campaign/${encodeURIComponent(campaignId)}`), 'campaign');
+    const campaign =
+      campaignId === null ? null : record(await wiki(request, `campaign/${encodeURIComponent(campaignId)}`), 'campaign');
     const systemId = typeof campaign?.game_system_id === 'string' ? campaign.game_system_id : null;
     const system = systemId !== null && packs().has(systemId) ? systemId : null;
     // What they own, by its item's name (the server's reading without items_carried).
     const gear: Record<string, unknown>[] = [];
     const names = new Map<string, string | null>();
-    for (let offset = 0; ; ) {
-      const page = await wiki(request, `item_instance?owner_person_id=${encodeURIComponent(personId)}&offset=${offset}&limit=200`);
+    for (let offset = 0; ;) {
+      const page = await wiki(
+        request,
+        `item_instance?owner_person_id=${encodeURIComponent(personId)}&offset=${offset}&limit=200`,
+      );
       const rows = (page?.item_instances as Record<string, unknown>[] | undefined) ?? [];
       for (const row of rows) {
         const itemId = typeof row.item_id === 'string' ? row.item_id : null;
@@ -155,7 +172,12 @@ export function vttLite({ packsDirs = [] }: VttLiteOptions = {}) {
           const item = record(await wiki(request, `item/${encodeURIComponent(itemId)}`), 'item');
           names.set(itemId, typeof item?.name === 'string' ? item.name : null);
         }
-        gear.push({ id: row.id, item_id: itemId, name: itemId === null ? null : (names.get(itemId) ?? null), quantity: Number(row.quantity ?? 1) || 1 });
+        gear.push({
+          id: row.id,
+          item_id: itemId,
+          name: itemId === null ? null : (names.get(itemId) ?? null),
+          quantity: Number(row.quantity ?? 1) || 1,
+        });
       }
       const more = (page?.pagination as { has_more?: boolean } | undefined)?.has_more;
       if (!more || rows.length === 0) break;
@@ -194,7 +216,10 @@ export function vttLite({ packsDirs = [] }: VttLiteOptions = {}) {
       GET(): Response {
         const systems = [...packs()].map(([slug, pack]) => systemOf(slug, pack));
         systems.sort((a, b) => String(a.name).localeCompare(String(b.name)));
-        return Response.json({ game_systems: systems, pagination: { offset: 0, limit: systems.length, total: systems.length, has_more: false } });
+        return Response.json({
+          game_systems: systems,
+          pagination: { offset: 0, limit: systems.length, total: systems.length, has_more: false },
+        });
       },
     },
     /** GET /v1/game_system/{id}: one pack's system, by slug. */
