@@ -100,3 +100,33 @@ def test_a_line_without_a_committed_pack_runs_by_its_enabled_modules_rules(app: 
     _create(server, gm, "campaign_module", campaign_id=campaign["id"], content_module_id=module.module_id)
     options = asyncio.run(RPGDiceExtension.test_options(str(gm.id), explorer["id"]))
     assert options["system"] == "packless-test" and options["characteristics"]
+
+
+def test_an_instance_wide_module_answers_on_every_campaign_without_enabling(app: Any) -> None:
+    """Open content is the instance's (operator, 2026-11-25: "The public domain stuff is instance
+    wide"), so an imported scenario and its playthroughs play with it though no GM enabled it
+    (Zephyrex RPG's run103, 2026-12-06: dev's Tavern Start builder offered no class); a private
+    line's module still waits for its GM."""
+    from zephyrex.extensions.rpg_core.BLL_RPGCore import CampaignManager
+    from zephyrex.extensions.rpg_dice.BLL_RPGDice import DiceManager
+
+    server = TestClient(app)
+    registry = app.state.model_registry
+    gm, owner = create_user(server), create_user(server)
+    system_id = percentile_system(server)["id"]
+    grit = {"characteristics": [{"slug": "grit", "key": "grit", "name": "Grit", "short": "GR"}]}
+    shared = install(registry, str(owner.id), {**BUNDLE, "line": "openwide", "slug": "openwide", "name": "Open wide"}, rules=grit, instance_wide=True)
+    private = install(registry, str(gm.id), {**BUNDLE, "line": "mywide", "slug": "mywide", "name": "My wide"}, rules=grit)
+    campaign = _create(server, gm, "campaign", name="Quay", user_id=gm.id, game_system_id=system_id)
+    traits = server.get("/v1/trait", params={"slug": "grit", "game_system_id": system_id}, headers=_headers(gm)).json()["traits"]
+    open_grit = [one for one in traits if one["created_by_user_id"] != str(gm.id)]
+    assert len(open_grit) == 1, traits
+
+    dice = DiceManager(requester_id=str(gm.id), model_registry=registry)
+    record = dice._trusted(CampaignManager).get(id=campaign["id"])
+    before = dice.enabled_module_ids(record)
+    assert str(shared.module_id) in before and str(private.module_id) not in before, "the instance's, not the GM's unenabled private one"
+    assert [str(one.id) for one in dice._system_trait("grit", record)] == [open_grit[0]["id"]], "the open Grit answers @grit"
+
+    _create(server, gm, "campaign_module", campaign_id=campaign["id"], content_module_id=private.module_id)
+    assert dice.enabled_module_ids(record) == before | {str(private.module_id)}

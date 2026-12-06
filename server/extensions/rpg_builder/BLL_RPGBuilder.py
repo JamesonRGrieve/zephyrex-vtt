@@ -22,7 +22,7 @@ from zephyrex.extensions.rpg_builder.Pregen import Document, Gap, name_key, pars
 from zephyrex.extensions.rpg_dice.BLL_RPGDice import CampaignManager, DiceManager, stat_name  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_dice.D20 import proficiency_bonus  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_dice.Items import item_named  # type: ignore[import-not-found]
-from zephyrex.extensions.rpg_modules.BLL_RPGModules import CampaignModuleManager, ModuleRecordManager  # type: ignore[import-not-found]
+from zephyrex.extensions.rpg_modules.BLL_RPGModules import ModuleRecordManager  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_systems.BLL_RPGSystems import GameSystemManager  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_systems.Packs import load_pack  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_traits.BLL_RPGTraits import PersonTraitManager, TraitManager  # type: ignore[import-not-found]
@@ -442,16 +442,18 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
 
     def _available(self, campaign: Any, kind: str) -> list[Any]:
         """The traits of a kind a character in this campaign may choose: the campaign's own, then the
-        system's (a content module's only while that module is enabled on the campaign)."""
+        system's (a content module's only while that module is enabled on the campaign: an
+        instance-wide one always, a private line's once its GM enables it; dice's enabled_modules)."""
         traits = self._trusted(TraitManager)
         own = traits.list(campaign_id=campaign.id, kind=kind)
-        enabled = {row.content_module_id for row in self._trusted(CampaignModuleManager).list(campaign_id=campaign.id)}
+        dice = self._dice()
+        enabled = dice.enabled_module_ids(campaign)
         records = self._trusted(ModuleRecordManager)
         system = []
-        for trait in traits.list(game_system_id=self._dice().system_id_of(campaign), kind=kind):
+        for trait in traits.list(game_system_id=dice.system_id_of(campaign), kind=kind):
             if trait.campaign_id is not None:
                 continue
-            modules = {row.content_module_id for row in records.list(entity_type="trait", entity_id=trait.id)}
+            modules = {str(row.content_module_id) for row in records.list(entity_type="trait", entity_id=trait.id)}
             if not modules or modules & enabled:
                 system.append(trait)
         return sorted(own + system, key=lambda one: (one.name or "").casefold())

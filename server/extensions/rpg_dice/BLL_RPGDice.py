@@ -729,9 +729,10 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
 
     def _system_trait(self, name: str, campaign: Any) -> list[Any]:
         """The system-level traits (``campaign_id`` NULL) ``@name`` can mean in this campaign. A trait
-        installed by a content module (a private line: its owner's own) counts only when that module is
-        enabled on the campaign (CampaignModule), and then it wins over the system's templates;
-        another account's private module is never one of them, though a trusted read lists it."""
+        installed by a content module counts only when that module is enabled on the campaign
+        (enabled_modules: an instance-wide one always, a private line's when its GM enabled it), and
+        then it wins over the system's templates; another account's private module is never one of
+        them, though a trusted read lists it."""
         candidates = [
             trait
             for trait in self._trusted(TraitManager).list(game_system_id=self.system_id_of(campaign))
@@ -739,11 +740,11 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         ]
         if not candidates:
             return []
-        enabled = {row.content_module_id for row in self._trusted(CampaignModuleManager).list(campaign_id=campaign.id)}
+        enabled = self.enabled_module_ids(campaign)
         records = self._trusted(ModuleRecordManager)
         from_modules, templates = [], []
         for trait in candidates:
-            modules = {row.content_module_id for row in records.list(entity_type="trait", entity_id=trait.id)}
+            modules = {str(row.content_module_id) for row in records.list(entity_type="trait", entity_id=trait.id)}
             if not modules:
                 templates.append(trait)
             elif modules & enabled:
@@ -890,17 +891,44 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         packed = [system for system in systems if system.slug and load_pack(system.slug) is not None]
         return str(packed[0].id) if len(packed) == 1 else None
 
-    def _module_pack(self, campaign: Any, system: Any) -> Optional[dict[str, Any]]:
-        """A system with no committed pack (a private instance's lines) runs by the rules of a content
-        module enabled on the campaign for that system: the Foundry bridge's rules step writes them in
-        a pack's shape (test, skill ranks, difficulties, characteristics, skills, and character
-        creation). None when no enabled module of the system has rules."""
+    def enabled_modules(self, campaign: Any) -> list[Any]:
+        """The content modules a campaign plays with: every instance-wide one of its game system
+        (open content such as the SRD, TEMPLATE's or SYSTEM's: the operator, 2026-11-25, "The public
+        domain stuff is instance wide", so no campaign has to switch it on, an imported scenario and
+        its playthroughs included), then those its GM enabled (CampaignModule), a private line's."""
         modules = self._trusted(ContentModuleManager)
+        system_id = self.system_id_of(campaign)
+        shared = {str(env("TEMPLATE_ID")), str(env("SYSTEM_ID"))}
+        found = (
+            [
+                module
+                for module in modules.list(game_system_id=system_id)
+                if str(getattr(module, "created_by_user_id", None) or "") in shared
+            ]
+            if system_id is not None
+            else []
+        )
+        seen = {str(module.id) for module in found}
         for link in self._trusted(CampaignModuleManager).list(campaign_id=campaign.id):
+            if str(link.content_module_id) in seen:
+                continue
             try:
-                module = modules.get(id=link.content_module_id)
+                found.append(modules.get(id=link.content_module_id))
             except HTTPException:
                 continue
+            seen.add(str(link.content_module_id))
+        return found
+
+    def enabled_module_ids(self, campaign: Any) -> set[str]:
+        """The ids of the campaign's enabled_modules."""
+        return {str(module.id) for module in self.enabled_modules(campaign)}
+
+    def _module_pack(self, campaign: Any, system: Any) -> Optional[dict[str, Any]]:
+        """A system with no committed pack (a private instance's lines) runs by the rules of a content
+        module enabled on the campaign for that system (enabled_modules): the Foundry bridge's rules
+        step writes them in a pack's shape (test, skill ranks, difficulties, characteristics, skills,
+        and character creation). None when no enabled module of the system has rules."""
+        for module in self.enabled_modules(campaign):
             rules = getattr(module, "rules", None)
             if rules and str(getattr(module, "game_system_id", "") or "") == str(system.id) and rules.get("test"):
                 return {**rules, "system": system.slug}
