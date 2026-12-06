@@ -461,6 +461,9 @@ class SceneNoteModel(
     is_global: Optional[bool] = Field(False, description="Shown whatever a token can see")
     readable: Optional[bool] = Field(False, description="A sign: players read it on hover")
     is_hidden: Optional[bool] = Field(False, description="Hidden from players")
+    key: Optional[str] = Field(None, description="An imported pin's place in its map's pins (pin:index): a re-import replaces these, never a hand-placed one")
+    kind: Optional[str] = Field(None, description="What an imported pin is, as the vault says: transit, journal, item…")
+    floor: Optional[int] = Field(None, description="A transit's floor of the place it leads to (entity_id): 0 the one it opens on")
     table_comment: ClassVar[str] = "A map pin on a scene"
 
     class Create(
@@ -476,6 +479,9 @@ class SceneNoteModel(
         is_global: bool = False
         readable: bool = False
         is_hidden: bool = False
+        key: Optional[str] = None
+        kind: Optional[str] = None
+        floor: Optional[int] = Field(None, ge=0, le=99)
 
     class Update(BaseModel):
         x: Optional[float] = None
@@ -488,6 +494,9 @@ class SceneNoteModel(
         is_global: Optional[bool] = None
         readable: Optional[bool] = None
         is_hidden: Optional[bool] = None
+        key: Optional[str] = None
+        kind: Optional[str] = None
+        floor: Optional[int] = Field(None, ge=0, le=99)
 
     class Search(ApplicationModel.Search, SceneModel.Reference.ID.Search, SceneFeatureModel.Reference.ID.Search):
         pass
@@ -1075,6 +1084,22 @@ class StampIn(PlainModel):
     states: Optional[dict[str, Optional[StampArt]]] = Field(None, description="Its art in each state (overturned, broken…); null is gone")
 
 
+class PinIn(PlainModel):
+    """One of a map's pins, as the vault's `maps:` chart gives it (Cartography DnD, 2026-12-06: the
+    pins never reached a scene): where it is as a fraction of the floor, what it is and what it opens.
+    A transit leads to a place (entity_type "location", entity_id) and, for one of its other floors
+    (the vault's SELF#L-n), that floor; the importer resolves the vault's names to ids."""
+
+    x: float = Field(..., ge=0, le=1, description="Across the floor, 0 its left edge and 1 its right")
+    y: float = Field(..., ge=0, le=1, description="Down the floor, 0 its top and 1 its bottom")
+    kind: Optional[str] = Field(None, max_length=40, description="transit, journal, item…")
+    label: Optional[str] = Field(None, max_length=500)
+    entity_type: Optional[str] = Field(None, max_length=40, description="The wiki entity it opens (a transit's: location)")
+    entity_id: Optional[str] = Field(None, max_length=100)
+    floor: Optional[int] = Field(None, ge=0, le=99, description="A transit's floor of the place it leads to")
+    is_hidden: bool = Field(False, description="The GM's only (a secret's pin)")
+
+
 class UvttRequest(PlainModel):
     uvtt: dict[str, Any] = Field(description="A Universal VTT map's JSON (.uvtt / .dd2vtt); its embedded image is ignored")
     replace: bool = Field(True, description="Take off the scene's hand-placed and imported walls and lights first")
@@ -1102,6 +1127,9 @@ class LocationMapRequest(PlainModel):
     stamps: Optional[list[StampIn]] = Field(
         None, max_length=5000, description="The floor's stamps, live on the scene over a stamp-free picture; given, they replace the scene's stamps"
     )
+    pins: Optional[list[PinIn]] = Field(
+        None, max_length=500, description="The floor's pins (its notes); given, they replace the scene's imported pins (a hand-placed note stays)"
+    )
 
 
 class LocationMapEnvelope(PlainModel):
@@ -1122,6 +1150,7 @@ class LocationMapOut(PlainModel):
     doors: int = 0
     lights: int = 0
     stamps: int = Field(0, description="The floor's stamps now live on the scene")
+    pins: int = Field(0, description="The floor's imported pins now on the scene")
 
 
 class UvttOut(PlainModel):
@@ -1503,6 +1532,40 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             removed=removed,
         )
 
+    def set_pins_for(self, scene_id: str, pins: list[PinIn]) -> dict[str, Any]:
+        """A map's pins onto its scene as its notes, in scene pixels: each matched by its place in the
+        map's pins (pin:index), so a re-import moves and re-labels it in place; the scene's imported
+        pins the new set no longer has go (a hand-placed note, with no key, stays). The campaign's GM only."""
+        scene = self._get(SceneManager, scene_id)
+        campaign = None if scene is None or scene.campaign_id is None else self._get(CampaignManager, scene.campaign_id)
+        if scene is None or str(self.requester.id) not in self._gms_of(campaign):
+            raise _not_found("SceneModel")
+        notes = self._trusted(SceneNoteManager)
+        existing = {row.key: row for row in notes.list(scene_id=scene.id) if row.key}
+        width, height = float(scene.width or 0), float(scene.height or 0)
+        made, moved, kept = [], 0, set()
+        for index, one in enumerate(pins):
+            key = f"pin:{index}"
+            kept.add(key)
+            values = {
+                "key": key, "x": one.x * width, "y": one.y * height, "text": one.label, "icon": one.kind, "kind": one.kind,
+                "entity_type": one.entity_type, "entity_id": one.entity_id, "floor": one.floor, "is_hidden": one.is_hidden,
+            }
+            row = existing.get(key)
+            if row is None:
+                made.append({"scene_id": scene.id, **{name: value for name, value in values.items() if value is not None}})
+            else:
+                notes.update(id=row.id, **values)
+                moved += 1
+        if made:
+            SceneNoteManager(requester_id=str(self.requester.id), model_registry=self.model_registry).create(entities=made)
+        removed = 0
+        for key, row in existing.items():
+            if key not in kept:
+                notes.delete(id=row.id)
+                removed += 1
+        return {"scene_id": scene.id, "made": len(made), "updated": moved, "removed": removed}
+
     def set_stamps_for(self, scene_id: str, stamps: list[StampIn], replace: bool = True) -> dict[str, Any]:
         """A map's stamps onto its scene, live (the operator, 2026-12-03): each stamp a tile, matched
         by its features id so a re-import moves and re-arts it in place and keeps its game state
@@ -1684,6 +1747,9 @@ class SceneManager(AbstractBLLManager, RouterMixin):
 
             await asyncio.to_thread(self.set_stamps_for, scene.id, body.stamps, True)
             counts["stamps"] = len(body.stamps)
+        if body.pins is not None:
+            self.set_pins_for(scene.id, body.pins)
+            counts["pins"] = len(body.pins)
         asset_id = None
         if uploaded is not None and body.asset_id:
             # The same picture already the place's map (a re-import uploads it again): that one is kept
@@ -2344,7 +2410,8 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             # A column left null is the Create's default, not a null it may refuse (a region's
             # behaviours stored as null failed the whole copy).
             fields = {key: value for key, value in row.model_dump().items() if key in creatable and key not in skip and value is not None}
-            for key in ("person_id", "location_id", "scene_level_id", "scene_feature_id"):
+            # A note's entity too: a pin's place or person is the playthrough's copy.
+            for key in ("person_id", "location_id", "scene_level_id", "scene_feature_id", "entity_id"):
                 if fields.get(key) is not None:
                     fields[key] = mapped.get(fields[key], fields[key])
             fields.update(overrides)

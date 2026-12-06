@@ -237,3 +237,68 @@ def test_a_large_map_goes_up_first_and_comes_in_by_its_asset_id(server: TestClie
     with pytest.raises(HTTPException) as refused:
         asyncio.run(RPGSceneExtension.map_location(str(gm.id), square["id"], asset_id=theirs))
     assert refused.value.status_code == 422
+
+
+def test_a_maps_pins_become_its_scenes_notes_and_a_start_points_them_at_its_own_places(server: TestClient, store: dict[str, bytes]) -> None:
+    """The vault's `maps:` pins (Cartography DnD, 2026-12-06: Deepvein Mine's transits reached no
+    scene): map_location's pins are the floor's notes in scene pixels, a transit naming its place
+    and floor; a re-import replaces the imported ones and leaves a hand-placed note; a start's copy
+    points them at the playthrough's own places."""
+    gm = create_user(server)
+    scenario = _create(server, gm, "campaign", name="The Kobold Mine", user_id=gm.id, is_scenario=True)
+    mine = _create(server, gm, "location", name="Deepvein Mine", kind="underground_complex", campaign_id=scenario["id"])
+    chamber = _create(server, gm, "location", name="The Frost Chamber", kind="underground_complex", campaign_id=scenario["id"])
+    _create(server, gm, "person", name="Rook", kind="pc", campaign_id=scenario["id"], location_id=mine["id"])
+    art = base64.b64encode(png(400, 300)).decode()
+
+    def map_of(location_id: str, **given: Any) -> dict[str, Any]:
+        return dict(asyncio.run(RPGSceneExtension.map_location(str(gm.id), location_id, image_base64=art, **given)))
+
+    pins = [
+        {"x": 0.5, "y": 0.1, "kind": "transit", "label": "Down to the old workings", "entity_type": "location", "entity_id": mine["id"], "floor": 1},
+        {"x": 0.05, "y": 0.4, "kind": "transit", "label": "Through the broken wall", "entity_type": "location", "entity_id": chamber["id"], "floor": 0},
+        {"x": 0.25, "y": 0.5, "kind": "journal", "label": "A flagstone stair", "is_hidden": True},
+    ]
+    made = map_of(mine["id"], pins=pins)
+    assert made["pins"] == 3
+    from zephyrex.extensions.rpg_scene.BLL_RPGScene import SceneNoteManager
+    from zephyrex.lib.Environment import env
+
+    notes = SceneNoteManager(requester_id=env("ROOT_ID"), model_registry=server.app.state.model_registry)  # type: ignore[attr-defined]
+
+    def on(scene_id: str) -> list[tuple[Any, ...]]:
+        rows = notes.list(filters=[notes.DB.deleted_at.is_(None)], scene_id=scene_id)
+        found = [(one.key, one.x, one.y, one.kind, one.text, one.entity_type, one.entity_id, one.floor, bool(one.is_hidden)) for one in rows]
+        return sorted(found, key=lambda one: one[0] or "")
+
+    assert on(made["scene_id"]) == [
+        ("pin:0", 200.0, 30.0, "transit", "Down to the old workings", "location", mine["id"], 1, False),
+        ("pin:1", 20.0, 120.0, "transit", "Through the broken wall", "location", chamber["id"], 0, False),
+        ("pin:2", 100.0, 150.0, "journal", "A flagstone stair", None, None, None, True),
+    ]
+
+    # The GM's own note stays through a re-import that drops a pin and moves another.
+    _create(server, gm, "scene_note", scene_id=made["scene_id"], x=5.0, y=5.0, text="Ixa's tripwire")
+    again = map_of(mine["id"], pins=[{**pins[0], "x": 0.75}, pins[1]])
+    assert again["scene_id"] == made["scene_id"] and again["pins"] == 2
+    kept = on(made["scene_id"])
+    assert [one[:3] for one in kept] == [(None, 5.0, 5.0), ("pin:0", 300.0, 30.0), ("pin:1", 20.0, 120.0)]
+    assert map_of(mine["id"])["pins"] == 0 and len(on(made["scene_id"])) == 3, "no pins given: the scene's are left as they are"
+
+    accepted = server.post(f"/v1/campaign/{scenario['id']}/instantiate", json={"instantiate": {}}, headers=_headers(gm))
+    assert accepted.status_code == 202, accepted.text
+    start = accepted.json()["start"]
+    deadline = time.monotonic() + 90
+    while start["state"] == "running":
+        assert time.monotonic() < deadline, start
+        time.sleep(0.5)
+        start = server.get(f"/v1/campaign_start/{start['id']}", headers=_headers(gm)).json()["campaign_start"]
+    assert start["state"] == "done", start.get("error") or start
+    playthrough = str(start["campaign_id"])
+    places = server.get("/v1/location", params={"campaign_id": playthrough}, headers=_headers(gm)).json()["locations"]
+    own = {one["name"]: one["id"] for one in places if one["campaign_id"] == playthrough}
+    shown = asyncio.run(RPGSceneExtension.current_scene(str(gm.id), playthrough))
+    assert shown is not None and shown["name"] == "Deepvein Mine"
+    copied = {one[0]: one[6] for one in on(shown["id"]) if one[0]}
+    assert copied == {"pin:0": own["Deepvein Mine"], "pin:1": own["The Frost Chamber"]}
+    assert own["The Frost Chamber"] != chamber["id"]

@@ -127,6 +127,7 @@ class RPGSceneExtension(AbstractStaticExtension):
         floor: int = 0,
         asset_id: Optional[str] = None,
         stamps: Optional[list[dict[str, Any]]] = None,
+        pins: Optional[list[dict[str, Any]]] = None,
     ) -> dict[str, Any]:
         """A place's map made into its scene (the vault's map beside a location note: a picture, a
         .dd2vtt/.uvtt, or both): the campaign's (a scenario's) scene bound to that place, made if it
@@ -136,19 +137,24 @@ class RPGSceneExtension(AbstractStaticExtension):
         ``asset_id``, used as the art (base64 in the request would exceed a body's limit).
         ``floor`` names which floor of the place (0, the one it opens on; then 1, 2…): each floor is
         its own scene, named "<place> (level N)" unless ``name`` says. Returns {scene_id, floor,
-        created, name, width, height, grid_size, background_url, asset_id, walls, doors, lights}.
+        created, name, width, height, grid_size, background_url, asset_id, walls, doors, lights, stamps, pins}.
         Again with the same file and floor it updates the same scene; a start copies them all.
         ``stamps`` (the operator, 2026-12-03: a map's stamps are live, never flattened into its
         picture): the floor's stamps from the composer's features, each {id (key:level:index), name,
         pack, path (its art under the pack's root), x, y, width, height (scene pixels, top-left),
         rotation, mirror, sort (draw order), states ({state: {pack, path} or null})}; the picture
         is then the floor without them. Given, they replace the scene's imported stamps (matched by
-        id, keeping each one's game state). The campaign's GM only (wiki's vault_import as the importer)."""
-        from zephyrex.extensions.rpg_scene.BLL_RPGScene import LocationMapRequest, StampIn
+        id, keeping each one's game state). ``pins``: the floor's pins from the note's `maps:` chart,
+        each {x, y (0..1 of the floor), kind (transit, journal, item…), label, entity_type, entity_id
+        (what it opens; a transit's place), floor (a transit's floor of that place), is_hidden (the
+        GM's only)}, made the scene's notes; given, they replace its imported pins. The campaign's GM
+        only (wiki's vault_import as the importer)."""
+        from zephyrex.extensions.rpg_scene.BLL_RPGScene import LocationMapRequest, PinIn, StampIn
 
         body = LocationMapRequest(
             location_id=location_id, uvtt=uvtt, image_base64=image_base64, image_name=image_name, name=name, grid_size=grid_size, floor=floor,
             asset_id=asset_id, stamps=None if stamps is None else [StampIn(**one) for one in stamps],
+            pins=None if pins is None else [PinIn(**one) for one in pins],
         )
         return (await cls.scenes(requester_id).map_location_for(body)).model_dump()
 
