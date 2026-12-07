@@ -212,6 +212,42 @@ def test_a_named_story_weapon_attacks_as_its_srd_base(server: TestClient) -> Non
     assert [one["id"] for one in options["actions"]] == ["attack:morningstar", "attack:unarmed-strike"], "the named morningstar fights as one"
 
 
+def test_quiet_rounds_count_full_rounds_since_the_last_attack(server: TestClient) -> None:
+    """Zephyrex RPG, 2026-12-07: reading a fight's end from its story lines ended fights early (most
+    lines in a fight still on are talk). The order reports quiet_rounds instead: full rounds since
+    the last in which anyone attacked. Turns passed without a blow count up; an attack resets it."""
+    gm, player = create_user(server), create_user(server)
+    systems = {one["slug"]: one for one in _run(RPGSystemsExtension.game_systems(str(gm.id)))}
+    system_id = systems["srd-5e"]["id"]
+    campaign = _create(server, gm, "campaign", name="Tavern Standoff", user_id=gm.id, game_system_id=system_id)
+    pip = _create(server, gm, "person", name="Pip", kind="pc", user_id=player.id, campaign_id=campaign["id"])
+    for slug, value in (("strength", 16), ("dexterity", 14), ("hit-points", 60), ("proficiency-bonus", 2)):
+        _create(server, gm, "person_trait", person_id=pip["id"], trait_id=_template(server, gm, system_id, slug), value=value)
+    guard = _create(server, gm, "person", name="Holt", kind="npc", campaign_id=campaign["id"])
+    _run(RPGBuilderExtension.npc_sheet(str(gm.id), guard["id"], "guard"))
+    _create(server, gm, "disposition", person_id=guard["id"], target_kind="party", attitude="hostile", is_default=True)
+    encounter = _run(RPGCombatExtension.start_encounter(str(gm.id), campaign["id"], person_ids=[pip["id"], guard["id"]]))["id"]
+
+    def order() -> dict[str, Any]:
+        return _run(RPGCombatExtension.encounter_order(str(gm.id), encounter))
+
+    assert (order()["round"], order()["quiet_rounds"]) == (1, 0), "nothing finished yet"
+    for _ in range(4):  # two whole rounds of held turns
+        _run(RPGCombatExtension.next_turn(str(gm.id), encounter))
+    assert (order()["round"], order()["quiet_rounds"]) == (3, 2)
+    assert _run(RPGCombatExtension.current_encounter(str(gm.id), campaign["id"]))["quiet_rounds"] == 2
+
+    # The guard swings at Pip in round 3 (hit or miss): no quiet round, this one or the next.
+    if order()["current_combatant_id"] != next(one["id"] for one in order()["combatants"] if one["person_id"] == guard["id"]):
+        _run(RPGCombatExtension.next_turn(str(gm.id), encounter))
+    offered = _run(RPGCombatExtension.combat_options(str(gm.id), encounter, guard["id"]))
+    _run(RPGCombatExtension.take_combat_action(str(gm.id), encounter, guard["id"], offered["actions"][0]["id"], target_ids=[pip["id"]]))
+    assert (order()["round"], order()["quiet_rounds"]) == (3, 0)
+    while order()["round"] < 5:
+        _run(RPGCombatExtension.next_turn(str(gm.id), encounter))
+    assert (order()["round"], order()["quiet_rounds"]) == (5, 1), "round 4 went by without a blow"
+
+
 def test_a_fight_runs_to_its_end_on_abilities_alone_with_a_carried_weapon(server: TestClient) -> None:
     """Zephyrex RPG, 2026-11-29: the suite drives one whole fight per scenario through the VTT. A
     fighter whose only weapon is the greatsword he carries (a wiki item, a built pregen's kit, no

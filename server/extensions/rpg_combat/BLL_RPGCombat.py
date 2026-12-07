@@ -59,6 +59,9 @@ class EncounterModel(
     status: Optional[Status] = Field("setup", description="setup, running or ended (start, end)")
     round: Optional[int] = Field(0, description="The round being fought; 0 before the start")
     current_combatant_id: Optional[str] = Field(None, description="Whose turn it is (next)")
+    last_hostile_round: Optional[int] = Field(
+        None, description="The last round in which a combatant attacked or cast a harmful spell (take_combat_action)"
+    )
     table_comment: ClassVar[str] = "A fight in a campaign, perhaps on a scene; its GM runs it"
 
     class Create(BaseModel, CampaignModel.Reference.ID, SceneModel.Reference.ID.Optional):
@@ -230,6 +233,11 @@ class OrderOut(PlainModel):
     current_combatant_id: Optional[str]
     gm: bool
     combatants: list[CombatantOut]
+    quiet_rounds: int = Field(
+        0,
+        description="Full rounds since the last in which anyone attacked or cast a harmful spell (healing, holds and dodges "
+        "don't count); 0 while one is in this round's or the last's. A mechanical sign a fight has wound down",
+    )
     unrolled: list[Unrolled] = Field(default_factory=list, description="Combatants a roll left without initiative")
     open_choices: list[dict[str, Any]] = Field(
         default_factory=list, description="Stances the record doesn't settle: {person_id, name, toward, toward_name, reason, options}"
@@ -389,6 +397,15 @@ class _Combat:
         return encounter, campaign
 
 
+def _quiet_rounds(encounter: Any) -> int:
+    """Full rounds of a running fight since the last hostile act: the rounds before this one, less
+    those up to that act (a fight with none yet counts from its start)."""
+    if (encounter.status or "setup") != "running":
+        return 0
+    finished = int(encounter.round or 0) - 1
+    return max(0, finished - int(getattr(encounter, "last_hostile_round", None) or 0))
+
+
 class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
     """Encounters, and running one: initiative, start, the turn, the end."""
 
@@ -477,6 +494,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             gm=gm,
             combatants=shown,
             unrolled=unrolled or [],
+            quiet_rounds=_quiet_rounds(encounter),
         )
 
     def roll_initiative_for(self, encounter_id: str, body: RollRequest) -> OrderOut:
@@ -868,6 +886,10 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         round_now = int(encounter.round or 0)
         combatants = self._trusted(CombatantManager)
         combatants.update_trusted(id=combatant.id, **({"reaction_round": round_now} if body.use_reaction else {"action_round": round_now}))
+        if healed is None:
+            # An attack or a harmful spell, hit or miss: the fight is still on (Zephyrex RPG, 2026-12-07:
+            # a fight's end read from its story lines ended fights early; quiet_rounds is the mechanics').
+            self._trusted(EncounterManager).update_trusted(id=encounter.id, last_hostile_round=round_now)
         hp = target.hp
         defeated = bool(target.is_defeated)
         dropped = 0
