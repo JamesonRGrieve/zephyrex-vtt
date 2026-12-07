@@ -670,8 +670,10 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         from zephyrex.extensions.rpg_scene.WikiItems import carried_by  # type: ignore[import-not-found]
 
         by_name = {str(one["name"]).casefold(): one["slug"] for one in pack.get("weapons") or []}
+        # A named story weapon fights as its SRD base (the wiki's base_name; Vault Author, 2026-12-07:
+        # Grull's Morningstar is a Morningstar).
         for item in carried_by(self.model_registry, str(env("SYSTEM_ID")), person_id) or []:
-            slug = by_name.get(str(item.get("name") or "").casefold())
+            slug = by_name.get(str(item.get("name") or "").casefold()) or by_name.get(str(item.get("base_name") or "").casefold())
             if slug is not None and slug not in carried:
                 carried.append(slug)
         weapons = [by_slug[slug] for slug in carried if slug in by_slug]

@@ -189,6 +189,29 @@ def test_a_natural_20_always_hits_and_crits_and_a_natural_1_always_misses(server
         assert (miss["roll"], miss["natural_roll"], miss["hit"], miss["damage"]) == (1, 1, False, 0)
 
 
+def test_a_named_story_weapon_attacks_as_its_srd_base(server: TestClient) -> None:
+    """Vault Author Atomic DnD, 2026-12-07: Grull's Morningstar is a story item with its own note,
+    whose base_item is the SRD Morningstar. Its name matches no pack weapon, so it fights as its base
+    (the wiki's base_name); an item with neither a matching name nor a base gives no attack."""
+    gm = create_user(server)
+    systems = {one["slug"]: one for one in _run(RPGSystemsExtension.game_systems(str(gm.id)))}
+    system_id = systems["srd-5e"]["id"]
+    campaign = _create(server, gm, "campaign", name="Bugbear Den", user_id=gm.id, game_system_id=system_id)
+    grull = _create(server, gm, "person", name="Grull", kind="npc", campaign_id=campaign["id"])
+    for slug, value in (("strength", 15), ("hit-points", 20), ("proficiency-bonus", 2)):
+        _create(server, gm, "person_trait", person_id=grull["id"], trait_id=_template(server, gm, system_id, slug), value=value)
+    base = _create(server, gm, "item", name="Morningstar", kind="weapon", campaign_id=campaign["id"])
+    named = _create(server, gm, "item", name="Grull's Morningstar", kind="weapon", campaign_id=campaign["id"], base_item_id=base["id"])
+    trinket = _create(server, gm, "item", name="Grull's Lucky Tooth", kind="weapon", campaign_id=campaign["id"])
+    for item in (named, trinket):
+        _create(server, gm, "item_instance", item_id=item["id"], owner_person_id=grull["id"])
+    other = _create(server, gm, "person", name="Holt", kind="npc", campaign_id=campaign["id"])
+    _run(RPGBuilderExtension.npc_sheet(str(gm.id), other["id"], "guard"))
+    started = _run(RPGCombatExtension.start_encounter(str(gm.id), campaign["id"], person_ids=[grull["id"], other["id"]]))
+    options = _run(RPGCombatExtension.combat_options(str(gm.id), started["id"], grull["id"]))
+    assert [one["id"] for one in options["actions"]] == ["attack:morningstar", "attack:unarmed-strike"], "the named morningstar fights as one"
+
+
 def test_a_fight_runs_to_its_end_on_abilities_alone_with_a_carried_weapon(server: TestClient) -> None:
     """Zephyrex RPG, 2026-11-29: the suite drives one whole fight per scenario through the VTT. A
     fighter whose only weapon is the greatsword he carries (a wiki item, a built pregen's kit, no
