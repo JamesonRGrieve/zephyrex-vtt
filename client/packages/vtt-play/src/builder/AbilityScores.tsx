@@ -68,6 +68,8 @@ export function AbilityScores({ personId, onDone }: AbilityScoresProps): ReactNo
   const [scores, setScores] = useState<Record<string, number | undefined>>({});
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Scores already set show read-only; a GM or a player who may still set them opens the form on purpose.
+  const [editing, setEditing] = useState(false);
 
   const read = useCallback(async (): Promise<void> => {
     try {
@@ -94,8 +96,9 @@ export function AbilityScores({ personId, onDone }: AbilityScoresProps): ReactNo
   if (data.state === 'loading') return <SkeletonRows rows={6} label='Loading the ability scores' />;
   if (data.state === 'failed') return <LoadProblem what='the ability scores' error={data.error} onRetry={read} />;
   const current = data.options;
-  if (!current.can_set) {
-    return (
+  const allSet = current.abilities.every((one) => one.score !== null && one.score !== undefined);
+  if (!current.can_set || (allSet && !editing)) {
+    const list = (
       <ul aria-label='Ability scores' className='grid grid-cols-3 gap-2 text-sm'>
         {current.abilities.map((one) => (
           <li key={one.slug}>
@@ -103,6 +106,15 @@ export function AbilityScores({ personId, onDone }: AbilityScoresProps): ReactNo
           </li>
         ))}
       </ul>
+    );
+    if (!current.can_set) return list;
+    return (
+      <div className='space-y-3'>
+        {list}
+        <Button type='button' variant='outline' className='min-h-11' onClick={() => setEditing(true)}>
+          Change scores
+        </Button>
+      </div>
     );
   }
 
@@ -134,6 +146,7 @@ export function AbilityScores({ personId, onDone }: AbilityScoresProps): ReactNo
       .then((answer) => {
         const saved = builderSchema.parse(answer).builder;
         setData({ state: 'ready', options: saved });
+        setEditing(false);
         onDone?.(saved);
       });
     setProblem(await writeProblem(write, 'The scores weren’t saved'));

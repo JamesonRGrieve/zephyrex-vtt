@@ -92,6 +92,14 @@ describe('the scene view', () => {
     expect(post).toHaveBeenCalledWith('/v1/scene_token/ada/move', { move: { x: 100, y: 0 } });
   });
 
+  it('asks for a player view from the seat token when the GM plays a PC (asPlayer)', async () => {
+    post.mockImplementation((path: string) => Promise.resolve(path.endsWith('/view') ? view(false) : { scene_token: {} }));
+    render(<SceneView showList sceneId='s1' tokenId='ada' asPlayer />);
+    expect(await screen.findByRole('button', { name: 'Move Ada east' })).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith('/v1/scene/s1/view', { view: { token_id: 'ada', as_player: true } });
+    expect(screen.queryByRole('button', { name: /Move Orc/ })).toBeNull();
+  });
+
   it('lets the GM move any token, hidden ones marked', async () => {
     post.mockImplementation((path: string) => Promise.resolve(path.endsWith('/view') ? view(true) : { scene_token: {} }));
     render(<SceneView showList sceneId='s1' />);

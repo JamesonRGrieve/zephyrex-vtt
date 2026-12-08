@@ -126,4 +126,21 @@ describe('the ability score step', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save scores' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('The scores weren’t saved');
   });
+
+  it('shows saved scores read-only with a way back into the form while they may still change', async () => {
+    const saved = SIX.map((slug, index) => ({ slug, name: NAMES[index], short: slug.slice(0, 3).toUpperCase(), score: 10 + index }));
+    post.mockResolvedValueOnce(options());
+    post.mockResolvedValueOnce(options({ gm: true, abilities: saved }));
+    render(<AbilityScores personId='p1' />);
+    for (const [index, name] of NAMES.entries()) {
+      await userEvent.selectOptions(await screen.findByLabelText(name), String([15, 14, 13, 12, 10, 8][index]));
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Save scores' }));
+    // The GM may still set them (can_set), but a save shows what was saved, not the same form again.
+    expect(await screen.findByRole('button', { name: 'Change scores' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Ability scores' })).toHaveTextContent('STR 10');
+    expect(screen.queryByRole('button', { name: 'Save scores' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Change scores' }));
+    expect(screen.getByRole('button', { name: 'Save scores' })).toBeInTheDocument();
+  });
 });

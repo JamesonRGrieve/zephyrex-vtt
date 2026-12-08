@@ -72,6 +72,13 @@ describe('the map at a scope', () => {
     expect(post).toHaveBeenCalledWith('/v1/scene/scope', { scope: { campaign_id: 'k1', location_id: 'saltmere' } });
   });
 
+  it('asks for the party\'s knowledge when the GM plays a PC (asPlayer)', async () => {
+    post.mockResolvedValue(town());
+    render(<ScopeMap campaignId='k1' locationId='saltmere' asPlayer />);
+    expect(await screen.findByRole('button', { name: 'The party, 1 person' })).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith('/v1/scene/scope', { scope: { campaign_id: 'k1', location_id: 'saltmere', as_player: true } });
+  });
+
   it('lists who is in a building when its group is tapped, and a name opens their record', async () => {
     post.mockResolvedValue(town());
     const opened = vi.fn();

@@ -22,6 +22,8 @@ export interface SceneViewProps {
   sceneId: string;
   /** The token a player sees from; by default the GM's whole view or the player's first token. */
   tokenId?: string;
+  /** A player's view whoever reads: the campaign's GM at a PC's seat sees what that PC does. */
+  asPlayer?: boolean;
   /** A character's wiki page, for the token list's names. */
   personHref?: (personId: string) => string | null;
   /** Also list the tokens with step buttons under the map (an accessible page's choice; the map
@@ -121,6 +123,7 @@ export function TokenList({
 export function SceneView({
   sceneId,
   tokenId,
+  asPlayer = false,
   personHref,
   showList = false,
   onTokenDetails,
@@ -129,7 +132,7 @@ export function SceneView({
   onScene,
   fill = false,
 }: SceneViewProps): ReactNode {
-  const scene = useSceneView(sceneId, tokenId);
+  const scene = useSceneView(sceneId, tokenId, { asPlayer });
   const [announcement, setAnnouncement] = useState('');
   const [tool, setTool] = useState<'select' | 'measure'>('select');
   const { data } = scene;

@@ -15,16 +15,19 @@ export type ViewState = { state: 'loading' } | { state: 'failed'; error: Error }
 /**
  * What to draw of a scene for this person (the server's view: the GM's whole scene, or a player's
  * token's sight), read again whenever the scene's room says something changed, and token moves. A move shows at
- * once and is put back if the server refuses it (a wall in the way).
+ * once and is put back if the server refuses it (a wall in the way). `asPlayer`: a player's view
+ * whoever asks (the campaign's GM sitting at a PC's seat sees what that PC does).
  */
-export function useSceneView(sceneId: string, tokenId?: string) {
+export function useSceneView(sceneId: string, tokenId?: string, options: { asPlayer?: boolean } = {}) {
+  const asPlayer = options.asPlayer === true;
   const client = useClient();
   const [data, setData] = useState<ViewState>({ state: 'loading' });
   const [problem, setProblem] = useState<string | null>(null);
 
   const read = useCallback(async (): Promise<void> => {
     try {
-      const answer = await client.post(`/v1/scene/${sceneId}/view`, { view: tokenId ? { token_id: tokenId } : {} });
+      const asked = { ...(tokenId ? { token_id: tokenId } : {}), ...(asPlayer ? { as_player: true } : {}) };
+      const answer = await client.post(`/v1/scene/${sceneId}/view`, { view: asked });
       const view = viewSchema.parse(answer).view;
       // An uploaded map or portrait is the API's: at the client's base, with the session cookie.
       setData({
@@ -39,7 +42,7 @@ export function useSceneView(sceneId: string, tokenId?: string) {
       const failed = error instanceof Error ? error : new Error(String(error));
       setData((current) => (current.state === 'ready' ? current : { state: 'failed', error: failed }));
     }
-  }, [client, sceneId, tokenId]);
+  }, [client, sceneId, tokenId, asPlayer]);
 
   useEffect(() => {
     // The first read from a callback: the effect subscribes, the reads set state.

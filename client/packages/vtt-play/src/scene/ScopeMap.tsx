@@ -70,6 +70,8 @@ export interface ScopeMapProps {
   onOpenRecord?: (personId: string) => void;
   /** Play on this place's scene (shown when the place has one). */
   onOpenScene?: (sceneId: string) => void;
+  /** As the party knows it, whoever reads (the campaign's GM at a PC's seat). */
+  asPlayer?: boolean;
 }
 
 type Loaded = { state: 'loading' } | { state: 'failed'; error: Error } | { state: 'ready'; scope: ScopeData };
@@ -181,7 +183,7 @@ function GroupToken({
   );
 }
 
-export function ScopeMap({ campaignId, locationId = null, onOpenRecord, onOpenScene }: ScopeMapProps): ReactNode {
+export function ScopeMap({ campaignId, locationId = null, onOpenRecord, onOpenScene, asPlayer = false }: ScopeMapProps): ReactNode {
   const client = useClient();
   // The way in: each scope the reader stepped out from, so Back in returns down it.
   const [trail, setTrail] = useState<(string | null)[]>([locationId]);
@@ -200,7 +202,8 @@ export function ScopeMap({ campaignId, locationId = null, onOpenRecord, onOpenSc
 
   const read = useCallback(async (): Promise<void> => {
     try {
-      const answer = await client.post('/v1/scene/scope', { scope: { campaign_id: campaignId, location_id: at } });
+      const asked = { campaign_id: campaignId, location_id: at, ...(asPlayer ? { as_player: true } : {}) };
+      const answer = await client.post('/v1/scene/scope', { scope: asked });
       const scope = scopeSchema.parse(answer);
       // An uploaded map or portrait is the API's: at the client's base, with the session cookie.
       const person = (one: ScopePerson): ScopePerson => ({ ...one, picture: pictureUrl(client, one.picture) });
@@ -221,7 +224,7 @@ export function ScopeMap({ campaignId, locationId = null, onOpenRecord, onOpenSc
     } catch (error) {
       setData({ state: 'failed', error: error instanceof Error ? error : new Error(String(error)) });
     }
-  }, [client, campaignId, at]);
+  }, [client, campaignId, at, asPlayer]);
 
   useEffect(() => {
     const first = window.setTimeout(() => void read(), 0);
