@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @zephyrex/vtt-play's lite records: a character's traits, the same resources, fields and rules as the
-// SaaS server's rpg_traits extension (server/extensions/rpg_traits: TraitModel, PersonTraitModel). The
+// SaaS server's rpg_traits extension (server/extensions/rpg_traits: TraitModel, PersonTraitModel), and
+// the builder's kept ability rolls (rpg_builder AbilityRollModel). The
 // operator, 2026-12-08 (qq #92): "Add a lite traits store", so the lite edition's characters have
 // sheets (characteristics, skills, saves, resources) as the server's do.
 //
@@ -66,5 +67,25 @@ model VttPersonTrait {
 
   @@index([personId])
   @@index([traitId])
+  @@index([createdById])
+}
+
+/// Ability scores rolled for a character in creation (rpg_builder AbilityRollModel): kept, so a roll
+/// is the server's (lite's), and marked used once the scores are set from it.
+model VttAbilityRoll {
+  id          String   @id @default(uuid())
+  createdById String
+  /// The character: the wiki's Person id.
+  personId    String
+  /// The totals rolled, in order: a JSON array of ints.
+  scores      String
+  /// Every die of each roll, kept and dropped: a JSON array of int arrays.
+  dice        String
+  isUsed      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  updatedById String?
+
+  @@index([personId])
   @@index([createdById])
 }

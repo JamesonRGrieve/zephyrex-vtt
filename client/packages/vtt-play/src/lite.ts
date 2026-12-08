@@ -15,6 +15,8 @@
  *   characteristic has a value.
  * - `trait`, `person_trait`: the traits store's routes (liteTraits.ts); the srd-5e pack's templates
  *   are seeded on first use.
+ * - `builder/options`, `ability-roll`, `abilities`, `choices`, `choose`: rpg_builder's creation steps
+ *   over the store (liteBuilder.ts), for a person the wiki shows the caller, under their campaign's pack.
  *
  * The app mounts each handler on its own route (app/api/v1/game_system/route.lite.ts …), so they sit
  * beside its other catch-alls.
@@ -25,13 +27,23 @@ import { delimiter, join } from 'node:path';
 // package's files would not survive a standalone build).
 import srd5e from '../packs/srd-5e.json';
 import {
+  BuilderError,
+  builderChoices,
+  builderOptions,
+  choose,
+  rollAbilities,
+  setAbilities,
+  type BuilderPack,
+  type BuilderPrisma,
+  type BuilderSubject,
+} from './liteBuilder';
+import {
   personTraitFields,
   personTraitOut,
   seedTemplates,
   sheetSections,
   traitOut,
   type TemplatePack,
-  type TraitsPrisma,
 } from './liteTraits';
 
 /**
@@ -56,8 +68,9 @@ export interface VttLiteOptions {
   /** Who a request's writes belong to (the app's owner, e.g. @zephyrex/lite's localOwner(request).id); "local" by default. */
   ownerOf?: (request: Request) => string;
   /** The app's Prisma client, whose schema carries prisma/vtt.prisma (scripts/prisma-fragment.mjs): the
-   * traits store (liteTraits.ts). Without it the sheet has no characteristics and the trait routes 501. */
-  prisma?: TraitsPrisma;
+   * traits store (liteTraits.ts) and the builder's kept rolls (liteBuilder.ts). Without it the sheet has
+   * no characteristics and the trait and builder routes 501. */
+  prisma?: BuilderPrisma;
 }
 
 type Pack = Record<string, unknown> & { system: string };
@@ -156,7 +169,7 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
   };
   // The traits store, its templates seeded once per process (again after a failed seed).
   let seeded: Promise<unknown> | null = null;
-  async function store(): Promise<TraitsPrisma | null> {
+  async function store(): Promise<BuilderPrisma | null> {
     if (prisma === undefined) return null;
     seeded ??= seedTemplates(prisma, packs() as unknown as ReadonlyMap<string, TemplatePack>).catch((error: unknown) => {
       seeded = null;
@@ -177,7 +190,8 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
       try {
         return await handler(...args);
       } catch (error) {
-        // An app's refusal (ownerOf's ApiError(403) for a cross-site write) keeps its own status.
+        // An app's refusal (ownerOf's ApiError(403) for a cross-site write) and a builder's rule (422)
+        // keep their own status.
         const status = (error as { status?: unknown } | null)?.status;
         const message = error instanceof Error ? error.message : String(error);
         return typeof status === 'number' && status >= 400 && status < 500
@@ -207,12 +221,55 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
   async function heldTrait(
     request: Request,
     id: string,
-  ): Promise<Response | { traits: TraitsPrisma; row: Awaited<ReturnType<TraitsPrisma['vttPersonTrait']['create']>> }> {
+  ): Promise<Response | { traits: BuilderPrisma; row: Awaited<ReturnType<BuilderPrisma['vttPersonTrait']['create']>> }> {
     const traits = await store();
     if (traits === null) return noStore();
     const row = id ? await traits.vttPersonTrait.findUnique({ where: { id } }) : null;
     if (row === null || (await personOf(request, row.personId)) === null) return notFound('PersonTraitModel');
     return { traits, row };
+  }
+
+  /** The person's campaign and its game system's pack, as rpg_dice's _pack_for reads them. */
+  async function campaignPack(
+    request: Request,
+    person: Record<string, unknown>,
+  ): Promise<{ campaignId: string | null; system: string | null }> {
+    const campaignId = typeof person.campaign_id === 'string' ? person.campaign_id : null;
+    const campaign =
+      campaignId === null ? null : record(await wiki(request, `campaign/${encodeURIComponent(campaignId)}`), 'campaign');
+    const systemId = typeof campaign?.game_system_id === 'string' ? campaign.game_system_id : null;
+    return { campaignId, system: systemId !== null && packs().has(systemId) ? systemId : null };
+  }
+
+  /**
+   * A builder route: the body's envelope `key` with a person_id the wiki shows the caller, under their
+   * campaign's pack, and the store; else the answer to give (the server's 422s and 404s).
+   */
+  function builderRoute(
+    key: string,
+    work: (
+      store: BuilderPrisma,
+      subject: BuilderSubject,
+      given: Record<string, unknown>,
+      request: Request,
+    ) => Promise<unknown>,
+    write = false,
+  ) {
+    return guarded(async (request: Request): Promise<Response> => {
+      if (write) ownerOf(request);
+      const traits = await store();
+      if (traits === null) return noStore();
+      const given = await bodyOf(request, key);
+      const personId = typeof given?.person_id === 'string' && given.person_id ? given.person_id : null;
+      if (given === null || personId === null) return problem(422, `A ${key} object with a person_id is required`);
+      const person = await personOf(request, personId);
+      if (person === null) return notFound('PersonModel');
+      const { campaignId, system } = await campaignPack(request, person);
+      if (system === null)
+        return problem(422, "This campaign's game system has no rules pack yet; use a check instead");
+      const pack = packs().get(system) as unknown as BuilderPack;
+      return Response.json(await work(traits, { personId, campaignId, pack }, given, request));
+    });
   }
 
   async function sheet(request: Request): Promise<Response> {
@@ -227,11 +284,7 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
     if (personId === null) return problem(422, 'A sheet object with a person_id is required');
     const person = await personOf(request, personId);
     if (person === null) return notFound('PersonModel');
-    const campaignId = typeof person.campaign_id === 'string' ? person.campaign_id : null;
-    const campaign =
-      campaignId === null ? null : record(await wiki(request, `campaign/${encodeURIComponent(campaignId)}`), 'campaign');
-    const systemId = typeof campaign?.game_system_id === 'string' ? campaign.game_system_id : null;
-    const system = systemId !== null && packs().has(systemId) ? systemId : null;
+    const { system } = await campaignPack(request, person);
     // What they own, by its item's name (the server's reading without items_carried).
     const gear: Record<string, unknown>[] = [];
     const names = new Map<string, string | null>();
@@ -408,6 +461,57 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
         await found.traits.vttPersonTrait.delete({ where: { id: found.row.id } });
         return new Response(null, { status: 204 });
       }),
+    },
+    /** POST /v1/builder/options: the ability score methods, the scores and any kept roll (liteBuilder.ts). */
+    builderOptions: {
+      POST: builderRoute('options', async (traits, subject) => ({ builder: await builderOptions(traits, subject) })),
+    },
+    /** POST /v1/builder/ability-roll: the pack's random generation, rolled here and kept. */
+    builderAbilityRoll: {
+      POST: builderRoute(
+        'roll',
+        async (traits, subject, given, request) =>
+          rollAbilities(traits, subject, given.again === true, ownerOf(request)),
+        true,
+      ),
+    },
+    /** POST /v1/builder/abilities: set the scores by a method, checked against it. */
+    builderAbilities: {
+      POST: builderRoute(
+        'abilities',
+        async (traits, subject, given, request) => {
+          const scores = given.scores;
+          if (typeof given.method !== 'string' || typeof scores !== 'object' || scores === null || Array.isArray(scores))
+            throw new BuilderError('An abilities object needs a method and a score per ability slug');
+          if (Object.values(scores).some((value) => !Number.isInteger(value)))
+            throw new BuilderError('Each score is a whole number');
+          const builder = await setAbilities(
+            traits,
+            subject,
+            given.method,
+            scores as Record<string, number>,
+            ownerOf(request),
+          );
+          return { builder };
+        },
+        true,
+      ),
+    },
+    /** POST /v1/builder/choices: the pack's creation steps, each choice's options and what's chosen. */
+    builderChoices: {
+      POST: builderRoute('choices', async (traits, subject) => ({ builder: await builderChoices(traits, subject) })),
+    },
+    /** POST /v1/builder/choose: record a creation choice (srd-5e: a class, background or species). */
+    builderChoose: {
+      POST: builderRoute(
+        'choose',
+        async (traits, subject, given, request) => {
+          if (typeof given.kind !== 'string' || typeof given.trait_id !== 'string')
+            throw new BuilderError('A choose object needs a kind and a trait_id');
+          return { builder: await choose(traits, subject, given.kind, given.trait_id, ownerOf(request)) };
+        },
+        true,
+      ),
     },
     /** POST /v1/dice/sheet: a character's sheet, as the server's rpg_dice character_sheet answers it. */
     diceSheet: {

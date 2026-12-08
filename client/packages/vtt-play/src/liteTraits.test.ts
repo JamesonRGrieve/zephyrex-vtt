@@ -9,80 +9,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import srd5e from '../packs/srd-5e.json';
 import { vttLite } from './lite';
-import {
-  sectionOf,
-  seedTemplates,
-  templatesOf,
-  type PersonTraitRow,
-  type TemplatePack,
-  type TraitRow,
-  type TraitsPrisma,
-} from './liteTraits';
-
-type Row = Record<string, unknown> & { id: string };
-
-/** An in-memory table answering the Prisma calls the store makes (equality filters, skip and take). */
-function table<T extends Row>(defaults: () => Partial<T>) {
-  const rows: T[] = [];
-  let next = 0;
-  const matches = (row: T, where: Record<string, unknown> = {}): boolean =>
-    Object.entries(where).every(([key, value]) => (row[key] ?? null) === value);
-  return {
-    rows,
-    findMany: async ({ where, skip = 0, take }: { where?: Record<string, unknown>; skip?: number; take?: number }) => {
-      const found = rows.filter((row) => matches(row, where));
-      return found.slice(skip, take === undefined ? undefined : skip + take);
-    },
-    findUnique: async ({ where }: { where: { id: string } }) => rows.find((row) => row.id === where.id) ?? null,
-    count: async ({ where }: { where?: Record<string, unknown> }) => rows.filter((row) => matches(row, where)).length,
-    create: async ({ data }: { data: Record<string, unknown> }) => {
-      const now = new Date();
-      const row = { ...defaults(), id: `r${++next}`, createdAt: now, updatedAt: now, ...data } as unknown as T;
-      rows.push(row);
-      return row;
-    },
-    createMany: async ({ data }: { data: Record<string, unknown>[] }) => {
-      for (const one of data) {
-        const now = new Date();
-        rows.push({ ...defaults(), id: `t${++next}`, createdAt: now, updatedAt: now, ...one } as unknown as T);
-      }
-      return { count: data.length };
-    },
-    update: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
-      const row = rows.find((one) => one.id === where.id)!;
-      Object.assign(row, data, { updatedAt: new Date() });
-      return row;
-    },
-    delete: async ({ where }: { where: { id: string } }) => {
-      const at = rows.findIndex((one) => one.id === where.id);
-      return rows.splice(at, 1)[0]!;
-    },
-  };
-}
-
-function store() {
-  const traits = table<TraitRow & Row>(() => ({
-    description: null,
-    kind: null,
-    slug: null,
-    gameSystemId: null,
-    campaignId: null,
-    defaultDurationSeconds: null,
-  }));
-  const held = table<PersonTraitRow & Row>(() => ({
-    value: null,
-    rank: null,
-    specialisation: null,
-    startedAt: null,
-    expiresAt: null,
-    sourcePersonId: null,
-    sourceItemInstanceId: null,
-    targetLocationId: null,
-    notes: null,
-  }));
-  const prisma = { vttTrait: traits, vttPersonTrait: held } as unknown as TraitsPrisma;
-  return { prisma, traits, held };
-}
+import { fakeStore as store } from './liteStoreFake';
+import { sectionOf, seedTemplates, templatesOf, type TemplatePack } from './liteTraits';
 
 /** The wiki's lite API: Corin (in a srd-5e campaign) is readable; anyone else is not. */
 function wiki(): void {
