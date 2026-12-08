@@ -41,6 +41,17 @@ def test_what_it_uses_besides_is_named_and_a_second_sentence_passed_over() -> No
 
 
 def test_text_it_cannot_read_has_no_plan() -> None:
-    assert plan_of("The ancient bronze dragon makes three Rend. It can replace one attack.", "Ancient Bronze Dragon") is None
+    assert plan_of("The hydra makes as many Bite attacks as it has heads.", "Hydra") is None, "a count it can't read"
     assert plan_of("The ogre makes two Greatclub attacks.", "Animated Armor") is None, "another creature's text"
     assert plan_of(None, "Ogre") is None and plan_of("", "Ogre") is None
+
+
+def test_a_count_in_figures_an_attack_named_without_the_word_and_a_form_note() -> None:
+    assert plan_of("The chuul makes 2 Pincer attacks and uses Paralyzing Tentacles.", "Chuul") == Plan(
+        (Strikes(2, ("Pincer",)),), ("Paralyzing Tentacles",)
+    )
+    bronze = plan_of("The ancient bronze dragon makes three Rend. It can replace one attack with a use of Spellcasting.", "Ancient Bronze Dragon")
+    assert bronze == Plan((Strikes(3, ("Rend",)),))
+    were = plan_of("The werebear makes two attacks, using Handaxe or Rend in any combination.", "Werebear")
+    held = ["Handaxe (Humanoid or Hybrid Form Only)", "Bite (Bear or Hybrid Form Only)", "Rend (Bear or Hybrid Form Only)"]
+    assert were is not None and sequence(were, held) == [held[0], held[0]], "its Handaxe, by name without the form note"

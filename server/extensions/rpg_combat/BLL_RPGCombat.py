@@ -535,9 +535,16 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         after everyone who has one, in name order, and are listed as waiting until the GM sets it.
         Nothing is rolled for them that the pack doesn't state (operator: fights start before every
         sheet is built)."""
-        encounter, _ = self._gm_encounter(encounter_id)
+        encounter, campaign = self._gm_encounter(encounter_id)
         if encounter.status == "ended":
             raise _refuse("This encounter has ended")
+        # Every combatant's hit points from its sheet now, not at its first turn (Zephyrex RPG, run105e:
+        # the fight's state read "None hit points" for those who hadn't acted yet).
+        system_id = str(DiceManager.trusted(self.model_registry).system_id_of(campaign))
+        for one in self._members(encounter):
+            person = self._find(PersonManager, one.person_id) if one.person_id else None
+            if person is not None and one.hp_max is None:
+                self._fill_hit_points(campaign, one, self._sheet(person, system_id)[1])
         members = ordered(self._members(encounter))
         acting = [one for one in members if not one.is_defeated]
         if not acting:
@@ -746,17 +753,22 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         if spells:
             slots_left, self._slot_reading = self._slots_left(campaign, pack, person_id, progression, caster_level)
         cantrips = spell_actions(pack, spells, casting, scores, proficiency, caster_level, slots_left) if spells else []
-        if combatant.hp_max is None and resources.get("hit-points") is not None:
-            # A fight starts from the hit points the last one (or a rest, or a potion) left.
-            from zephyrex.extensions.rpg_combat.Recovery import Recovery
-
-            hp_max = int(resources["hit-points"])
-            lasting = Recovery(self.model_registry, campaign).state(person_id)["hp"]
-            hp = hp_max if lasting is None else min(int(lasting), hp_max)
-            down = {"is_defeated": True} if hp == 0 else {}  # still down from the last fight
-            self._trusted(CombatantManager).update_trusted(id=combatant.id, hp=hp, hp_max=hp_max, **down)
-            combatant = self._find(CombatantManager, combatant.id)
+        combatant = self._fill_hit_points(campaign, combatant, resources)
         return combatant, person, pack, attacks, armor_class(pack, scores, resources.get("armor-class")), cantrips
+
+    def _fill_hit_points(self, campaign: Any, combatant: Any, resources: dict[str, float]) -> Any:
+        """A combatant's hp and hp_max from its sheet's hit points, once (none on the sheet leaves them
+        unset): a fight starts from the hit points the last one (or a rest, or a potion) left."""
+        if combatant.hp_max is not None or resources.get("hit-points") is None or combatant.person_id is None:
+            return combatant
+        from zephyrex.extensions.rpg_combat.Recovery import Recovery
+
+        hp_max = int(resources["hit-points"])
+        lasting = Recovery(self.model_registry, campaign).state(str(combatant.person_id))["hp"]
+        hp = hp_max if lasting is None else min(int(lasting), hp_max)
+        down = {"is_defeated": True} if hp == 0 else {}  # still down from the last fight
+        self._trusted(CombatantManager).update_trusted(id=combatant.id, hp=hp, hp_max=hp_max, **down)
+        return self._find(CombatantManager, combatant.id)
 
     def assign_stances(self, encounter: Any, overrides: Optional[dict[str, dict[str, Any]]] = None) -> list[dict[str, Any]]:
         """Each combatant's stance in the fight, from its current attitudes in the wiki toward the

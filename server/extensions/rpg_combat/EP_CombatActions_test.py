@@ -402,6 +402,8 @@ def test_a_monsters_multiattack_makes_each_of_its_attacks_and_stops_once_its_tar
             _run(RPGCombatExtension.next_turn(str(gm.id), encounter))
         raise AssertionError("the suit never got its turn")
 
+    first = _run(RPGCombatExtension.combat_options(str(gm.id), encounter, suit["id"]))
+    assert {one["name"]: one["hp"] for one in first["targets"]} == {"Pip": 40, "Tibb": 4}, "every combatant's hit points from the start, not its first turn"
     multiattack = next(one for one in suits_turn()["actions"] if one["name"] == "Multiattack")
     monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 15 if sides == 20 else 3)
     both = _run(RPGCombatExtension.take_combat_action(str(gm.id), encounter, suit["id"], multiattack["id"], target_ids=[people["Pip"]["id"]]))

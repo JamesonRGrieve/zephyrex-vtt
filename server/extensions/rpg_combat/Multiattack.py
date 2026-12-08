@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 COUNTS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
-_COUNT = "(" + "|".join(COUNTS) + ")"
+_COUNT = "(" + "|".join(COUNTS) + r"|\d+)"
 
 
 @dataclass(frozen=True)
@@ -33,6 +33,15 @@ class Plan:
         return sum(one.count for one in self.strikes)
 
 
+def _count(word: str) -> int:
+    return int(word) if word.isdigit() else COUNTS[word]
+
+
+def _base(name: str) -> str:
+    """An attack's name without its form note ("Rend (Bear or Hybrid Form Only)" is the Rend)."""
+    return re.sub(r"\s*\([^)]*\)\s*$", "", name).strip().casefold()
+
+
 def _names(text: str) -> tuple[str, ...]:
     return tuple(part.strip() for part in re.split(r",? (?:or|and) |, ", text.strip()) if part.strip())
 
@@ -51,16 +60,19 @@ def plan_of(text: Optional[str], name: str) -> Optional[Plan]:
     body = re.split(r",? or (?:it )?(?:makes|uses) | or uses ", body)[0]
     strikes: list[Strikes] = []
     also: list[str] = []
-    clauses = re.split(rf",? and (?:it )?(?=(?:{'|'.join(COUNTS)}|uses|makes|can)\b)|, (?=(?:{'|'.join(COUNTS)}|uses|makes)\b)", body)
+    clauses = re.split(rf",? and (?:it )?(?=(?:{'|'.join(COUNTS)}|\d+|uses|makes|can)\b)|, (?=(?:{'|'.join(COUNTS)}|\d+|uses|makes)\b)", body)
     for clause in clauses:
         clause = clause.strip()
         clause = clause[len("makes "):] if clause.startswith("makes ") else clause
         if match := re.fullmatch(rf"{_COUNT} (?:other )?attacks?,? using (.+?) in any combination", clause):
-            strikes.append(Strikes(COUNTS[match.group(1)], _names(match.group(2))))
+            strikes.append(Strikes(_count(match.group(1)), _names(match.group(2))))
         elif match := re.fullmatch(rf"{_COUNT} (.+?) attacks?", clause):
-            strikes.append(Strikes(COUNTS[match.group(1)], _names(match.group(2))))
+            strikes.append(Strikes(_count(match.group(1)), _names(match.group(2))))
         elif match := re.fullmatch(r"(?:can )?uses? (?:either )?(.+?)(?: twice| if available)?", clause):
             also.extend(_names(match.group(1)))
+        elif match := re.fullmatch(rf"{_COUNT} ([A-Z][^,]*)", clause):
+            # "makes three Rend": the attack named without the word.
+            strikes.append(Strikes(_count(match.group(1)), _names(match.group(2))))
         else:
             return None
     if not strikes or any(not one.of for one in strikes):
@@ -72,6 +84,8 @@ def sequence(plan: Plan, held: list[str]) -> Optional[list[str]]:
     """The attacks, in order, a creature holding the attacks ``held`` (by name) makes: each group with
     the first of its attacks it holds. None when a group names none it holds (it can't make them)."""
     by_name = {one.casefold(): one for one in held}
+    for one in held:
+        by_name.setdefault(_base(one), one)
     made: list[str] = []
     for group in plan.strikes:
         pick = next((by_name[one.casefold()] for one in group.of if one.casefold() in by_name), None)

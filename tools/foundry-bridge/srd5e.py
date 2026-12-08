@@ -366,7 +366,8 @@ def _multiattack(document: dict[str, Any]) -> Optional[str]:
         if reference.startswith("."):
             name = by_id.get(reference[1:].split(".")[0])
         else:
-            name = reference or None
+            # A name, or an item's id without its dot (the treant's "mmSlam0000000000").
+            name = by_id.get(reference.split(".")[0]) or reference or None
         if name is None:
             unresolved = True
             return " "
