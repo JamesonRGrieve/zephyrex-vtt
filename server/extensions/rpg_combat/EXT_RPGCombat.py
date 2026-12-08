@@ -228,7 +228,10 @@ class RPGCombatExtension(AbstractStaticExtension):
     @classmethod
     @ability("current_encounter")
     async def current_encounter(cls, requester_id: str, campaign_id: str) -> Optional[dict[str, Any]]:
-        """A campaign's fight in progress in initiative order, or None."""
+        """A campaign's fight in progress in initiative order, or None. For the GM, ``over_by_sides`` and
+        ``over_reason`` say when it is over by its sides: "foes_down" (its enemies are down; the VTT ends
+        such a fight at the next turn or blow) or "no_hostiles" (from round 2, no one in it is hostile;
+        the GM or the host ends it)."""
         found = cls.encounters(requester_id).current_for(campaign_id)
         return None if found is None else found.model_dump()
 

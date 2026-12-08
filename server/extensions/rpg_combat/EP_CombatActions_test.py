@@ -374,6 +374,49 @@ def test_a_fight_ends_when_no_enemies_are_left_standing_and_not_before(server: T
     assert _run(RPGCombatExtension.current_encounter(str(gm.id), campaign["id"])) is None
 
 
+def test_the_order_says_when_a_fight_is_over_by_its_sides(server: TestClient) -> None:
+    """Zephyrex RPG, 2026-12-08, moving rpg-ai's foes_down into the VTT. run105e's pell: the rivermen,
+    hostile by disposition alone (no one named in hostile_to), went down in round 1 and the raid ran
+    nine more rounds; the last of them down now ends it. run105e's chaos: a fight of only neutral and
+    friendly combatants ran 7 rounds; from round 2 the order says so (no_hostiles) and the fight
+    stays the GM's or the host's to end. A player's order never says (it would tell of hidden foes)."""
+    gm, player = create_user(server), create_user(server)
+    campaign = _create(server, gm, "campaign", name="Pell", user_id=gm.id)
+    wren = _create(server, gm, "person", name="Wren", kind="pc", user_id=player.id, campaign_id=campaign["id"])
+    riverman = _create(server, gm, "person", name="Riverman", kind="npc", campaign_id=campaign["id"])
+    ferryman = _create(server, gm, "person", name="Ferryman", kind="npc", campaign_id=campaign["id"])
+
+    def order(encounter: str, who: Any = gm) -> dict[str, Any]:
+        found: dict[str, Any] = _run(RPGCombatExtension.encounter_order(str(who.id), encounter))
+        return found
+
+    calm = _run(RPGCombatExtension.start_encounter(str(gm.id), campaign["id"], person_ids=[wren["id"], ferryman["id"]]))["id"]
+    _run(RPGCombatExtension.set_disposition(str(gm.id), calm, ferryman["id"], disposition="neutral", hostile_to=[]))
+    _run(RPGCombatExtension.start_combat(str(gm.id), calm))
+    assert (order(calm)["over_by_sides"], order(calm)["over_reason"]) == (False, None), "round 1: the sides may be unsettled"
+    while order(calm)["round"] < 2:
+        assert _run(RPGCombatExtension.next_turn(str(gm.id), calm))["status"] == "running"
+    assert (order(calm)["status"], order(calm)["over_by_sides"], order(calm)["over_reason"]) == ("running", True, "no_hostiles")
+    assert (order(calm, player)["over_by_sides"], order(calm, player)["over_reason"]) == (False, None)
+    assert _run(RPGCombatExtension.current_encounter(str(gm.id), campaign["id"]))["over_reason"] == "no_hostiles"
+    _run(RPGCombatExtension.end_encounter(str(gm.id), calm))
+
+    raid = _run(RPGCombatExtension.start_encounter(str(gm.id), campaign["id"], person_ids=[wren["id"], riverman["id"]]))
+    _run(RPGCombatExtension.set_disposition(str(gm.id), raid["id"], riverman["id"], disposition="hostile", hostile_to=[]))
+    _run(RPGCombatExtension.start_combat(str(gm.id), raid["id"]))
+    assert (order(raid["id"])["over_by_sides"], order(raid["id"])["over_reason"]) == (False, None), "the riverman stands"
+    by_person = {one["person_id"]: one["id"] for one in raid["combatants"]}
+    current = server.get(f"/v1/combatant/{by_person[riverman['id']]}", headers=_headers(gm))
+    assert server.put(
+        f"/v1/combatant/{by_person[riverman['id']]}",
+        json={"combatant": {"is_defeated": True}},
+        headers={**_headers(gm), "If-Match": current.headers["ETag"]},
+    ).status_code == 200
+    assert (order(raid["id"])["over_by_sides"], order(raid["id"])["over_reason"]) == (True, "foes_down")
+    ended = _run(RPGCombatExtension.next_turn(str(gm.id), raid["id"]))
+    assert (ended["status"], ended["current_combatant_id"]) == ("ended", None), "the last riverman down ends the raid"
+
+
 def test_a_monsters_multiattack_makes_each_of_its_attacks_and_stops_once_its_target_falls(server: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     """The operator's backlog (multiattack): a creature's block says how many attacks its action makes
     ("The animated armor makes two Slam attacks"); combat offers that Multiattack and rolls each attack,

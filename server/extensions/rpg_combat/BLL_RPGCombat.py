@@ -239,6 +239,14 @@ class OrderOut(PlainModel):
         description="Full rounds since the last in which anyone attacked or cast a harmful spell (healing, holds and dodges "
         "don't count); 0 while one is in this round's or the last's. A mechanical sign a fight has wound down",
     )
+    over_by_sides: bool = Field(
+        False, description="The fight is over by its sides (over_reason says how); a running one the GM or a host may end"
+    )
+    over_reason: Optional[str] = Field(
+        None,
+        description="foes_down: there were enemies and none still stands against anyone (the VTT ends such a fight itself "
+        "at the next turn or blow); no_hostiles: from round 2 on, no one in it is hostile at all; else None",
+    )
     unrolled: list[Unrolled] = Field(default_factory=list, description="Combatants a roll left without initiative")
     open_choices: list[dict[str, Any]] = Field(
         default_factory=list, description="Stances the record doesn't settle: {person_id, name, toward, toward_name, reason, options}"
@@ -411,6 +419,31 @@ def _quiet_rounds(encounter: Any) -> int:
     return max(0, finished - int(getattr(encounter, "last_hostile_round", None) or 0))
 
 
+def over_by_sides(encounter: Any, members: list[Any]) -> Optional[str]:
+    """Whether a running fight is over by its sides (Zephyrex RPG, 2026-12-08, moving rpg-ai's foes_down
+    here, the mechanics' home): "foes_down" when it had enemies (a hostile pair, or anyone whose
+    disposition is hostile) and none still stands against anyone (no two standing combatants hostile,
+    and no one hostile standing while anyone friendly stands); "no_hostiles" from round 2 on when no one
+    is hostile at all (round 1's sides may be unsettled); else None."""
+    if (encounter.status or "setup") != "running":
+        return None
+    own = {str(one.person_id): _hostile_of(one) for one in members if one.person_id}
+
+    def paired(group: list[Any]) -> bool:
+        people = [one for one in group if one.person_id]
+        return any(hostile_between(own, str(a.person_id), str(b.person_id)) for i, a in enumerate(people) for b in people[i + 1 :])
+
+    def stance(group: list[Any], wanted: str) -> bool:
+        return any(getattr(one, "disposition", None) == wanted for one in group)
+
+    if not paired(members) and not stance(members, "hostile"):
+        return "no_hostiles" if int(encounter.round or 0) >= 2 else None
+    standing = [one for one in members if not one.is_defeated]
+    if paired(standing) or (stance(standing, "hostile") and stance(standing, "friendly")):
+        return None
+    return "foes_down"
+
+
 class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
     """Encounters, and running one: initiative, start, the turn, the end."""
 
@@ -432,20 +465,10 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
 
     def _end_if_won(self, encounter: Any) -> bool:
         """End a running fight that is over (Zephyrex RPG, 2026-12-02: everyone but Ansel down, the
-        fight ran on to round 9 with no one to target): it had enemies, and no two combatants still
-        standing are hostile. A fight whose stances aren't set yet (no hostility at all) runs on.
+        fight ran on to round 9 with no one to target): over_by_sides' "foes_down". A fight with no
+        hostility at all runs on (its "no_hostiles" is reported for the GM or a host to end).
         Ended as end_for ends one; True when it ended."""
-        if encounter.status != "running":
-            return False
-        members = [one for one in self._members(encounter) if one.person_id]
-        own = {str(one.person_id): _hostile_of(one) for one in members}
-
-        def any_hostile(group: list[Any]) -> bool:
-            return any(
-                hostile_between(own, str(a.person_id), str(b.person_id)) for i, a in enumerate(group) for b in group[i + 1 :]
-            )
-
-        if not any_hostile(members) or any_hostile([one for one in members if not one.is_defeated]):
+        if over_by_sides(encounter, self._members(encounter)) != "foes_down":
             return False
         self._trusted(EncounterManager).update_trusted(id=encounter.id, status="ended", current_combatant_id=None)
         return True
@@ -485,6 +508,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                     hostile_to=_hostile_of(one),
                 )
             )
+        reason = over_by_sides(encounter, self._members(encounter)) if gm else None
         current = encounter.current_combatant_id
         if current is not None and not any(one.id == current for one in shown):
             current = None  # a hidden combatant's turn: players see no one's
@@ -500,6 +524,10 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             combatants=shown,
             unrolled=unrolled or [],
             quiet_rounds=_quiet_rounds(encounter),
+            # Read over every combatant, hidden ones too, so the GM's alone: a player's "not over" would
+            # tell of a hidden foe.
+            over_by_sides=gm and reason is not None,
+            over_reason=reason if gm else None,
         )
 
     def roll_initiative_for(self, encounter_id: str, body: RollRequest) -> OrderOut:
