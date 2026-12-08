@@ -17,6 +17,11 @@
  *   are seeded on first use.
  * - `builder/options`, `ability-roll`, `abilities`, `choices`, `choose`: rpg_builder's creation steps
  *   over the store (liteBuilder.ts), for a person the wiki shows the caller, under their campaign's pack.
+ *   Lite ships no classes, backgrounds or species (the operator, 2026-12-08, qq #138: "Leave it
+ *   empty"): a campaign adds its own as traits of those kinds, and the choices offer them.
+ * - `encounter`, `encounter/{id}/order|initiative|start|next|end|options|action|disposition`,
+ *   `encounter/begin|current`, `combatant`: rpg_combat's turn order, weapon attacks and lasting hit
+ *   points over the store (liteCombat.ts), for campaigns the wiki shows the caller.
  *
  * The app mounts each handler on its own route (app/api/v1/game_system/route.lite.ts …), so they sit
  * beside its other catch-alls.
@@ -34,9 +39,19 @@ import {
   rollAbilities,
   setAbilities,
   type BuilderPack,
-  type BuilderPrisma,
   type BuilderSubject,
 } from './liteBuilder';
+import {
+  LiteCombat,
+  combatantOut,
+  encounterOut,
+  type CombatPack,
+  type CombatPrisma,
+  type CombatWorld,
+  type Draw,
+  type LitePrismaClient,
+} from './liteCombat';
+export type { LitePrismaClient, Draw } from './liteCombat';
 import { personTraitFields, personTraitOut, seedTemplates, sheetSections, traitOut, type TemplatePack } from './liteTraits';
 
 /**
@@ -61,9 +76,11 @@ export interface VttLiteOptions {
   /** Who a request's writes belong to (the app's owner, e.g. @zephyrex/lite's localOwner(request).id); "local" by default. */
   ownerOf?: (request: Request) => string;
   /** The app's Prisma client, whose schema carries prisma/vtt.prisma (scripts/prisma-fragment.mjs): the
-   * traits store (liteTraits.ts) and the builder's kept rolls (liteBuilder.ts). Without it the sheet has
-   * no characteristics and the trait and builder routes 501. */
-  prisma?: BuilderPrisma;
+   * traits store (liteTraits.ts), the builder's kept rolls (liteBuilder.ts) and combat's encounters
+   * (liteCombat.ts). Without it the sheet has no characteristics and the store's routes 501. */
+  prisma?: LitePrismaClient;
+  /** The dice combat rolls with (a die's sides → its face); the system's random source by default. Tests fix it. */
+  draw?: Draw;
 }
 
 type Pack = Record<string, unknown> & { system: string };
@@ -153,7 +170,9 @@ async function wiki(request: Request, path: string): Promise<Record<string, unkn
 const record = (body: Record<string, unknown> | null, key: string): Record<string, unknown> | null =>
   body !== null && typeof body[key] === 'object' && body[key] !== null ? (body[key] as Record<string, unknown>) : null;
 
-export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: VttLiteOptions = {}) {
+export function vttLite({ packsDirs = [], prisma: client, ownerOf = () => 'local', draw }: VttLiteOptions = {}) {
+  // The calls lite makes, on whatever client the app generated from the fragment.
+  const prisma = client as unknown as CombatPrisma | undefined;
   // The open packs first, then a private table's own: the first with a slug wins, as the server's.
   const packs = (): Map<string, Pack> => {
     const found = new Map(OPEN_PACKS);
@@ -162,7 +181,7 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
   };
   // The traits store, its templates seeded once per process (again after a failed seed).
   let seeded: Promise<unknown> | null = null;
-  async function store(): Promise<BuilderPrisma | null> {
+  async function store(): Promise<CombatPrisma | null> {
     if (prisma === undefined) return null;
     seeded ??= seedTemplates(prisma, packs() as unknown as ReadonlyMap<string, TemplatePack>).catch((error: unknown) => {
       seeded = null;
@@ -214,7 +233,7 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
   async function heldTrait(
     request: Request,
     id: string,
-  ): Promise<Response | { traits: BuilderPrisma; row: Awaited<ReturnType<BuilderPrisma['vttPersonTrait']['create']>> }> {
+  ): Promise<Response | { traits: CombatPrisma; row: Awaited<ReturnType<CombatPrisma['vttPersonTrait']['create']>> }> {
     const traits = await store();
     if (traits === null) return noStore();
     const row = id ? await traits.vttPersonTrait.findUnique({ where: { id } }) : null;
@@ -241,7 +260,7 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
   function builderRoute(
     key: string,
     work: (
-      store: BuilderPrisma,
+      store: CombatPrisma,
       subject: BuilderSubject,
       given: Record<string, unknown>,
       request: Request,
@@ -264,6 +283,94 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
     });
   }
 
+  /** What a person owns, by its item's name (and base name, a story weapon's SRD base). */
+  async function gearOf(request: Request, personId: string) {
+    const gear: { id: unknown; item_id: string | null; name: string | null; base_name: string | null; quantity: number }[] = [];
+    const items = new Map<string, Record<string, unknown> | null>();
+    for (let offset = 0; ;) {
+      const page = await wiki(
+        request,
+        `item_instance?owner_person_id=${encodeURIComponent(personId)}&offset=${offset}&limit=200`,
+      );
+      const rows = (page?.item_instances as Record<string, unknown>[] | undefined) ?? [];
+      for (const row of rows) {
+        const itemId = typeof row.item_id === 'string' ? row.item_id : null;
+        if (itemId !== null && !items.has(itemId))
+          items.set(itemId, record(await wiki(request, `item/${encodeURIComponent(itemId)}`), 'item'));
+        const item = itemId === null ? null : (items.get(itemId) ?? null);
+        gear.push({
+          id: row.id,
+          item_id: itemId,
+          name: typeof item?.name === 'string' ? item.name : null,
+          base_name: typeof item?.base_name === 'string' ? item.base_name : null,
+          quantity: Number(row.quantity ?? 1) || 1,
+        });
+      }
+      const more = (page?.pagination as { has_more?: boolean } | undefined)?.has_more;
+      if (!more || rows.length === 0) break;
+      offset += rows.length;
+    }
+    return gear;
+  }
+
+  /** Combat as the caller, over the store, the wiki and the packs (liteCombat.ts). */
+  function combatFor(request: Request, traits: CombatPrisma, owner: string): LiteCombat {
+    const world: CombatWorld = {
+      store: traits,
+      owner,
+      draw,
+      person: async (personId) => {
+        const found = personId ? await personOf(request, personId) : null;
+        return found === null
+          ? null
+          : {
+              id: String(found.id ?? personId),
+              name: typeof found.name === 'string' ? found.name : null,
+              kind: typeof found.kind === 'string' ? found.kind : null,
+              campaign_id: typeof found.campaign_id === 'string' ? found.campaign_id : null,
+            };
+      },
+      campaignShown: async (campaignId) =>
+        campaignId !== '' && record(await wiki(request, `campaign/${encodeURIComponent(campaignId)}`), 'campaign') !== null,
+      packOf: async (campaignId) => {
+        const { system } = await campaignPack(request, { campaign_id: campaignId });
+        return system === null ? null : (packs().get(system) as unknown as CombatPack);
+      },
+      carried: async (personId) =>
+        (await gearOf(request, personId)).flatMap((one) => [one.name, one.base_name]).filter((name): name is string => !!name),
+    };
+    return new LiteCombat(world);
+  }
+
+  /** A combat route: the store, the body's envelope `key` (none for a GET), and the work's answer as JSON. */
+  function combatRoute(
+    key: string | null,
+    work: (combat: LiteCombat, given: Record<string, unknown>, id: string, request: Request) => Promise<unknown>,
+    status = 200,
+  ) {
+    return guarded(async (request: Request, context?: Params): Promise<Response> => {
+      const write = !['GET', 'HEAD'].includes(request.method);
+      const owner = write ? ownerOf(request) : 'local';
+      const traits = await store();
+      if (traits === null) return noStore();
+      let given: Record<string, unknown> = {};
+      if (key !== null) {
+        const found = await bodyOf(request, key);
+        if (found === null) return problem(422, `A ${key} object is required`);
+        given = found;
+      }
+      const id = context === undefined ? '' : ((await context.params).id ?? '');
+      return Response.json(await work(combatFor(request, traits, owner), given, id, request), { status });
+    });
+  }
+  const text = (value: unknown): string | null => (typeof value === 'string' && value ? value : null);
+  const strings = (value: unknown): string[] | null =>
+    Array.isArray(value) && value.every((one) => typeof one === 'string') ? (value as string[]) : null;
+  const needed = (value: string | null, what: string): string => {
+    if (value === null) throw new BuilderError(`${what} is required`);
+    return value;
+  };
+
   async function sheet(request: Request): Promise<Response> {
     let body: unknown;
     try {
@@ -278,31 +385,7 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
     if (person === null) return notFound('PersonModel');
     const { system } = await campaignPack(request, person);
     // What they own, by its item's name (the server's reading without items_carried).
-    const gear: Record<string, unknown>[] = [];
-    const names = new Map<string, string | null>();
-    for (let offset = 0; ;) {
-      const page = await wiki(
-        request,
-        `item_instance?owner_person_id=${encodeURIComponent(personId)}&offset=${offset}&limit=200`,
-      );
-      const rows = (page?.item_instances as Record<string, unknown>[] | undefined) ?? [];
-      for (const row of rows) {
-        const itemId = typeof row.item_id === 'string' ? row.item_id : null;
-        if (itemId !== null && !names.has(itemId)) {
-          const item = record(await wiki(request, `item/${encodeURIComponent(itemId)}`), 'item');
-          names.set(itemId, typeof item?.name === 'string' ? item.name : null);
-        }
-        gear.push({
-          id: row.id,
-          item_id: itemId,
-          name: itemId === null ? null : (names.get(itemId) ?? null),
-          quantity: Number(row.quantity ?? 1) || 1,
-        });
-      }
-      const more = (page?.pagination as { has_more?: boolean } | undefined)?.has_more;
-      if (!more || rows.length === 0) break;
-      offset += rows.length;
-    }
+    const gear = (await gearOf(request, personId)).map(({ id, item_id, name, quantity }) => ({ id, item_id, name, quantity }));
     const traits = await store();
     const sections =
       traits === null
@@ -503,6 +586,153 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
         },
         true,
       ),
+    },
+    /** GET /v1/encounter?campaign_id=: a campaign's encounters; POST: a new one (liteCombat.ts). */
+    encounters: {
+      GET: combatRoute(null, async (combat, _given, _id, request) => {
+        const campaignId = new URL(request.url).searchParams.get('campaign_id') ?? '';
+        if (!campaignId) throw new BuilderError('campaign_id is required');
+        const { offset, limit } = paging(request);
+        const rows = await combat.encounters(campaignId);
+        return {
+          encounters: rows.slice(offset, offset + limit).map(encounterOut),
+          pagination: { offset, limit, total: rows.length, has_more: offset + limit < rows.length },
+        };
+      }),
+      POST: combatRoute(
+        'encounter',
+        async (combat, given) => ({
+          encounter: encounterOut(
+            await combat.create({
+              campaign_id: needed(text(given.campaign_id), 'campaign_id'),
+              scene_id: text(given.scene_id),
+              name: text(given.name),
+            }),
+          ),
+        }),
+        201,
+      ),
+    },
+    /** GET /v1/encounter/{id}: one encounter. */
+    encounter: {
+      GET: combatRoute(null, async (combat, _given, id) => ({ encounter: encounterOut(await combat.encounter(id)) })),
+    },
+    /** POST /v1/encounter/begin: start_encounter (its combatants, stances, initiative and round 1). */
+    encounterBegin: {
+      POST: combatRoute('begin', async (combat, given) => {
+        const dispositions = given.dispositions;
+        if (dispositions !== undefined && (typeof dispositions !== 'object' || dispositions === null))
+          throw new BuilderError('dispositions is an object by person id');
+        return {
+          encounter: await combat.begin({
+            campaign_id: needed(text(given.campaign_id), 'campaign_id'),
+            person_ids: strings(given.person_ids) ?? [],
+            name: text(given.name),
+            hidden_person_ids: strings(given.hidden_person_ids) ?? [],
+            dispositions: (dispositions ?? {}) as Record<string, { disposition?: string | null; hostile_to?: string[] }>,
+          }),
+        };
+      }),
+    },
+    /** GET /v1/encounter/{id}/order: the encounter in initiative order. */
+    encounterOrder: {
+      GET: combatRoute(null, async (combat, _given, id) => ({ encounter: await combat.order(id) })),
+    },
+    /** POST /v1/encounter/{id}/initiative: roll initiative under the pack (`reroll` for everyone). */
+    encounterInitiative: {
+      POST: combatRoute('roll', async (combat, given, id) => ({
+        encounter: await combat.rollInitiative(id, given.reroll === true),
+      })),
+    },
+    /** POST /v1/encounter/{id}/start: round 1, the first in the order to act. */
+    encounterStart: {
+      POST: combatRoute('control', async (combat, _given, id) => ({ encounter: await combat.start(id) })),
+    },
+    /** POST /v1/encounter/{id}/next: pass the turn; a new round after the last. */
+    encounterNext: {
+      POST: combatRoute('control', async (combat, _given, id) => ({ encounter: await combat.next(id) })),
+    },
+    /** POST /v1/encounter/{id}/end: end the fight. */
+    encounterEnd: {
+      POST: combatRoute('control', async (combat, _given, id) => ({ encounter: await combat.end(id) })),
+    },
+    /** POST /v1/encounter/current: a campaign's fight in progress, or none. */
+    encounterCurrent: {
+      POST: combatRoute('current', async (combat, given) => ({
+        encounter: await combat.current(needed(text(given.campaign_id), 'campaign_id')),
+      })),
+    },
+    /** POST /v1/encounter/{id}/options: a combatant's legal choices now. */
+    encounterOptions: {
+      POST: combatRoute('combat_options', async (combat, given, id) => ({
+        combat_options: await combat.options(id, needed(text(given.person_id), 'person_id')),
+      })),
+    },
+    /** POST /v1/encounter/{id}/action: take one of the options' attacks, resolved by the pack's rules. */
+    encounterAction: {
+      POST: combatRoute('combat_action', async (combat, given, id) => ({
+        combat_action: await combat.act(id, {
+          person_id: needed(text(given.person_id), 'person_id'),
+          action_id: needed(text(given.action_id), 'action_id'),
+          target_ids: strings(given.target_ids) ?? [],
+          use_reaction: given.use_reaction === true,
+          slot_level: typeof given.slot_level === 'number' ? given.slot_level : null,
+        }),
+      })),
+    },
+    /** POST /v1/encounter/{id}/disposition: set_disposition (a combatant's stance and hostility). */
+    encounterDisposition: {
+      POST: combatRoute('disposition', async (combat, given, id) => ({
+        encounter: await combat.setDisposition(
+          id,
+          needed(text(given.person_id), 'person_id'),
+          text(given.disposition),
+          given.hostile_to === undefined ? null : (strings(given.hostile_to) ?? []),
+        ),
+      })),
+    },
+    /** GET /v1/combatant?encounter_id=: an encounter's combatants; POST: add one. */
+    combatants: {
+      GET: combatRoute(null, async (combat, _given, _id, request) => {
+        const rows = await combat.combatants(new URL(request.url).searchParams.get('encounter_id') ?? '');
+        return { combatants: rows.map(combatantOut), pagination: { offset: 0, limit: rows.length, total: rows.length, has_more: false } };
+      }),
+      POST: combatRoute(
+        'combatant',
+        async (combat, given) => ({
+          combatant: combatantOut(
+            await combat.addCombatant({
+              encounter_id: needed(text(given.encounter_id), 'encounter_id'),
+              person_id: text(given.person_id),
+              name: text(given.name),
+              initiative: typeof given.initiative === 'number' ? given.initiative : null,
+              is_hidden: given.is_hidden === true,
+            }),
+          ),
+        }),
+        201,
+      ),
+    },
+    /** PUT, DELETE /v1/combatant/{id}: change a combatant (name, initiative, defeated, hidden), or take it out. */
+    combatant: {
+      PUT: combatRoute('combatant', async (combat, given, id) => {
+        const change: { name?: string | null; initiative?: number | null; is_defeated?: boolean; is_hidden?: boolean } = {};
+        if ('name' in given) change.name = text(given.name);
+        if ('initiative' in given) {
+          if (given.initiative !== null && typeof given.initiative !== 'number') throw new BuilderError('initiative is a number');
+          change.initiative = given.initiative as number | null;
+        }
+        if (typeof given.is_defeated === 'boolean') change.is_defeated = given.is_defeated;
+        if (typeof given.is_hidden === 'boolean') change.is_hidden = given.is_hidden;
+        return { combatant: combatantOut(await combat.setCombatant(id, change)) };
+      }),
+      DELETE: guarded(async (request: Request, { params }: Params): Promise<Response> => {
+        ownerOf(request);
+        const traits = await store();
+        if (traits === null) return noStore();
+        await combatFor(request, traits, 'local').removeCombatant((await params).id ?? '');
+        return new Response(null, { status: 204 });
+      }),
     },
     /** POST /v1/dice/sheet: a character's sheet, as the server's rpg_dice character_sheet answers it. */
     diceSheet: {

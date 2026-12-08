@@ -89,3 +89,91 @@ model VttAbilityRoll {
   @@index([personId])
   @@index([createdById])
 }
+
+/// A fight in a campaign, perhaps on a scene; its GM runs it (rpg_combat EncounterModel). The
+/// operator, 2026-12-08 (qq #139): lite combat is the turn order, attacks and lasting hit points.
+model VttEncounter {
+  id                 String   @id @default(uuid())
+  createdById        String
+  /// The campaign: the wiki's Campaign id.
+  campaignId         String
+  sceneId            String?
+  name               String?
+  /// setup, running or ended.
+  status             String   @default("setup")
+  /// The round being fought; 0 before the start.
+  round              Int      @default(0)
+  /// Whose turn it is: a VttCombatant id.
+  currentCombatantId String?
+  /// The last round in which a combatant attacked.
+  lastHostileRound   Int?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  updatedById        String?
+
+  combatants VttCombatant[]
+
+  @@index([campaignId])
+  @@index([createdById])
+}
+
+/// A character in an encounter, with their initiative (rpg_combat CombatantModel).
+model VttCombatant {
+  id            String   @id @default(uuid())
+  createdById   String
+  encounterId   String
+  /// The character: the wiki's Person id.
+  personId      String?
+  sceneTokenId  String?
+  name          String?
+  /// Rolled (or set by the GM); highest acts first.
+  initiative    Float?
+  /// The initiative characteristic, which breaks ties.
+  tiebreak      Float?
+  /// A d10, for ties the characteristic leaves.
+  rollOff       Int?
+  isDefeated    Boolean  @default(false)
+  isHidden      Boolean  @default(false)
+  /// Hit points now, in this fight; from the sheet when first needed.
+  hp            Int?
+  hpMax         Int?
+  /// The rounds its reaction and its action were used in.
+  reactionRound Int?
+  actionRound   Int?
+  /// friendly, neutral or hostile toward the party.
+  disposition   String?
+  /// Whom it is hostile to: person ids as a JSON array.
+  hostileTo     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  updatedById   String?
+
+  encounter VttEncounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+
+  @@index([encounterId])
+  @@index([personId])
+  @@index([createdById])
+}
+
+/// What a fight leaves on a character and outlasts it (rpg_combat CharacterStateModel): hit points
+/// now (none: the sheet's maximum), spent Hit Point Dice, Exhaustion and conditions.
+model VttCharacterState {
+  id           String   @id @default(uuid())
+  createdById  String
+  /// The character: the wiki's Person id.
+  personId     String
+  hp           Int?
+  hitDiceSpent Int      @default(0)
+  exhaustion   Int      @default(0)
+  /// The conditions it has: names as a JSON array.
+  conditions   String?
+  /// Spell slots spent since the last Long Rest, by slot level, as JSON.
+  slotsSpent   String?
+  pactSpent    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  updatedById  String?
+
+  @@index([personId])
+  @@index([createdById])
+}

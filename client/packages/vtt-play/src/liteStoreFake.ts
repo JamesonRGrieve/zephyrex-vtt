@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * For tests: an in-memory stand-in for an app's Prisma client with the calls the lite store makes
- * (liteTraits.ts, liteBuilder.ts): equality filters, skip and take. Not exported by the package.
+ * (liteTraits.ts, liteBuilder.ts, liteCombat.ts): equality filters, skip and take. Not exported by the package.
  */
-import type { AbilityRollRow, BuilderPrisma } from './liteBuilder';
+import type { AbilityRollRow } from './liteBuilder';
+import type { CharacterStateRow, CombatantRow, CombatPrisma, EncounterRow } from './liteCombat';
 import type { PersonTraitRow, TraitRow } from './liteTraits';
 
 type Row = Record<string, unknown> & { id: string };
@@ -75,6 +76,37 @@ export function fakeStore() {
     'r',
   );
   const rolls = table<AbilityRollRow & Row>(() => ({ isUsed: false }), 'a');
-  const prisma = { vttTrait: traits, vttPersonTrait: held, vttAbilityRoll: rolls } as unknown as BuilderPrisma;
-  return { prisma, traits, held, rolls };
+  const encounters = table<EncounterRow & Row>(
+    () => ({ sceneId: null, name: null, status: 'setup', round: 0, currentCombatantId: null, lastHostileRound: null }),
+    'e',
+  );
+  const combatants = table<CombatantRow & Row>(
+    () => ({
+      personId: null,
+      sceneTokenId: null,
+      name: null,
+      initiative: null,
+      tiebreak: null,
+      rollOff: null,
+      isDefeated: false,
+      isHidden: false,
+      hp: null,
+      hpMax: null,
+      reactionRound: null,
+      actionRound: null,
+      disposition: null,
+      hostileTo: null,
+    }),
+    'c',
+  );
+  const states = table<CharacterStateRow & Row>(() => ({ hp: null, hitDiceSpent: 0, exhaustion: 0, conditions: null }), 's');
+  const prisma = {
+    vttTrait: traits,
+    vttPersonTrait: held,
+    vttAbilityRoll: rolls,
+    vttEncounter: encounters,
+    vttCombatant: combatants,
+    vttCharacterState: states,
+  } as unknown as CombatPrisma;
+  return { prisma, traits, held, rolls, encounters, combatants, states };
 }
