@@ -78,7 +78,10 @@ export function checkScores(
 const FORMULA = /^(\d+)d(\d+)(?:k([hl])(\d+))?$/i;
 
 /** Roll a pack's generation formula (NdM, NdMkhK, NdMklK): its total and every die, kept and dropped. */
-export function rollFormula(formula: string, die: (sides: number) => number = (sides) => randomInt(1, sides + 1)): {
+export function rollFormula(
+  formula: string,
+  die: (sides: number) => number = (sides) => randomInt(1, sides + 1),
+): {
   total: number;
   dice: number[];
 } {
@@ -154,7 +157,9 @@ async function abilities(store: BuilderPrisma, subject: BuilderSubject) {
       ...(await available(store, subject, 'attribute', one.slug)),
     ];
     const rows =
-      trait === undefined ? [] : await store.vttPersonTrait.findMany({ where: { personId: subject.personId, traitId: trait.id } });
+      trait === undefined
+        ? []
+        : await store.vttPersonTrait.findMany({ where: { personId: subject.personId, traitId: trait.id } });
     const values = rows.map((row) => row.value).filter((value): value is number => value !== null);
     found.push({
       slug: one.slug,
@@ -298,7 +303,8 @@ export async function choose(store: BuilderPrisma, subject: BuilderSubject, kind
   if (!kinds.has(kind)) throw new BuilderError(`${subject.pack.system}'s creation has no '${kind}' choice`);
   if (!(await available(store, subject, kind)).some((trait) => trait.id === traitId))
     throw new BuilderError(`That isn't a ${kind} this campaign offers`);
-  for (const [row] of await chosen(store, subject.personId, kind)) await store.vttPersonTrait.delete({ where: { id: row.id } });
+  for (const [row] of await chosen(store, subject.personId, kind))
+    await store.vttPersonTrait.delete({ where: { id: row.id } });
   await store.vttPersonTrait.create({ data: { personId: subject.personId, traitId, createdById: owner } });
   return builderChoices(store, subject);
 }

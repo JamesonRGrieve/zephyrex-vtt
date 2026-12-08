@@ -80,15 +80,25 @@ describe('the lite builder', () => {
     const { prisma, rolls, held } = fakeStore();
     const lite = vttLite({ prisma, ownerOf: () => 'owner-1' });
 
-    const options = (await (await lite.builderOptions.POST(post('builder/options', { options: { person_id: 'corin' } }))).json()) as {
-      builder: { system: string; gm: boolean; can_set: boolean; rolled: unknown; abilities: { slug: string; score: number | null }[] };
+    const options = (await (
+      await lite.builderOptions.POST(post('builder/options', { options: { person_id: 'corin' } }))
+    ).json()) as {
+      builder: {
+        system: string;
+        gm: boolean;
+        can_set: boolean;
+        rolled: unknown;
+        abilities: { slug: string; score: number | null }[];
+      };
     };
     expect(options.builder.system).toBe('srd-5e');
     expect([options.builder.gm, options.builder.can_set, options.builder.rolled]).toEqual([true, true, null]);
     expect(options.builder.abilities.map((one) => [one.slug, one.score])).toEqual(SIX.map((slug) => [slug, null]));
 
     const set = await lite.builderAbilities.POST(
-      post('builder/abilities', { abilities: { person_id: 'corin', method: 'standard_array', scores: scored([15, 14, 13, 12, 10, 8]) } }),
+      post('builder/abilities', {
+        abilities: { person_id: 'corin', method: 'standard_array', scores: scored([15, 14, 13, 12, 10, 8]) },
+      }),
     );
     expect(set.status).toBe(200);
     const after = ((await set.json()) as { builder: { abilities: { score: number }[] } }).builder;
@@ -96,11 +106,15 @@ describe('the lite builder', () => {
     expect(held.rows.every((row) => row.createdById === 'owner-1')).toBe(true);
 
     const bad = await lite.builderAbilities.POST(
-      post('builder/abilities', { abilities: { person_id: 'corin', method: 'standard_array', scores: scored([15, 15, 13, 12, 10, 8]) } }),
+      post('builder/abilities', {
+        abilities: { person_id: 'corin', method: 'standard_array', scores: scored([15, 15, 13, 12, 10, 8]) },
+      }),
     );
     expect(bad.status).toBe(422);
 
-    const first = (await (await lite.builderAbilityRoll.POST(post('builder/ability-roll', { roll: { person_id: 'corin' } }))).json()) as {
+    const first = (await (
+      await lite.builderAbilityRoll.POST(post('builder/ability-roll', { roll: { person_id: 'corin' } }))
+    ).json()) as {
       scores: number[];
       dice: number[][];
       used: boolean;
@@ -109,7 +123,9 @@ describe('the lite builder', () => {
     expect(first.dice.every((one) => one.length === 4)).toBe(true);
     expect(first.used).toBe(false);
     // The kept roll comes back until it is rolled again.
-    const kept = await (await lite.builderAbilityRoll.POST(post('builder/ability-roll', { roll: { person_id: 'corin' } }))).json();
+    const kept = await (
+      await lite.builderAbilityRoll.POST(post('builder/ability-roll', { roll: { person_id: 'corin' } }))
+    ).json();
     expect(kept).toEqual(first);
     expect(rolls.rows).toHaveLength(1);
 
@@ -151,10 +167,16 @@ describe('the lite builder', () => {
 
     type Choices = {
       builder: {
-        steps: { step: number; name: string; choices: { kind: string; chosen: { name: string } | null; options: { name: string }[] }[] }[];
+        steps: {
+          step: number;
+          name: string;
+          choices: { kind: string; chosen: { name: string } | null; options: { name: string }[] }[];
+        }[];
       };
     };
-    const listed = (await (await lite.builderChoices.POST(post('builder/choices', { choices: { person_id: 'corin' } }))).json()) as Choices;
+    const listed = (await (
+      await lite.builderChoices.POST(post('builder/choices', { choices: { person_id: 'corin' } }))
+    ).json()) as Choices;
     expect(listed.builder.steps.map((one) => one.name)).toEqual([
       'Choose a Class',
       'Character Origin',
@@ -163,7 +185,11 @@ describe('the lite builder', () => {
       'Character Creation Details',
     ]);
     const classes = listed.builder.steps[0]!.choices[0]!;
-    expect([classes.kind, classes.chosen, classes.options.map((one) => one.name)]).toEqual(['class', null, ['cleric', 'Wizard']]);
+    expect([classes.kind, classes.chosen, classes.options.map((one) => one.name)]).toEqual([
+      'class',
+      null,
+      ['cleric', 'Wizard'],
+    ]);
     expect(listed.builder.steps[1]!.choices.map((one) => [one.kind, one.options.map((option) => option.name)])).toEqual([
       ['background', ['Acolyte']],
       ['species', []],
@@ -183,11 +209,15 @@ describe('the lite builder', () => {
     wiki();
     const { prisma, held } = fakeStore();
     const lite = vttLite({ prisma, ownerOf: () => 'owner-1' });
-    expect((await lite.builderOptions.POST(post('builder/options', { options: { person_id: 'stranger' } }))).status).toBe(404);
+    expect((await lite.builderOptions.POST(post('builder/options', { options: { person_id: 'stranger' } }))).status).toBe(
+      404,
+    );
     const homebrew = await lite.builderOptions.POST(post('builder/options', { options: { person_id: 'wren' } }));
     expect(homebrew.status).toBe(422);
     expect((await lite.builderOptions.POST(post('builder/options', { options: {} }))).status).toBe(422);
-    expect((await vttLite().builderChoices.POST(post('builder/choices', { choices: { person_id: 'corin' } }))).status).toBe(501);
+    expect((await vttLite().builderChoices.POST(post('builder/choices', { choices: { person_id: 'corin' } }))).status).toBe(
+      501,
+    );
 
     const refusing = vttLite({
       prisma,
@@ -196,7 +226,9 @@ describe('the lite builder', () => {
       },
     });
     const write = await refusing.builderAbilities.POST(
-      post('builder/abilities', { abilities: { person_id: 'corin', method: 'standard_array', scores: scored([15, 14, 13, 12, 10, 8]) } }),
+      post('builder/abilities', {
+        abilities: { person_id: 'corin', method: 'standard_array', scores: scored([15, 14, 13, 12, 10, 8]) },
+      }),
     );
     expect(write.status).toBe(403);
     expect(held.rows).toHaveLength(0);

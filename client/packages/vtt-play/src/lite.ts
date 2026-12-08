@@ -37,14 +37,7 @@ import {
   type BuilderPrisma,
   type BuilderSubject,
 } from './liteBuilder';
-import {
-  personTraitFields,
-  personTraitOut,
-  seedTemplates,
-  sheetSections,
-  traitOut,
-  type TemplatePack,
-} from './liteTraits';
+import { personTraitFields, personTraitOut, seedTemplates, sheetSections, traitOut, type TemplatePack } from './liteTraits';
 
 /**
  * The server-side extensions these routes serve, as server-framework lists its own (GET /v1/extension):
@@ -265,8 +258,7 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
       const person = await personOf(request, personId);
       if (person === null) return notFound('PersonModel');
       const { campaignId, system } = await campaignPack(request, person);
-      if (system === null)
-        return problem(422, "This campaign's game system has no rules pack yet; use a check instead");
+      if (system === null) return problem(422, "This campaign's game system has no rules pack yet; use a check instead");
       const pack = packs().get(system) as unknown as BuilderPack;
       return Response.json(await work(traits, { personId, campaignId, pack }, given, request));
     });
@@ -470,8 +462,7 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
     builderAbilityRoll: {
       POST: builderRoute(
         'roll',
-        async (traits, subject, given, request) =>
-          rollAbilities(traits, subject, given.again === true, ownerOf(request)),
+        async (traits, subject, given, request) => rollAbilities(traits, subject, given.again === true, ownerOf(request)),
         true,
       ),
     },
