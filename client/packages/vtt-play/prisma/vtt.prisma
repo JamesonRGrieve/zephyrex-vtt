@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// @zephyrex/vtt-play's lite records: a character's traits, the same resources, fields and rules as the
+// SaaS server's rpg_traits extension (server/extensions/rpg_traits: TraitModel, PersonTraitModel). The
+// operator, 2026-12-08 (qq #92): "Add a lite traits store", so the lite edition's characters have
+// sheets (characteristics, skills, saves, resources) as the server's do.
+//
+// A fragment of a Prisma multi-file schema: an app that serves the VTT's lite routes copies it into
+// its prisma/schema folder (scripts/prisma-fragment.mjs) beside its own datasource and generator (and
+// the wiki's fragment, whose Person ids personId holds), and generates its own migrations from the
+// result. Models only; never edit the copy.
+
+/// A trait: a characteristic, skill, save, spell, talent, resource… of a game system (rpg_traits
+/// TraitModel). campaignId null is a system-wide template: the srd-5e pack's are seeded from the pack
+/// (vttLite's seed, as the server's rpg_traits migrations 005-008 do).
+model VttTrait {
+  id                     String   @id @default(uuid())
+  createdById            String
+  name                   String
+  description            String?
+  /// characteristic|skill|save|spell|talent|feat|ability|language|resource|progression|status_effect|… (free-form)
+  kind                   String?
+  /// The option's stable name within its kind (dexterity, stealth, dexterity-save).
+  slug                   String?
+  /// The game system it belongs to: in lite, a rules pack's slug ("srd-5e").
+  gameSystemId           String?
+  /// Set for a campaign's own trait; null for a system-wide template.
+  campaignId             String?
+  /// Default lifetime when applied; meaningful only for kind status_effect.
+  defaultDurationSeconds Int?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  updatedById            String?
+
+  holders VttPersonTrait[]
+
+  @@index([gameSystemId, kind, slug])
+  @@index([campaignId])
+  @@index([createdById])
+}
+
+/// A character's hold on a trait (rpg_traits PersonTraitModel): an ability score's value, a skill's
+/// or save's rank (1 proficient, 2 Expertise), a resource's current value, a timed effect.
+model VttPersonTrait {
+  id                   String    @id @default(uuid())
+  createdById          String
+  /// The character: the wiki's Person id.
+  personId             String
+  traitId              String
+  value                Float?
+  rank                 Int?
+  /// Which specialisation of a specialist skill (Lore (Stars)); null for others.
+  specialisation       String?
+  /// An application's start and end; both null for a durable trait.
+  startedAt            DateTime?
+  expiresAt            DateTime?
+  /// Who or what applied it (a Person id, an ItemInstance id), and where on the person (a Location id).
+  sourcePersonId       String?
+  sourceItemInstanceId String?
+  targetLocationId     String?
+  notes                String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  updatedById          String?
+
+  trait VttTrait @relation(fields: [traitId], references: [id], onDelete: Cascade)
+
+  @@index([personId])
+  @@index([traitId])
+  @@index([createdById])
+}

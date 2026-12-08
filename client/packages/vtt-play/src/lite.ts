@@ -9,9 +9,12 @@
  *   directory in VTT_PACKS_DIRS as the server reads them, each keyed by its slug, its id here ("srd-5e").
  * - `dice/sheet`: rpg_dice's character_sheet in the server's shape, read through the wiki's lite API
  *   (same origin, the caller's own credentials, so its access is the wiki's): the system is the
- *   campaign's game_system_id; gear is what the person owns; lite has no trait store yet, so the
- *   abilities are the spells their note's "Cantrips: … Prepared: …" line names (kind "spell") and
- *   has_sheet is false (no characteristics).
+ *   campaign's game_system_id; gear is what the person owns; the rest is their traits from the
+ *   traits store (liteTraits.ts, with the app's `prisma`), plus the spells their note's "Cantrips: …
+ *   Prepared: …" line names that the store doesn't hold (kind "spell"); has_sheet when a
+ *   characteristic has a value.
+ * - `trait`, `person_trait`: the traits store's routes (liteTraits.ts); the srd-5e pack's templates
+ *   are seeded on first use.
  *
  * The app mounts each handler on its own route (app/api/v1/game_system/route.lite.ts …), so they sit
  * beside its other catch-alls.
@@ -21,6 +24,15 @@ import { delimiter, join } from 'node:path';
 // The open packs, imported so an app's bundler carries them into its server build (a path to the
 // package's files would not survive a standalone build).
 import srd5e from '../packs/srd-5e.json';
+import {
+  personTraitFields,
+  personTraitOut,
+  seedTemplates,
+  sheetSections,
+  traitOut,
+  type TemplatePack,
+  type TraitsPrisma,
+} from './liteTraits';
 
 /**
  * The server-side extensions these routes serve, as server-framework lists its own (GET /v1/extension):
@@ -41,8 +53,11 @@ export const VTT_LITE_EXTENSIONS = [
 export interface VttLiteOptions {
   /** More directories of packs, after the open ones and VTT_PACKS_DIRS; none is usual. */
   packsDirs?: readonly string[];
-  /** The app's Prisma client: unused for now (lite's VTT records are read through the wiki). */
-  prisma?: unknown;
+  /** Who a request's writes belong to (the app's owner, e.g. @zephyrex/lite's localOwner(request).id); "local" by default. */
+  ownerOf?: (request: Request) => string;
+  /** The app's Prisma client, whose schema carries prisma/vtt.prisma (scripts/prisma-fragment.mjs): the
+   * traits store (liteTraits.ts). Without it the sheet has no characteristics and the trait routes 501. */
+  prisma?: TraitsPrisma;
 }
 
 type Pack = Record<string, unknown> & { system: string };
@@ -132,13 +147,65 @@ async function wiki(request: Request, path: string): Promise<Record<string, unkn
 const record = (body: Record<string, unknown> | null, key: string): Record<string, unknown> | null =>
   body !== null && typeof body[key] === 'object' && body[key] !== null ? (body[key] as Record<string, unknown>) : null;
 
-export function vttLite({ packsDirs = [] }: VttLiteOptions = {}) {
+export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: VttLiteOptions = {}) {
   // The open packs first, then a private table's own: the first with a slug wins, as the server's.
   const packs = (): Map<string, Pack> => {
     const found = new Map(OPEN_PACKS);
     for (const [slug, pack] of readPacks([...envDirs(), ...packsDirs])) if (!found.has(slug)) found.set(slug, pack);
     return found;
   };
+  // The traits store, its templates seeded once per process (again after a failed seed).
+  let seeded: Promise<unknown> | null = null;
+  async function store(): Promise<TraitsPrisma | null> {
+    if (prisma === undefined) return null;
+    seeded ??= seedTemplates(prisma, packs() as unknown as ReadonlyMap<string, TemplatePack>).catch((error: unknown) => {
+      seeded = null;
+      throw error;
+    });
+    await seeded;
+    return prisma;
+  }
+  /** The person, when the wiki shows them to the caller; else null. */
+  const personOf = async (request: Request, personId: string): Promise<Record<string, unknown> | null> =>
+    record(await wiki(request, `person/${encodeURIComponent(personId)}`), 'person');
+  const noStore = (): Response => problem(501, 'This app has no traits store: mount it as vttLite({ prisma })');
+  const notFound = (model: string): Response => problem(404, `Request searched ${model} and could not find the required record.`);
+  const guarded =
+    <A extends unknown[]>(handler: (...args: A) => Promise<Response>) =>
+    async (...args: A): Promise<Response> => {
+      try {
+        return await handler(...args);
+      } catch (error) {
+        return problem(502, error instanceof Error ? error.message : String(error));
+      }
+    };
+  const paging = (request: Request): { offset: number; limit: number } => {
+    const query = new URL(request.url).searchParams;
+    const offset = Math.max(0, Number.parseInt(query.get('offset') ?? '0', 10) || 0);
+    const limit = Math.min(1000, Math.max(1, Number.parseInt(query.get('limit') ?? '100', 10) || 100));
+    return { offset, limit };
+  };
+  const bodyOf = async (request: Request, key: string): Promise<Record<string, unknown> | null> => {
+    try {
+      const body = (await request.json()) as Record<string, unknown> | null;
+      const inner = body?.[key];
+      return typeof inner === 'object' && inner !== null && !Array.isArray(inner) ? (inner as Record<string, unknown>) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  /** A person_trait whose person the wiki shows the caller, with the store; else the answer to give. */
+  async function heldTrait(
+    request: Request,
+    id: string,
+  ): Promise<Response | { traits: TraitsPrisma; row: Awaited<ReturnType<TraitsPrisma['vttPersonTrait']['create']>> }> {
+    const traits = await store();
+    if (traits === null) return noStore();
+    const row = id ? await traits.vttPersonTrait.findUnique({ where: { id } }) : null;
+    if (row === null || (await personOf(request, row.personId)) === null) return notFound('PersonTraitModel');
+    return { traits, row };
+  }
 
   async function sheet(request: Request): Promise<Response> {
     let body: unknown;
@@ -150,8 +217,8 @@ export function vttLite({ packsDirs = [] }: VttLiteOptions = {}) {
     const asked = (body as { sheet?: { person_id?: unknown } } | null)?.sheet;
     const personId = typeof asked?.person_id === 'string' && asked.person_id ? asked.person_id : null;
     if (personId === null) return problem(422, 'A sheet object with a person_id is required');
-    const person = record(await wiki(request, `person/${encodeURIComponent(personId)}`), 'person');
-    if (person === null) return problem(404, 'Request searched PersonModel and could not find the required record.');
+    const person = await personOf(request, personId);
+    if (person === null) return notFound('PersonModel');
     const campaignId = typeof person.campaign_id === 'string' ? person.campaign_id : null;
     const campaign =
       campaignId === null ? null : record(await wiki(request, `campaign/${encodeURIComponent(campaignId)}`), 'campaign');
@@ -183,26 +250,35 @@ export function vttLite({ packsDirs = [] }: VttLiteOptions = {}) {
       if (!more || rows.length === 0) break;
       offset += rows.length;
     }
-    const abilities = spellNames(typeof person.description === 'string' ? person.description : null).map((name) => ({
-      trait_id: `lite-spell:${slugOf(name)}`,
-      slug: slugOf(name),
-      name,
-      kind: 'spell',
-      value: null,
-      rank: null,
-      specialisation: null,
-    }));
+    const traits = await store();
+    const sections =
+      traits === null
+        ? { characteristics: [], skills: [], resources: [], origins: [], abilities: [] }
+        : await sheetSections(traits, personId);
+    // The note's spells the store doesn't hold (a character built before it, or by hand).
+    const held = new Set(sections.abilities.map((one) => one.slug));
+    const noted = spellNames(typeof person.description === 'string' ? person.description : null)
+      .filter((name) => !held.has(slugOf(name)))
+      .map((name) => ({
+        trait_id: `lite-spell:${slugOf(name)}`,
+        slug: slugOf(name),
+        name,
+        kind: 'spell',
+        value: null,
+        rank: null,
+        specialisation: null,
+      }));
     return Response.json({
       sheet: {
         person_id: personId,
         name: typeof person.name === 'string' ? person.name : null,
         system,
-        has_sheet: false,
-        characteristics: [],
-        skills: [],
-        resources: [],
-        origins: [],
-        abilities,
+        has_sheet: sections.characteristics.some((one) => one.value !== null),
+        characteristics: sections.characteristics,
+        skills: sections.skills,
+        resources: sections.resources,
+        origins: sections.origins,
+        abilities: [...sections.abilities, ...noted],
         gear,
         state: null,
         inspiration: null,
@@ -231,6 +307,86 @@ export function vttLite({ packsDirs = [] }: VttLiteOptions = {}) {
           ? problem(404, 'Request searched GameSystemModel and could not find the required record.')
           : Response.json({ game_system: systemOf(id, pack) });
       },
+    },
+    /** GET /v1/trait: traits by slug, kind, game_system_id and campaign_id ("null" for templates), by name. */
+    traits: {
+      GET: guarded(async (request: Request): Promise<Response> => {
+        const traits = await store();
+        if (traits === null) return noStore();
+        const query = new URL(request.url).searchParams;
+        const where: Record<string, unknown> = {};
+        for (const [key, column] of [['slug', 'slug'], ['kind', 'kind'], ['game_system_id', 'gameSystemId'], ['campaign_id', 'campaignId']] as const) {
+          const value = query.get(key);
+          if (value !== null) where[column] = value === 'null' ? null : value;
+        }
+        const { offset, limit } = paging(request);
+        const [rows, total] = await Promise.all([
+          traits.vttTrait.findMany({ where, orderBy: [{ name: 'asc' }, { id: 'asc' }], skip: offset, take: limit }),
+          traits.vttTrait.count({ where }),
+        ]);
+        return Response.json({
+          traits: rows.map(traitOut),
+          pagination: { offset, limit, total, has_more: offset + rows.length < total },
+        });
+      }),
+    },
+    /** GET /v1/person_trait?person_id=…: a character's traits; POST: give one (201). */
+    personTraits: {
+      GET: guarded(async (request: Request): Promise<Response> => {
+        const traits = await store();
+        if (traits === null) return noStore();
+        const personId = new URL(request.url).searchParams.get('person_id');
+        if (!personId) return problem(422, 'person_id is required');
+        if ((await personOf(request, personId)) === null) return notFound('PersonModel');
+        const { offset, limit } = paging(request);
+        const where = { personId };
+        const [rows, total] = await Promise.all([
+          traits.vttPersonTrait.findMany({ where, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], skip: offset, take: limit }),
+          traits.vttPersonTrait.count({ where }),
+        ]);
+        return Response.json({
+          person_traits: rows.map(personTraitOut),
+          pagination: { offset, limit, total, has_more: offset + rows.length < total },
+        });
+      }),
+      POST: guarded(async (request: Request): Promise<Response> => {
+        const traits = await store();
+        if (traits === null) return noStore();
+        const given = await bodyOf(request, 'person_trait');
+        if (given === null) return problem(422, 'A person_trait object is required');
+        const fields = personTraitFields(given, true);
+        if (typeof fields === 'string') return problem(422, fields);
+        if ((await personOf(request, String(fields.personId))) === null) return notFound('PersonModel');
+        if ((await traits.vttTrait.findUnique({ where: { id: String(fields.traitId) } })) === null) return notFound('TraitModel');
+        const created = await traits.vttPersonTrait.create({ data: { ...fields, createdById: ownerOf(request) } });
+        return Response.json({ person_trait: personTraitOut(created) }, { status: 201 });
+      }),
+    },
+    /** GET, PUT, DELETE /v1/person_trait/{id}: one of a character's traits (its person the wiki shows the caller). */
+    personTrait: {
+      GET: guarded(async (request: Request, { params }: Params): Promise<Response> => {
+        const found = await heldTrait(request, (await params).id ?? '');
+        return found instanceof Response ? found : Response.json({ person_trait: personTraitOut(found.row) });
+      }),
+      PUT: guarded(async (request: Request, { params }: Params): Promise<Response> => {
+        const found = await heldTrait(request, (await params).id ?? '');
+        if (found instanceof Response) return found;
+        const given = await bodyOf(request, 'person_trait');
+        if (given === null) return problem(422, 'A person_trait object is required');
+        const fields = personTraitFields(given, false);
+        if (typeof fields === 'string') return problem(422, fields);
+        const updated = await found.traits.vttPersonTrait.update({
+          where: { id: found.row.id },
+          data: { ...fields, updatedById: ownerOf(request) },
+        });
+        return Response.json({ person_trait: personTraitOut(updated) });
+      }),
+      DELETE: guarded(async (request: Request, { params }: Params): Promise<Response> => {
+        const found = await heldTrait(request, (await params).id ?? '');
+        if (found instanceof Response) return found;
+        await found.traits.vttPersonTrait.delete({ where: { id: found.row.id } });
+        return new Response(null, { status: 204 });
+      }),
     },
     /** POST /v1/dice/sheet: a character's sheet, as the server's rpg_dice character_sheet answers it. */
     diceSheet: {
