@@ -9,7 +9,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import srd5e from '../packs/srd-5e.json';
 import { vttLite } from './lite';
-import { sectionOf, seedTemplates, templatesOf, type PersonTraitRow, type TemplatePack, type TraitRow, type TraitsPrisma } from './liteTraits';
+import {
+  sectionOf,
+  seedTemplates,
+  templatesOf,
+  type PersonTraitRow,
+  type TemplatePack,
+  type TraitRow,
+  type TraitsPrisma,
+} from './liteTraits';
 
 type Row = Record<string, unknown> & { id: string };
 
@@ -29,14 +37,14 @@ function table<T extends Row>(defaults: () => Partial<T>) {
     count: async ({ where }: { where?: Record<string, unknown> }) => rows.filter((row) => matches(row, where)).length,
     create: async ({ data }: { data: Record<string, unknown> }) => {
       const now = new Date();
-      const row = { ...defaults(), id: `r${++next}`, createdAt: now, updatedAt: now, ...data } as T;
+      const row = { ...defaults(), id: `r${++next}`, createdAt: now, updatedAt: now, ...data } as unknown as T;
       rows.push(row);
       return row;
     },
     createMany: async ({ data }: { data: Record<string, unknown>[] }) => {
       for (const one of data) {
         const now = new Date();
-        rows.push({ ...defaults(), id: `t${++next}`, createdAt: now, updatedAt: now, ...one } as T);
+        rows.push({ ...defaults(), id: `t${++next}`, createdAt: now, updatedAt: now, ...one } as unknown as T);
       }
       return { count: data.length };
     },
@@ -53,10 +61,24 @@ function table<T extends Row>(defaults: () => Partial<T>) {
 }
 
 function store() {
-  const traits = table<TraitRow & Row>(() => ({ description: null, kind: null, slug: null, gameSystemId: null, campaignId: null, defaultDurationSeconds: null }));
+  const traits = table<TraitRow & Row>(() => ({
+    description: null,
+    kind: null,
+    slug: null,
+    gameSystemId: null,
+    campaignId: null,
+    defaultDurationSeconds: null,
+  }));
   const held = table<PersonTraitRow & Row>(() => ({
-    value: null, rank: null, specialisation: null, startedAt: null, expiresAt: null,
-    sourcePersonId: null, sourceItemInstanceId: null, targetLocationId: null, notes: null,
+    value: null,
+    rank: null,
+    specialisation: null,
+    startedAt: null,
+    expiresAt: null,
+    sourcePersonId: null,
+    sourceItemInstanceId: null,
+    targetLocationId: null,
+    notes: null,
   }));
   const prisma = { vttTrait: traits, vttPersonTrait: held } as unknown as TraitsPrisma;
   return { prisma, traits, held };
@@ -109,7 +131,9 @@ describe('the lite traits store', () => {
     const packs = new Map([['srd-5e', pack]]);
     expect(await seedTemplates(prisma, packs)).toBe(found.length);
     expect(await seedTemplates(prisma, packs)).toBe(0);
-    expect(traits.rows.every((one) => one.gameSystemId === 'srd-5e' && one.campaignId === null && one.createdById === 'SYSTEM')).toBe(true);
+    expect(
+      traits.rows.every((one) => one.gameSystemId === 'srd-5e' && one.campaignId === null && one.createdById === 'SYSTEM'),
+    ).toBe(true);
   });
 
   it("gives a character traits through the routes, and the sheet reads them as the server's does", async () => {
@@ -117,7 +141,9 @@ describe('the lite traits store', () => {
     const { prisma, held } = store();
     const lite = vttLite({ prisma, ownerOf: () => 'owner-1' });
     const template = async (slug: string): Promise<string> => {
-      const answer = (await (await lite.traits.GET(at(`trait?slug=${slug}&game_system_id=srd-5e&campaign_id=null`))).json()) as {
+      const answer = (await (
+        await lite.traits.GET(at(`trait?slug=${slug}&game_system_id=srd-5e&campaign_id=null`))
+      ).json()) as {
         traits: { id: string; kind: string }[];
       };
       expect(answer.traits).toHaveLength(1);
@@ -135,7 +161,12 @@ describe('the lite traits store', () => {
     expect((await give({ person_id: 'corin', trait_id: await template('stealth'), rank: 1 })).status).toBe(201);
     expect((await give({ person_id: 'corin', trait_id: await template('intelligence-save'), rank: 1 })).status).toBe(201);
     expect((await give({ person_id: 'corin', trait_id: await template('hit-points'), value: 8 })).status).toBe(201);
-    const blessed = await give({ person_id: 'corin', trait_id: await template('charisma'), value: 18, expires_at: '2020-01-01T00:00:00Z' });
+    const blessed = await give({
+      person_id: 'corin',
+      trait_id: await template('charisma'),
+      value: 18,
+      expires_at: '2020-01-01T00:00:00Z',
+    });
     expect(blessed.status).toBe(201);
 
     expect((await give({ person_id: 'stranger', trait_id: await template('dexterity'), value: 10 })).status).toBe(404);
@@ -161,10 +192,15 @@ describe('the lite traits store', () => {
     expect(listed.pagination.total).toBe(6);
     expect((await lite.personTraits.GET(at('person_trait?person_id=stranger'))).status).toBe(404);
 
-    const changed = await lite.personTrait.PUT(send(`person_trait/${made.id}`, 'PUT', { person_trait: { value: 15 } }), params(made.id));
+    const changed = await lite.personTrait.PUT(
+      send(`person_trait/${made.id}`, 'PUT', { person_trait: { value: 15 } }),
+      params(made.id),
+    );
     expect(((await changed.json()) as { person_trait: { value: number } }).person_trait.value).toBe(15);
     expect(held.rows.find((one) => one.id === made.id)?.updatedById).toBe('owner-1');
-    expect((await lite.personTrait.DELETE(at(`person_trait/${made.id}`, { method: 'DELETE' }), params(made.id))).status).toBe(204);
+    expect(
+      (await lite.personTrait.DELETE(at(`person_trait/${made.id}`, { method: 'DELETE' }), params(made.id))).status,
+    ).toBe(204);
     expect((await lite.personTrait.GET(at(`person_trait/${made.id}`), params(made.id))).status).toBe(404);
   });
 
@@ -173,7 +209,9 @@ describe('the lite traits store', () => {
     const lite = vttLite();
     expect((await lite.traits.GET(at('trait'))).status).toBe(501);
     expect((await lite.personTraits.GET(at('person_trait?person_id=corin'))).status).toBe(501);
-    const sheet = (await (await lite.diceSheet.POST(send('dice/sheet', 'POST', { sheet: { person_id: 'corin' } }))).json()) as {
+    const sheet = (await (
+      await lite.diceSheet.POST(send('dice/sheet', 'POST', { sheet: { person_id: 'corin' } }))
+    ).json()) as {
       sheet: { has_sheet: boolean; abilities: { name: string }[] };
     };
     expect([sheet.sheet.has_sheet, sheet.sheet.abilities.map((one) => one.name)]).toEqual([false, ['Fire Bolt', 'Message']]);
@@ -181,7 +219,14 @@ describe('the lite traits store', () => {
 
   it("sorts a trait's kind into the sheet's sections as rpg_dice does", () => {
     expect(['attribute', 'characteristic', 'skill', 'save', 'resource', 'class', 'spell', null].map(sectionOf)).toEqual([
-      'characteristics', 'characteristics', 'skills', 'skills', 'resources', 'origins', 'abilities', 'abilities',
+      'characteristics',
+      'characteristics',
+      'skills',
+      'skills',
+      'resources',
+      'origins',
+      'abilities',
+      'abilities',
     ]);
   });
 });

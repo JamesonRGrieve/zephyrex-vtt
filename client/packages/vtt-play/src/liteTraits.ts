@@ -206,7 +206,15 @@ export function personTraitOut(row: PersonTraitRow): Record<string, unknown> {
 /** A person_trait body's fields, as the store's columns: the ones given, checked; or a problem. */
 export function personTraitFields(given: Record<string, unknown>, creating: boolean): Record<string, unknown> | string {
   const out: Record<string, unknown> = {};
-  const text = { person_id: 'personId', trait_id: 'traitId', specialisation: 'specialisation', source_person_id: 'sourcePersonId', source_item_instance_id: 'sourceItemInstanceId', target_location_id: 'targetLocationId', notes: 'notes' } as const;
+  const text = {
+    person_id: 'personId',
+    trait_id: 'traitId',
+    specialisation: 'specialisation',
+    source_person_id: 'sourcePersonId',
+    source_item_instance_id: 'sourceItemInstanceId',
+    target_location_id: 'targetLocationId',
+    notes: 'notes',
+  } as const;
   const keys = creating ? Object.keys(text) : Object.keys(text).filter((key) => key !== 'person_id' && key !== 'trait_id');
   for (const key of keys) {
     if (!(key in given)) continue;
@@ -214,7 +222,8 @@ export function personTraitFields(given: Record<string, unknown>, creating: bool
     if (value !== null && typeof value !== 'string') return `${key} is text`;
     out[text[key as keyof typeof text]] = value;
   }
-  if (typeof given.specialisation === 'string' && given.specialisation.length > 100) return 'specialisation is at most 100 characters';
+  if (typeof given.specialisation === 'string' && given.specialisation.length > 100)
+    return 'specialisation is at most 100 characters';
   for (const key of ['value', 'rank'] as const) {
     if (!(key in given)) continue;
     const value = given[key];
@@ -222,7 +231,10 @@ export function personTraitFields(given: Record<string, unknown>, creating: bool
     if (key === 'rank' && typeof value === 'number' && !Number.isInteger(value)) return 'rank is a whole number';
     out[key] = value;
   }
-  for (const [key, column] of [['started_at', 'startedAt'], ['expires_at', 'expiresAt']] as const) {
+  for (const [key, column] of [
+    ['started_at', 'startedAt'],
+    ['expires_at', 'expiresAt'],
+  ] as const) {
     if (!(key in given)) continue;
     const value = given[key];
     if (value === null) out[column] = null;
@@ -254,7 +266,17 @@ export interface SheetSections {
 }
 
 const CHARACTERISTICS = new Set(['characteristic', 'attribute']);
-const ORIGINS = new Set(['homeworld', 'background', 'role', 'elite-advance', 'divination', 'origin', 'class', 'subclass', 'species']);
+const ORIGINS = new Set([
+  'homeworld',
+  'background',
+  'role',
+  'elite-advance',
+  'divination',
+  'origin',
+  'class',
+  'subclass',
+  'species',
+]);
 
 /** Which section of the sheet a trait's kind goes in (rpg_dice's sheet_for). */
 export function sectionOf(kind: string | null): keyof SheetSections {

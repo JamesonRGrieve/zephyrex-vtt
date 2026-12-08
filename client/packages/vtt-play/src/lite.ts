@@ -169,7 +169,8 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
   const personOf = async (request: Request, personId: string): Promise<Record<string, unknown> | null> =>
     record(await wiki(request, `person/${encodeURIComponent(personId)}`), 'person');
   const noStore = (): Response => problem(501, 'This app has no traits store: mount it as vttLite({ prisma })');
-  const notFound = (model: string): Response => problem(404, `Request searched ${model} and could not find the required record.`);
+  const notFound = (model: string): Response =>
+    problem(404, `Request searched ${model} and could not find the required record.`);
   const guarded =
     <A extends unknown[]>(handler: (...args: A) => Promise<Response>) =>
     async (...args: A): Promise<Response> => {
@@ -189,7 +190,9 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
     try {
       const body = (await request.json()) as Record<string, unknown> | null;
       const inner = body?.[key];
-      return typeof inner === 'object' && inner !== null && !Array.isArray(inner) ? (inner as Record<string, unknown>) : null;
+      return typeof inner === 'object' && inner !== null && !Array.isArray(inner)
+        ? (inner as Record<string, unknown>)
+        : null;
     } catch {
       return null;
     }
@@ -315,7 +318,12 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
         if (traits === null) return noStore();
         const query = new URL(request.url).searchParams;
         const where: Record<string, unknown> = {};
-        for (const [key, column] of [['slug', 'slug'], ['kind', 'kind'], ['game_system_id', 'gameSystemId'], ['campaign_id', 'campaignId']] as const) {
+        for (const [key, column] of [
+          ['slug', 'slug'],
+          ['kind', 'kind'],
+          ['game_system_id', 'gameSystemId'],
+          ['campaign_id', 'campaignId'],
+        ] as const) {
           const value = query.get(key);
           if (value !== null) where[column] = value === 'null' ? null : value;
         }
@@ -341,7 +349,12 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
         const { offset, limit } = paging(request);
         const where = { personId };
         const [rows, total] = await Promise.all([
-          traits.vttPersonTrait.findMany({ where, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], skip: offset, take: limit }),
+          traits.vttPersonTrait.findMany({
+            where,
+            orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+            skip: offset,
+            take: limit,
+          }),
           traits.vttPersonTrait.count({ where }),
         ]);
         return Response.json({
@@ -357,7 +370,8 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
         const fields = personTraitFields(given, true);
         if (typeof fields === 'string') return problem(422, fields);
         if ((await personOf(request, String(fields.personId))) === null) return notFound('PersonModel');
-        if ((await traits.vttTrait.findUnique({ where: { id: String(fields.traitId) } })) === null) return notFound('TraitModel');
+        if ((await traits.vttTrait.findUnique({ where: { id: String(fields.traitId) } })) === null)
+          return notFound('TraitModel');
         const created = await traits.vttPersonTrait.create({ data: { ...fields, createdById: ownerOf(request) } });
         return Response.json({ person_trait: personTraitOut(created) }, { status: 201 });
       }),

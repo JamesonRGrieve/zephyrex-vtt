@@ -22,7 +22,9 @@ const fragment = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..'
 const target = join(resolve(folder), 'vtt.prisma');
 if (check) {
   if (!existsSync(target) || readFileSync(target, 'utf8') !== fragment) {
-    console.error(`${target} differs from @zephyrex/vtt-play's prisma/vtt.prisma: run prisma-fragment.mjs ${folder}, then generate a migration`);
+    console.error(
+      `${target} differs from @zephyrex/vtt-play's prisma/vtt.prisma: run prisma-fragment.mjs ${folder}, then generate a migration`,
+    );
     process.exit(1);
   }
   console.log(`${target} matches @zephyrex/vtt-play`);
