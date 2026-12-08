@@ -163,3 +163,35 @@ def test_the_gm_lists_a_scenes_stamps_with_their_states_and_changes_one_by_rest(
 
     assert change(gm, stamp=table["id"], state="levitating").status_code == 422
     assert listed(player).status_code == 404 and change(player, stamp=table["id"], state="burnt").status_code == 404, "the campaign's GM only"
+
+
+def test_a_stamp_the_composer_hides_starts_hidden_and_a_reimport_keeps_the_gms_choice(server: TestClient) -> None:
+    """Cartography's hidden-tile key (zephyr-cartography d1d40f1, a placed stamp's tileHidden: a secret
+    cellar's way down, a trap): a new stamp so marked starts hidden from players; once the GM shows it,
+    a re-import of the same features leaves it shown (its game state is kept)."""
+    gm = create_user(server)
+    campaign = _create(server, gm, "campaign", name="The Cellar Below", user_id=gm.id)
+    scene = _create(server, gm, "scene", name="The Leaning Lantern", campaign_id=campaign["id"], width=2000, height=1500)
+    stamps = _stamps()
+    stamps[2]["tileHidden"] = True
+    asyncio.run(RPGSceneExtension.set_stamps(str(gm.id), scene["id"], stamps))
+
+    def listed() -> dict[str, Any]:
+        response = server.post(f"/v1/scene/{scene['id']}/stamps", json={"stamps": {}}, headers=_headers(gm))
+        assert response.status_code == 200, response.text
+        return {one["name"]: one for one in response.json()["stamps"]}
+
+    found = listed()
+    assert found["Round Stool (Central View)"]["is_hidden"] is True
+    assert (found["Round Tavern Table"]["is_hidden"], found["Tavern Counter Segment"]["is_hidden"]) == (False, False)
+    drawn = {one["name"]: one for one in _view(server, gm, scene["id"])["tiles"]}
+    assert drawn["Round Stool (Central View)"]["is_hidden"] is True, "the GM sees it, marked hidden"
+
+    shown = server.post(
+        f"/v1/scene/{scene['id']}/stamp",
+        json={"stamp": {"stamp": found["Round Stool (Central View)"]["id"], "is_hidden": False}},
+        headers=_headers(gm),
+    )
+    assert shown.status_code == 200, shown.text
+    asyncio.run(RPGSceneExtension.set_stamps(str(gm.id), scene["id"], stamps))
+    assert listed()["Round Stool (Central View)"]["is_hidden"] is False, "a re-import keeps the GM's choice"

@@ -27,7 +27,7 @@ from typing import Any, ClassVar, Literal, Optional, Type
 
 from fastapi import HTTPException, Response
 from pydantic import BaseModel as PlainModel
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from zephyrex.lib.Rooms import room_of
 from zephyrex.extensions.genealogy.BLL_Genealogy import PersonManager, PersonModel
 from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
@@ -1146,6 +1146,12 @@ class StampIn(PlainModel):
     mirror: bool = False
     sort: int = 0
     states: Optional[dict[str, Optional[StampArt]]] = Field(None, description="Its art in each state (overturned, broken…); null is gone")
+    is_hidden: bool = Field(
+        False,
+        validation_alias=AliasChoices("is_hidden", "tileHidden"),
+        description="Hidden from players until the GM shows it (the composer's placed-stamp tileHidden: a secret cellar's "
+        "way down, a trap): set when the stamp is first imported; a re-import keeps its game state",
+    )
 
 
 class PinIn(PlainModel):
@@ -1636,7 +1642,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
     def set_stamps_for(self, scene_id: str, stamps: list[StampIn], replace: bool = True) -> dict[str, Any]:
         """A map's stamps onto its scene, live (the operator, 2026-12-03): each stamp a tile, matched
         by its features id so a re-import moves and re-arts it in place and keeps its game state
-        (state, hidden); ``replace`` takes off the scene's imported stamps the new set no longer has
+        (state, hidden); a new one starts hidden when the features say so (tileHidden); ``replace`` takes off the scene's imported stamps the new set no longer has
         (a hand-placed tile, with no id, stays). The campaign's GM only."""
         from zephyrex.extensions.rpg_scene.Stamps import is_surface, safe_path
 
@@ -1661,7 +1667,9 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             kept.add(values["key"])
             row = existing.get(values["key"])
             if row is None:
-                made.append({"scene_id": scene.id, **{key: value for key, value in values.items() if value is not None}})
+                made.append(
+                    {"scene_id": scene.id, **{key: value for key, value in values.items() if value is not None}, "is_hidden": one.is_hidden}
+                )
             else:
                 self._trusted(SceneTileManager).update(id=row.id, **values)
                 moved += 1

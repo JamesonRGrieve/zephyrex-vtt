@@ -142,7 +142,8 @@ class RPGSceneExtension(AbstractStaticExtension):
         ``stamps`` (the operator, 2026-12-03: a map's stamps are live, never flattened into its
         picture): the floor's stamps from the composer's features, each {id (key:level:index), name,
         pack, path (its art under the pack's root), x, y, width, height (scene pixels, top-left),
-        rotation, mirror, sort (draw order), states ({state: {pack, path} or null})}; the picture
+        rotation, mirror, sort (draw order), states ({state: {pack, path} or null}), tileHidden (hidden from
+        players until the GM shows it, when first imported)}; the picture
         is then the floor without them. Given, they replace the scene's imported stamps (matched by
         id, keeping each one's game state). ``pins``: the floor's pins from the note's `maps:` chart,
         each {x, y (0..1 of the floor), kind (transit, journal, item…), label, entity_type, entity_id
