@@ -148,7 +148,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -189,7 +190,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -228,7 +230,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -309,7 +312,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -349,7 +353,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -390,7 +395,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -470,7 +476,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -549,7 +556,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -585,7 +593,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "dex"
+            "ability": "dex",
+            "reach": 10
           }
         ],
         "saves": [],
@@ -706,7 +715,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 15
           }
         ],
         "saves": [
@@ -747,7 +757,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 15
           }
         ],
         "saves": [
@@ -787,7 +798,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 15
           }
         ],
         "saves": [
@@ -827,7 +839,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 15
           }
         ],
         "saves": [
@@ -945,7 +958,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 15
           }
         ],
         "saves": [
@@ -985,7 +999,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 15
           }
         ],
         "saves": [
@@ -1024,7 +1039,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 15
           }
         ],
         "saves": [
@@ -1093,7 +1109,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "dex"
+            "ability": "dex",
+            "reach": 5
           }
         ],
         "saves": [
@@ -1128,7 +1145,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -1194,7 +1212,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -1232,7 +1251,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 5
           },
           {
             "name": "Rock",
@@ -1318,7 +1338,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "int"
+            "ability": "int",
+            "reach": 5
           }
         ],
         "saves": [
@@ -1436,7 +1457,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [],
@@ -1595,7 +1617,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 30
           },
           {
             "name": "Lightning Blade",
@@ -1606,7 +1629,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -1771,7 +1795,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -1918,7 +1943,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [],
@@ -2061,7 +2087,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [],
@@ -2240,7 +2267,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           },
           {
             "name": "Infernal Sting",
@@ -2251,7 +2279,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -2488,7 +2517,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [],
@@ -2735,7 +2765,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -2770,7 +2801,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [],
@@ -2838,7 +2870,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 5
           },
           {
             "name": "Tail",
@@ -2849,7 +2882,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [],
@@ -2935,7 +2969,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "dex"
+            "ability": "dex",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -3177,7 +3212,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "dex"
+            "ability": "dex",
+            "reach": 5
           }
         ],
         "saves": [
@@ -3255,7 +3291,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 5
           }
         ],
         "saves": [],
@@ -3326,7 +3363,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -3434,7 +3472,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 5
           }
         ],
         "saves": [
@@ -3550,7 +3589,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 15
           }
         ],
         "saves": [
@@ -3622,7 +3662,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "dex"
+            "ability": "dex",
+            "reach": 10
           },
           {
             "name": "Poison Burst",
@@ -3673,7 +3714,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "wis"
+            "ability": "wis",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -3709,7 +3751,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "cha"
+            "ability": "cha",
+            "reach": 10
           },
           {
             "name": "Thorn Burst",
@@ -3827,7 +3870,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           },
           {
             "name": "Rock Launch",
@@ -3874,7 +3918,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 5
           }
         ],
         "saves": [
@@ -3945,7 +3990,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -4403,7 +4449,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 5
           }
         ],
         "saves": [],
@@ -4563,7 +4610,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [],
@@ -4815,7 +4863,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [],
@@ -4885,7 +4934,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 10
           }
         ],
         "saves": [
@@ -4979,7 +5029,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 5
           }
         ],
         "saves": [
@@ -5087,7 +5138,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 5
           }
         ],
         "saves": [],
@@ -5239,7 +5291,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -5413,7 +5466,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 5
           }
         ],
         "saves": [],
@@ -5588,7 +5642,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -5726,7 +5781,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 5
           }
         ],
         "saves": [
@@ -5989,7 +6045,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 5
           }
         ],
         "saves": [],
@@ -6112,7 +6169,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 5
           }
         ],
         "saves": [],
@@ -6357,7 +6415,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -6773,7 +6832,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 10
           },
           {
             "name": "Hurl Flame",
@@ -6862,7 +6922,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [],
@@ -6934,7 +6995,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           },
           {
             "name": "Ice Spear",
@@ -7065,7 +7127,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "cha"
+            "ability": "cha",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -7134,7 +7197,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [],
@@ -7340,7 +7404,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -7415,7 +7480,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 5
           }
         ],
         "saves": [],
@@ -7453,7 +7519,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "int"
+            "ability": "int",
+            "reach": 5
           },
           {
             "name": "Paralyzing Touch",
@@ -7464,7 +7531,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "int"
+            "ability": "int",
+            "reach": 5
           }
         ],
         "saves": [
@@ -7575,7 +7643,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "int"
+            "ability": "int",
+            "reach": 5
           }
         ],
         "saves": [
@@ -7646,7 +7715,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "dex"
+            "ability": "dex",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -7679,7 +7749,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -7856,7 +7927,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "dex"
+            "ability": "dex",
+            "reach": 5
           },
           {
             "name": "Poison Ray",
@@ -8012,7 +8084,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 30
           }
         ],
         "saves": [],
@@ -8175,7 +8248,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 5
           }
         ],
         "saves": [
@@ -8214,7 +8288,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 5
           },
           {
             "name": "Channel Negative Energy",
@@ -8264,7 +8339,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -8412,7 +8488,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 5
           }
         ],
         "saves": [],
@@ -8560,7 +8637,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           },
           {
             "name": "Nightmare Ray",
@@ -8623,7 +8701,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -8978,7 +9057,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           },
           {
             "name": "Fiery Mace",
@@ -9344,7 +9424,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           },
           {
             "name": "Tail Stinger",
@@ -9355,7 +9436,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 10
           }
         ],
         "saves": [
@@ -9430,7 +9512,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "cha"
+            "ability": "cha",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -9583,7 +9666,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [],
@@ -9684,7 +9768,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           },
           {
             "name": "Talons",
@@ -10086,7 +10171,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "dex"
+            "ability": "dex",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -10119,7 +10205,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [],
@@ -10152,7 +10239,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [],
@@ -10300,7 +10388,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [],
@@ -10549,7 +10638,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "dex"
+            "ability": "dex",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -10678,7 +10768,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "dex"
+            "ability": "dex",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -10715,7 +10806,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 15
           },
           {
             "name": "Boulder",
@@ -10876,7 +10968,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "cha"
+            "ability": "cha",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -10909,7 +11002,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "dex"
+            "ability": "dex",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -10942,7 +11036,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "dex"
+            "ability": "dex",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -10975,7 +11070,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "dex"
+            "ability": "dex",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -11008,7 +11104,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "dex"
+            "ability": "dex",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -11041,7 +11138,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "dex"
+            "ability": "dex",
+            "reach": 5
           }
         ],
         "saves": [
@@ -11111,7 +11209,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "dex"
+            "ability": "dex",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -11146,7 +11245,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 15
           },
           {
             "name": "Claw",
@@ -11157,7 +11257,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 15
           },
           {
             "name": "Tail",
@@ -11168,7 +11269,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 30
           }
         ],
         "saves": [
@@ -11434,7 +11536,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [],
@@ -11502,7 +11605,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           },
           {
             "name": "Tail",
@@ -11513,7 +11617,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -11560,7 +11665,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 5
           }
         ],
         "saves": [],
@@ -11596,7 +11702,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 5
           }
         ],
         "saves": [
@@ -11764,7 +11871,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "none"
+            "ability": "none",
+            "reach": 10
           }
         ],
         "saves": [],
@@ -11797,7 +11905,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 5
           }
         ],
         "saves": [
@@ -12184,7 +12293,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 5
           }
         ],
         "saves": [],
@@ -12249,7 +12359,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "dex"
+            "ability": "dex",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -12314,7 +12425,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -12379,7 +12491,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -12454,7 +12567,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 5
           },
           {
             "name": "Necrotic Bow",
@@ -12505,7 +12619,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "wis"
+            "ability": "wis",
+            "reach": 5
           }
         ],
         "saves": [],
@@ -12679,7 +12794,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 10
           }
         ],
         "saves": [],
@@ -12762,7 +12878,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -12801,7 +12918,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -12841,7 +12959,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -12881,7 +13000,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -12921,7 +13041,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -12962,7 +13083,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": "str"
+            "ability": "str",
+            "reach": 10
           }
         ],
         "saves": [
@@ -13002,7 +13124,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -13041,7 +13164,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -13081,7 +13205,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -13120,7 +13245,8 @@
             "versatile": null,
             "properties": [],
             "range": null,
-            "ability": null
+            "ability": null,
+            "reach": 10
           }
         ],
         "saves": [
@@ -15176,6 +15302,13 @@
       "dice": 2
     },
     "miss": 1,
+    "reach": {
+      "melee": 5,
+      "reach_property": 5,
+      "beyond_normal_range": "disadvantage",
+      "close_combat": 5,
+      "cite": "Rule References › Reach; Range; Ranged Attacks in Close Combat; Equipment › Weapon Properties › Reach"
+    },
     "cite": "Creating a Character › Step 5; Equipment › Weapon Properties; Damage and Healing; D20 Tests › Rolling 20 or 1"
   },
   "weapons": [
