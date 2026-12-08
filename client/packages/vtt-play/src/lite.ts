@@ -177,7 +177,12 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
       try {
         return await handler(...args);
       } catch (error) {
-        return problem(502, error instanceof Error ? error.message : String(error));
+        // An app's refusal (ownerOf's ApiError(403) for a cross-site write) keeps its own status.
+        const status = (error as { status?: unknown } | null)?.status;
+        const message = error instanceof Error ? error.message : String(error);
+        return typeof status === 'number' && status >= 400 && status < 500
+          ? problem(status, message)
+          : problem(502, message);
       }
     };
   const paging = (request: Request): { offset: number; limit: number } => {
@@ -365,6 +370,7 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
       POST: guarded(async (request: Request): Promise<Response> => {
         const traits = await store();
         if (traits === null) return noStore();
+        const owner = ownerOf(request);
         const given = await bodyOf(request, 'person_trait');
         if (given === null) return problem(422, 'A person_trait object is required');
         const fields = personTraitFields(given, true);
@@ -372,7 +378,7 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
         if ((await personOf(request, String(fields.personId))) === null) return notFound('PersonModel');
         if ((await traits.vttTrait.findUnique({ where: { id: String(fields.traitId) } })) === null)
           return notFound('TraitModel');
-        const created = await traits.vttPersonTrait.create({ data: { ...fields, createdById: ownerOf(request) } });
+        const created = await traits.vttPersonTrait.create({ data: { ...fields, createdById: owner } });
         return Response.json({ person_trait: personTraitOut(created) }, { status: 201 });
       }),
     },
@@ -383,6 +389,7 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
         return found instanceof Response ? found : Response.json({ person_trait: personTraitOut(found.row) });
       }),
       PUT: guarded(async (request: Request, { params }: Params): Promise<Response> => {
+        const owner = ownerOf(request);
         const found = await heldTrait(request, (await params).id ?? '');
         if (found instanceof Response) return found;
         const given = await bodyOf(request, 'person_trait');
@@ -391,7 +398,7 @@ export function vttLite({ packsDirs = [], prisma, ownerOf = () => 'local' }: Vtt
         if (typeof fields === 'string') return problem(422, fields);
         const updated = await found.traits.vttPersonTrait.update({
           where: { id: found.row.id },
-          data: { ...fields, updatedById: ownerOf(request) },
+          data: { ...fields, updatedById: owner },
         });
         return Response.json({ person_trait: personTraitOut(updated) });
       }),

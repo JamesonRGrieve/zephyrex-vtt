@@ -204,6 +204,27 @@ describe('the lite traits store', () => {
     expect((await lite.personTrait.GET(at(`person_trait/${made.id}`), params(made.id))).status).toBe(404);
   });
 
+  it("answers an app's refusal of the writer (ownerOf throwing a status) with that status, before any write", async () => {
+    wiki();
+    const { prisma, held } = store();
+    const refused = Object.assign(new Error('Cross-site write refused'), { status: 403 });
+    const lite = vttLite({
+      prisma,
+      ownerOf: () => {
+        throw refused;
+      },
+    });
+    const id = ((await (await lite.traits.GET(at('trait?slug=dexterity'))).json()) as { traits: { id: string }[] })
+      .traits[0]!.id;
+    const post = await lite.personTraits.POST(
+      send('person_trait', 'POST', { person_trait: { person_id: 'corin', trait_id: id, value: 12 } }),
+    );
+    expect(post.status).toBe(403);
+    const put = await lite.personTrait.PUT(send('person_trait/r1', 'PUT', { person_trait: { value: 9 } }), params('r1'));
+    expect(put.status).toBe(403);
+    expect(held.rows).toHaveLength(0);
+  });
+
   it('answers 501 for the store without a Prisma client, and the sheet stays sheetless', async () => {
     wiki();
     const lite = vttLite();
