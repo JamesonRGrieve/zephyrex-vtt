@@ -276,19 +276,26 @@ def spell_actions(
 
 
 def resolve_save(
-    pack: Mapping[str, Any], action: SpellAction, target_scores: Mapping[str, float], draw: Draw, slot: Optional[int] = None
+    pack: Mapping[str, Any],
+    action: SpellAction,
+    target_scores: Mapping[str, float],
+    draw: Draw,
+    slot: Optional[int] = None,
+    proficiency: int = 0,
 ) -> SaveResult:
-    """The target's saving throw against the spell's DC (d20 + their modifier in the spell's ability;
-    their save proficiencies aren't on a sheet yet) and the damage it leaves, at the slot it was cast
-    with: all on a failure, half (rounded down) or none on a success."""
+    """The target's saving throw against the spell's DC (d20 + their modifier in the spell's ability,
+    plus ``proficiency``, their Proficiency Bonus when they are proficient in that saving throw) and
+    the damage it leaves, at the slot it was cast with: all on a failure, half (rounded down) or none
+    on a success."""
     face = draw(int(pack["test"].get("die", 20)))
     ability = action.save_ability or ""
     mod = modifier(target_scores.get(ability, pack["test"].get("no_sheet_score", 10)))
-    total = face + mod
+    total = face + mod + proficiency
     saved = total >= int(action.dc or 0)
     steps = [
         {"step": "save_roll", "value": face},
         {"step": "save_modifier", "ability": ability, "value": mod},
+        *([{"step": "save_proficiency", "value": proficiency}] if proficiency else []),
         {"step": "dc", "value": action.dc},
         *action.steps,
     ]

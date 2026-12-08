@@ -200,6 +200,20 @@ def test_levelled_spells_spend_slots_heal_and_come_back_on_a_long_rest(server: T
     guard = _create(server, fight["gm_user"], "person", name="Dockhand", kind="npc", campaign_id=campaign["id"])
     _run(RPGBuilderExtension.npc_sheet(gm, guard["id"], "guard"))
     _create(server, fight["gm_user"], "disposition", person_id=guard["id"], target_kind="party", attitude="hostile", is_default=True)
+    # The guard is proficient in Dexterity saving throws (rpg_traits 008), with a Proficiency Bonus of 2.
+    from zephyrex.extensions.rpg_traits.BLL_RPGTraits import PersonTraitManager, TraitManager
+    from zephyrex.lib.Environment import env
+
+    registry = server.app.state.model_registry  # type: ignore[attr-defined]
+    templates = TraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
+
+    def template(kind: str, slug: str) -> str:
+        return str(next(one for one in templates.list(kind=kind, slug=slug) if one.campaign_id is None).id)
+
+    sheet = PersonTraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
+    sheet.create(person_id=guard["id"], trait_id=template("save", "dexterity-save"), rank=1)
+    if not any(str(row.trait_id) == template("resource", "proficiency-bonus") for row in sheet.list(person_id=guard["id"])):
+        sheet.create(person_id=guard["id"], trait_id=template("resource", "proficiency-bonus"), value=2.0)
     encounter = _run(RPGCombatExtension.start_encounter(gm, campaign["id"], person_ids=[corin["id"], guard["id"]]))["id"]
 
     def options() -> dict[str, Any]:
@@ -217,7 +231,9 @@ def test_levelled_spells_spend_slots_heal_and_come_back_on_a_long_rest(server: T
     corins_turn()
     monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 2)
     burnt = _run(RPGCombatExtension.take_combat_action(gm, encounter, corin["id"], hands["id"], target_ids=[guard["id"]]))
-    assert (burnt["slot_level"], burnt["saved"], burnt["damage"]) == (1, False, 6), "3d6 at 2 each; the guard's save of 2 + 1 misses DC 12"
+    assert (burnt["slot_level"], burnt["saved"], burnt["damage"]) == (1, False, 6), "3d6 at 2 each; the guard's save of 2 + 1 + 2 misses DC 12"
+    assert {"step": "save_proficiency", "value": 2} in burnt["steps"], "proficient in Dexterity saves: the Proficiency Bonus is added"
+    assert burnt["total"] == 2 + 1 + 2
     corins_turn()
     healed = _run(RPGCombatExtension.take_combat_action(gm, encounter, corin["id"], word["id"], target_ids=[corin["id"]]))
     assert (healed["slot_level"], healed["healed"]) == (1, 6), "2d4 at 2 each, plus Int +2"

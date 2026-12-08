@@ -1035,7 +1035,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
                 "characteristics"
                 if kind in SHEET_CHARACTERISTICS
                 else "skills"
-                if kind == "skill"
+                if kind in ("skill", "save")
                 else "resources"
                 if kind == "resource"
                 else "origins"

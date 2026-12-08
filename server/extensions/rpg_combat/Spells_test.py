@@ -114,3 +114,12 @@ def test_a_spell_that_never_misses_strikes_as_often_as_its_text_says() -> None:
     assert (darts.kind, darts.slot_levels, darts.at(1), darts.at(2), darts.damage_type) == ("damage", [1, 2], "3d4+3", "4d4+4", "force")
     assert darts.summary() == "never misses, 3d4+3 force; range 120 ft (level 1, slot 1/2)"
     assert resolve_damage(darts, lambda sides: 1, 2)[0] == 8, "four darts of 1 + 1"
+
+
+def test_a_target_proficient_in_the_saving_throw_adds_its_proficiency_bonus() -> None:
+    (flame,) = spell_actions(PACK, [SACRED_FLAME], "int", SCORES, 2, 1)
+    plain = resolve_save(PACK, flame, {"dexterity": 14}, lambda sides: 10 if sides == 20 else 6)
+    assert (plain.total, plain.saved) == (12, False), "10 + 2 misses DC 13"
+    trained = resolve_save(PACK, flame, {"dexterity": 14}, lambda sides: 10 if sides == 20 else 6, proficiency=2)
+    assert (trained.total, trained.saved, trained.damage) == (14, True, 0), "10 + 2 + 2 makes it"
+    assert {"step": "save_proficiency", "value": 2} in trained.steps

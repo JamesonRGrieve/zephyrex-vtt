@@ -783,7 +783,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         by_slug = {
             (trait.kind, trait.slug): trait.id
             for trait in traits.list(game_system_id=system.id)
-            if trait.campaign_id is None and trait.kind in ("characteristic", "skill", "resource") and trait.slug
+            if trait.campaign_id is None and trait.kind in ("characteristic", "skill", "resource", "save") and trait.slug
         }
         rows = self._trusted(PersonTraitManager)
         existing = rows.list(person_id=person.id)
@@ -808,6 +808,10 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         for slug in result.skills:
             if ("skill", slug) in by_slug:
                 wanted.append({"trait_id": by_slug[("skill", slug)], "rank": 1})
+        # The class's saving throw proficiencies (rpg_traits 008: one "save" template per ability).
+        for slug in result.saves:
+            if ("save", f"{slug}-save") in by_slug:
+                wanted.append({"trait_id": by_slug[("save", f"{slug}-save")], "rank": 1})
         # Combat and rest read these (rpg_combat): the hit points, the Proficiency Bonus and the level built to.
         resources = {
             "hit-points": result.hp,
@@ -861,7 +865,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         by_slug = {
             (trait.kind, trait.slug): trait.id
             for trait in self._trusted(TraitManager).list(game_system_id=system.id)
-            if trait.campaign_id is None and trait.kind in ("characteristic", "skill", "resource") and trait.slug
+            if trait.campaign_id is None and trait.kind in ("characteristic", "skill", "resource", "save") and trait.slug
         }
         rows = self._trusted(PersonTraitManager)
         existing = list(rows.list(filters=[rows.DB.deleted_at.is_(None)], person_id=person.id))
@@ -891,6 +895,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
                 if ("characteristic", slug) in by_slug
             ]
         wanted += [{"trait_id": by_slug[("skill", slug)], "rank": 1} for slug in result.skills if ("skill", slug) in by_slug]
+        wanted += [{"trait_id": by_slug[("save", f"{slug}-save")], "rank": 1} for slug in result.saves if ("save", f"{slug}-save") in by_slug]
         resources = {
             "hit-points": result.hp,
             "proficiency-bonus": proficiency_bonus(pack, result.level) if pack.get("proficiency") else None,
@@ -931,6 +936,12 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
             {"trait_id": by_slug[("resource", slug)], "value": float(value)}
             for slug, value in values.items()
             if value is not None and ("resource", slug) in by_slug and str(by_slug[("resource", slug)]) not in held
+        ]
+        # The class's saving throw proficiencies: the rules fix them, so an authored sheet lacking them gets them.
+        missing += [
+            {"trait_id": by_slug[("save", f"{slug}-save")], "rank": 1}
+            for slug in result.saves
+            if ("save", f"{slug}-save") in by_slug and str(by_slug[("save", f"{slug}-save")]) not in held
         ]
         # Only the spells: an authored sheet's features may be its own records under their own names,
         # and the module's copies beside them would be doubles. Its note's spells it has none of.

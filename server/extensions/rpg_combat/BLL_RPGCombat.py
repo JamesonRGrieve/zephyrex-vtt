@@ -610,6 +610,22 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                 weapons.append(trait.slug)
         return scores, resources, weapons
 
+    def _saves_of(self, person: Any, system_id: str) -> set[str]:
+        """The saving throws a person is proficient in: their sheet's rows of the system's "save"
+        templates (rpg_traits 008), by slug (``dexterity-save``)."""
+        saves = {trait.id: trait.slug for trait in self._trusted(TraitManager).list(game_system_id=system_id, kind="save") if trait.campaign_id is None}
+        return {str(saves[row.trait_id]) for row in self._trusted(PersonTraitManager).list(person_id=person.id) if row.trait_id in saves and (row.rank or 0) >= 1}
+
+    @staticmethod
+    def _proficiency_of(pack: dict[str, Any], resources: dict[str, float]) -> int:
+        """A sheet's Proficiency Bonus: its own, else its Level's by the pack's table; none (0) when it
+        holds neither, never guessed."""
+        if resources.get("proficiency-bonus") is not None:
+            return int(resources["proficiency-bonus"])
+        if resources.get("level") is not None and pack.get("proficiency"):
+            return int(proficiency_bonus(pack, max(1, int(resources["level"]))))
+        return 0
+
     def _spells_of(self, person: Any, system_id: str) -> tuple[list[KnownSpell], Optional[str], Optional[str]]:
         """The spells on a person's sheet with their module documents, their spellcasting ability and
         its progression (their class's module document's ``spellcasting``: ability, progression; none
@@ -878,9 +894,12 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             # Never misses (Magic Missile): every strike's damage, no attack roll and no save.
             dealt, dealt_roll = resolve_damage(spell, live_draw, slot)
         elif spell is not None and spell.kind == "save":
-            # The target's saving throw against the caster's DC: their ability scores off their sheet.
-            target_scores, _, _ = self._sheet(target_person, str(DiceManager.trusted(self.model_registry).system_id_of(campaign)))
-            save = resolve_save(pack, spell, target_scores, live_draw, slot)
+            # The target's saving throw against the caster's DC: their ability scores off their sheet,
+            # and their Proficiency Bonus when the sheet holds that saving throw (rpg_traits 008).
+            system_id = str(DiceManager.trusted(self.model_registry).system_id_of(campaign))
+            target_scores, target_resources, _ = self._sheet(target_person, system_id)
+            proficient = f"{spell.save_ability}-save" in self._saves_of(target_person, system_id)
+            save = resolve_save(pack, spell, target_scores, live_draw, slot, self._proficiency_of(pack, target_resources) if proficient else 0)
         else:
             attack = spell.attack if spell is not None and spell.attack is not None else next(one for one in attacks if one.id == body.action_id)
             if spell is not None and slot is not None:
