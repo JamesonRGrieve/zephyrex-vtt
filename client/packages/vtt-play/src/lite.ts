@@ -285,7 +285,8 @@ export function vttLite({ packsDirs = [], prisma: client, ownerOf = () => 'local
 
   /** What a person owns, by its item's name (and base name, a story weapon's SRD base). */
   async function gearOf(request: Request, personId: string) {
-    const gear: { id: unknown; item_id: string | null; name: string | null; base_name: string | null; quantity: number }[] = [];
+    const gear: { id: unknown; item_id: string | null; name: string | null; base_name: string | null; quantity: number }[] =
+      [];
     const items = new Map<string, Record<string, unknown> | null>();
     for (let offset = 0; ;) {
       const page = await wiki(
@@ -337,7 +338,9 @@ export function vttLite({ packsDirs = [], prisma: client, ownerOf = () => 'local
         return system === null ? null : (packs().get(system) as unknown as CombatPack);
       },
       carried: async (personId) =>
-        (await gearOf(request, personId)).flatMap((one) => [one.name, one.base_name]).filter((name): name is string => !!name),
+        (await gearOf(request, personId))
+          .flatMap((one) => [one.name, one.base_name])
+          .filter((name): name is string => !!name),
     };
     return new LiteCombat(world);
   }
@@ -385,7 +388,12 @@ export function vttLite({ packsDirs = [], prisma: client, ownerOf = () => 'local
     if (person === null) return notFound('PersonModel');
     const { system } = await campaignPack(request, person);
     // What they own, by its item's name (the server's reading without items_carried).
-    const gear = (await gearOf(request, personId)).map(({ id, item_id, name, quantity }) => ({ id, item_id, name, quantity }));
+    const gear = (await gearOf(request, personId)).map(({ id, item_id, name, quantity }) => ({
+      id,
+      item_id,
+      name,
+      quantity,
+    }));
     const traits = await store();
     const sections =
       traits === null
@@ -695,7 +703,10 @@ export function vttLite({ packsDirs = [], prisma: client, ownerOf = () => 'local
     combatants: {
       GET: combatRoute(null, async (combat, _given, _id, request) => {
         const rows = await combat.combatants(new URL(request.url).searchParams.get('encounter_id') ?? '');
-        return { combatants: rows.map(combatantOut), pagination: { offset: 0, limit: rows.length, total: rows.length, has_more: false } };
+        return {
+          combatants: rows.map(combatantOut),
+          pagination: { offset: 0, limit: rows.length, total: rows.length, has_more: false },
+        };
       }),
       POST: combatRoute(
         'combatant',
@@ -719,7 +730,8 @@ export function vttLite({ packsDirs = [], prisma: client, ownerOf = () => 'local
         const change: { name?: string | null; initiative?: number | null; is_defeated?: boolean; is_hidden?: boolean } = {};
         if ('name' in given) change.name = text(given.name);
         if ('initiative' in given) {
-          if (given.initiative !== null && typeof given.initiative !== 'number') throw new BuilderError('initiative is a number');
+          if (given.initiative !== null && typeof given.initiative !== 'number')
+            throw new BuilderError('initiative is a number');
           change.initiative = given.initiative as number | null;
         }
         if (typeof given.is_defeated === 'boolean') change.is_defeated = given.is_defeated;

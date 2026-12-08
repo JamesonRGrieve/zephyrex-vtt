@@ -233,7 +233,12 @@ function abilityOf(pack: CombatPack, weapon: Weapon, scores: Record<string, numb
 }
 
 /** Each weapon's attack; the Proficiency Bonus by `level` (none without one). */
-export function attacksFor(pack: CombatPack, weapons: Weapon[], scores: Record<string, number>, level: number | null): Attack[] {
+export function attacksFor(
+  pack: CombatPack,
+  weapons: Weapon[],
+  scores: Record<string, number>,
+  level: number | null,
+): Attack[] {
   const bonus = level === null ? 0 : proficiencyBonus(pack, Math.max(1, Math.trunc(level)));
   return weapons.map((weapon, index) => {
     const ability = abilityOf(pack, weapon, scores);
@@ -500,7 +505,10 @@ export class LiteCombat {
   /** The person's scores, resources and sheet weapons (the system's templates). */
   private async sheet(personId: string, system: string) {
     const templates = new Map(
-      (await this.store.vttTrait.findMany({ where: { gameSystemId: system, campaignId: null } })).map((one) => [one.id, one]),
+      (await this.store.vttTrait.findMany({ where: { gameSystemId: system, campaignId: null } })).map((one) => [
+        one.id,
+        one,
+      ]),
     );
     const scores: Record<string, number> = {};
     const resources: Record<string, number> = {};
@@ -534,7 +542,11 @@ export class LiteCombat {
       const value = scores[rule.characteristic] ?? pack.test.no_sheet_score;
       if (value === undefined) {
         const named = pack.characteristics.find((stat) => stat.slug === rule.characteristic)?.name ?? rule.characteristic;
-        unrolled.push({ combatant_id: one.id, name: one.name, reason: `${one.name ?? 'This character'} has no ${named} to roll initiative with` });
+        unrolled.push({
+          combatant_id: one.id,
+          name: one.name,
+          reason: `${one.name ?? 'This character'} has no ${named} to roll initiative with`,
+        });
         continue;
       }
       const bonus = rule.bonus === 'tens' ? Math.floor(Math.trunc(value) / 10) : modifier(value);
@@ -583,7 +595,11 @@ export class LiteCombat {
       encounter.id,
       members
         .filter((one) => one.initiative === null)
-        .map((one) => ({ combatant_id: one.id, name: one.name, reason: 'No initiative yet: acts last until the GM sets it' })),
+        .map((one) => ({
+          combatant_id: one.id,
+          name: one.name,
+          reason: 'No initiative yet: acts last until the GM sets it',
+        })),
     );
   }
 
@@ -591,7 +607,10 @@ export class LiteCombat {
   private async endIfWon(encounterId: string): Promise<boolean> {
     const encounter = (await this.store.vttEncounter.findUnique({ where: { id: encounterId } }))!;
     if (overBySides(encounter, await this.members(encounter)) !== 'foes_down') return false;
-    await this.store.vttEncounter.update({ where: { id: encounter.id }, data: { status: 'ended', currentCombatantId: null } });
+    await this.store.vttEncounter.update({
+      where: { id: encounter.id },
+      data: { status: 'ended', currentCombatantId: null },
+    });
     return true;
   }
 
@@ -605,23 +624,30 @@ export class LiteCombat {
     if (acting.length === 0) throw new BuilderError('No one is left to fight');
     const at = members.findIndex((one) => one.id === encounter.currentCombatantId);
     const following = members.slice(at + 1).filter((one) => !one.isDefeated);
-    const [upcoming, round] = following.length > 0 ? [following[0]!, encounter.round || 1] : [acting[0]!, (encounter.round || 1) + 1];
+    const [upcoming, round] =
+      following.length > 0 ? [following[0]!, encounter.round || 1] : [acting[0]!, (encounter.round || 1) + 1];
     await this.store.vttEncounter.update({ where: { id: encounter.id }, data: { round, currentCombatantId: upcoming.id } });
     return this.order(encounter.id);
   }
 
   async end(encounterId: string) {
     const encounter = await this.encounter(encounterId);
-    await this.store.vttEncounter.update({ where: { id: encounter.id }, data: { status: 'ended', currentCombatantId: null } });
+    await this.store.vttEncounter.update({
+      where: { id: encounter.id },
+      data: { status: 'ended', currentCombatantId: null },
+    });
     return this.order(encounter.id);
   }
 
   /** A campaign's fight in progress (running, else the newest in setup), or null. */
   async current(campaignId: string) {
     if (!(await this.world.campaignShown(campaignId))) return null;
-    const found = (await this.store.vttEncounter.findMany({ where: { campaignId } })).filter((one) => one.status !== 'ended');
+    const found = (await this.store.vttEncounter.findMany({ where: { campaignId } })).filter(
+      (one) => one.status !== 'ended',
+    );
     found.sort(
-      (a, b) => Number(a.status !== 'running') - Number(b.status !== 'running') || b.createdAt.getTime() - a.createdAt.getTime(),
+      (a, b) =>
+        Number(a.status !== 'running') - Number(b.status !== 'running') || b.createdAt.getTime() - a.createdAt.getTime(),
     );
     return found.length === 0 ? null : this.order(found[0]!.id);
   }
@@ -646,7 +672,9 @@ export class LiteCombat {
     if (bonus !== undefined)
       for (const one of attacks) {
         one.to_hit += Math.trunc(bonus);
-        one.steps = one.steps.map((step) => (step.step === 'proficiency' ? { step: 'proficiency', value: Math.trunc(bonus) } : step));
+        one.steps = one.steps.map((step) =>
+          step.step === 'proficiency' ? { step: 'proficiency', value: Math.trunc(bonus) } : step,
+        );
       }
     return {
       combatant: await this.fillHitPoints(combatant, resources),
@@ -666,7 +694,12 @@ export class LiteCombat {
       if (other.id === combatant.id || other.isDefeated || other.personId === null) continue;
       const who = await this.world.person(other.personId);
       if (who === null) continue;
-      targets.push({ person_id: who.id, name: other.name || who.name || '', hostile: hostileBetween(own, personId, other.personId), hp: other.hp });
+      targets.push({
+        person_id: who.id,
+        name: other.name || who.name || '',
+        hostile: hostileBetween(own, personId, other.personId),
+        hp: other.hp,
+      });
     }
     const turn = encounter.status === 'running' && encounter.currentCombatantId === combatant.id;
     const ids = targets.map((one) => one.person_id);
@@ -710,8 +743,10 @@ export class LiteCombat {
       else if (kept > 0 && before === 0) conditions = conditions.filter((one) => one !== atZero);
     }
     const data = { hp: kept, conditions: conditions.length > 0 ? JSON.stringify(conditions) : null };
-    if (row === undefined) await this.store.vttCharacterState.create({ data: { personId: person.id, ...data, createdById: this.world.owner } });
-    else await this.store.vttCharacterState.update({ where: { id: row.id }, data: { ...data, updatedById: this.world.owner } });
+    if (row === undefined)
+      await this.store.vttCharacterState.create({ data: { personId: person.id, ...data, createdById: this.world.owner } });
+    else
+      await this.store.vttCharacterState.update({ where: { id: row.id }, data: { ...data, updatedById: this.world.owner } });
     for (const one of await this.store.vttCombatant.findMany({ where: { personId: person.id } })) {
       const fight = await this.store.vttEncounter.findUnique({ where: { id: one.encounterId } });
       if (fight !== null && fight.status !== 'ended' && one.hpMax !== null)
@@ -719,11 +754,21 @@ export class LiteCombat {
     }
   }
 
-  async act(encounterId: string, given: { person_id: string; action_id: string; target_ids: string[]; use_reaction?: boolean; slot_level?: number | null }) {
+  async act(
+    encounterId: string,
+    given: {
+      person_id: string;
+      action_id: string;
+      target_ids: string[];
+      use_reaction?: boolean;
+      slot_level?: number | null;
+    },
+  ) {
     const encounter = await this.encounter(encounterId);
     const options = await this.options(encounterId, given.person_id);
     const action = options.actions.find((one) => one.id === given.action_id);
-    if (action === undefined) throw new BuilderError("That isn't one of this combatant's actions now; combat_options lists them");
+    if (action === undefined)
+      throw new BuilderError("That isn't one of this combatant's actions now; combat_options lists them");
     if (given.use_reaction) {
       if (!options.reaction.available) throw new BuilderError('Its reaction is already used this round');
     } else if (!options.action_available)
@@ -734,7 +779,12 @@ export class LiteCombat {
     const pack = await this.pack(encounter);
     const { combatant, attacks } = await this.fighter(encounter, pack, given.person_id);
     const { combatant: target, ac } = await this.fighter(encounter, pack, given.target_ids[0]!);
-    const outcome = resolveAttack(pack, attacks.find((one) => one.id === action.id)!, ac, this.draw);
+    const outcome = resolveAttack(
+      pack,
+      attacks.find((one) => one.id === action.id)!,
+      ac,
+      this.draw,
+    );
     await this.store.vttCombatant.update({
       where: { id: combatant.id },
       data: given.use_reaction ? { reactionRound: encounter.round } : { actionRound: encounter.round },
@@ -801,7 +851,10 @@ export class LiteCombat {
     await this.store.vttCombatant.delete({ where: { id: found.id } });
   }
 
-  async setCombatant(combatantId: string, given: { name?: string | null; initiative?: number | null; is_defeated?: boolean; is_hidden?: boolean }) {
+  async setCombatant(
+    combatantId: string,
+    given: { name?: string | null; initiative?: number | null; is_defeated?: boolean; is_hidden?: boolean },
+  ) {
     const found = combatantId ? await this.store.vttCombatant.findUnique({ where: { id: combatantId } }) : null;
     if (found === null) throw notFound('CombatantModel');
     await this.encounter(found.encounterId).catch(() => {

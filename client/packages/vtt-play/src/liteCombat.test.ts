@@ -113,7 +113,11 @@ describe('lite combat routes', () => {
     // Initiative: Corin d20 15 (+2 Dex), roll-off 3; the orc d20 5 (+0), roll-off 7.
     // Corin's Longsword: d20 12 + 3 Str + 2 Proficiency = 17 against AC 13; 1d8 8 + 3 = 11.
     const { lite, give, states, combatants } = await table(dice(15, 3, 5, 7, 12, 8));
-    for (const [slug, value] of [['strength', 16], ['dexterity', 14]] as const) await give('corin', 'characteristic', slug, value);
+    for (const [slug, value] of [
+      ['strength', 16],
+      ['dexterity', 14],
+    ] as const)
+      await give('corin', 'characteristic', slug, value);
     await give('corin', 'resource', 'hit-points', 12);
     await give('corin', 'resource', 'level', 1);
     await give('corin', 'weapon', 'longsword');
@@ -123,7 +127,11 @@ describe('lite combat routes', () => {
 
     const begun = await lite.encounterBegin.POST(
       call('POST', 'encounter/begin', {
-        begin: { campaign_id: 'c1', person_ids: ['corin', 'orc'], dispositions: { orc: { disposition: 'hostile', hostile_to: ['corin'] } } },
+        begin: {
+          campaign_id: 'c1',
+          person_ids: ['corin', 'orc'],
+          dispositions: { orc: { disposition: 'hostile', hostile_to: ['corin'] } },
+        },
       }),
     );
     expect(begun.status).toBe(200);
@@ -136,7 +144,9 @@ describe('lite combat routes', () => {
     expect(fight.current_combatant_id).toBe(fight.combatants[0]!.id);
     expect(combatants.rows.map((one) => one.hp)).toEqual([12, 5]);
 
-    const current = (await (await lite.encounterCurrent.POST(call('POST', 'encounter/current', { current: { campaign_id: 'c1' } }))).json()) as Order;
+    const current = (await (
+      await lite.encounterCurrent.POST(call('POST', 'encounter/current', { current: { campaign_id: 'c1' } }))
+    ).json()) as Order;
     expect(current.encounter.id).toBe(fight.id);
 
     type Options = {
@@ -148,7 +158,10 @@ describe('lite combat routes', () => {
       };
     };
     const options = (await (
-      await lite.encounterOptions.POST(call('POST', `encounter/${fight.id}/options`, { combat_options: { person_id: 'corin' } }), at(fight.id))
+      await lite.encounterOptions.POST(
+        call('POST', `encounter/${fight.id}/options`, { combat_options: { person_id: 'corin' } }),
+        at(fight.id),
+      )
     ).json()) as Options;
     expect([options.combat_options.turn, options.combat_options.action_available]).toEqual([true, true]);
     expect(options.combat_options.actions.map((one) => [one.id, one.summary])).toEqual([
@@ -187,9 +200,13 @@ describe('lite combat routes', () => {
     });
     // The orc's hit points outlast the fight; an npc gains no at-zero condition.
     expect(states.rows.map((one) => [one.personId, one.hp, one.conditions])).toEqual([['orc', 0, null]]);
-    const after = (await (await lite.encounterOrder.GET(call('GET', `encounter/${fight.id}/order`), at(fight.id))).json()) as Order;
+    const after = (await (
+      await lite.encounterOrder.GET(call('GET', `encounter/${fight.id}/order`), at(fight.id))
+    ).json()) as Order;
     expect(after.encounter.status).toBe('ended');
-    const none = (await (await lite.encounterCurrent.POST(call('POST', 'encounter/current', { current: { campaign_id: 'c1' } }))).json()) as {
+    const none = (await (
+      await lite.encounterCurrent.POST(call('POST', 'encounter/current', { current: { campaign_id: 'c1' } }))
+    ).json()) as {
       encounter: unknown;
     };
     expect(none.encounter).toBeNull();
@@ -219,7 +236,11 @@ describe('lite combat routes', () => {
     expect([ogre!.person_id, corin!.person_id]).toEqual(['ogre', 'corin']);
 
     const turn = async () =>
-      ((await (await lite.encounterNext.POST(call('POST', `encounter/${fight.id}/next`, { control: {} }), at(fight.id))).json()) as Order).encounter;
+      (
+        (await (
+          await lite.encounterNext.POST(call('POST', `encounter/${fight.id}/next`, { control: {} }), at(fight.id))
+        ).json()) as Order
+      ).encounter;
     expect([(await turn()).current_combatant_id, fight.round]).toEqual([corin!.id, 1]);
     const second = await turn();
     expect([second.current_combatant_id, second.round]).toEqual([ogre!.id, 2]);
@@ -232,12 +253,21 @@ describe('lite combat routes', () => {
         at(fight.id),
       )
     ).json()) as { combat_action: Record<string, unknown> };
-    expect(struck.combat_action).toMatchObject({ hit: true, critical: true, natural_roll: 20, damage: 28, target_hp: 0, encounter_ended: true });
+    expect(struck.combat_action).toMatchObject({
+      hit: true,
+      critical: true,
+      natural_roll: 20,
+      damage: 28,
+      target_hp: 0,
+      encounter_ended: true,
+    });
     expect(states.rows.map((one) => [one.personId, one.hp, one.conditions])).toEqual([['corin', 0, '["Unconscious"]']]);
 
     // The next fight starts Corin at 0, defeated, and the ogre acts first.
     const again = (await (
-      await lite.encounterBegin.POST(call('POST', 'encounter/begin', { begin: { campaign_id: 'c1', person_ids: ['corin', 'ogre'] } }))
+      await lite.encounterBegin.POST(
+        call('POST', 'encounter/begin', { begin: { campaign_id: 'c1', person_ids: ['corin', 'ogre'] } }),
+      )
     ).json()) as Order;
     const down = again.encounter.combatants.find((one) => one.person_id === 'corin')!;
     expect(down.is_defeated).toBe(true);
@@ -257,20 +287,29 @@ describe('lite combat routes', () => {
     };
     expect(listed.encounters.map((one) => one.id)).toEqual([encounter.id]);
 
-    const added = await lite.combatants.POST(call('POST', 'combatant', { combatant: { encounter_id: encounter.id, person_id: 'orc' } }));
+    const added = await lite.combatants.POST(
+      call('POST', 'combatant', { combatant: { encounter_id: encounter.id, person_id: 'orc' } }),
+    );
     expect(added.status).toBe(201);
     const { combatant } = (await added.json()) as { combatant: { id: string; name: string } };
     expect(combatant.name).toBe('Orc');
-    const elsewhere = await lite.combatants.POST(call('POST', 'combatant', { combatant: { encounter_id: encounter.id, person_id: 'wren' } }));
+    const elsewhere = await lite.combatants.POST(
+      call('POST', 'combatant', { combatant: { encounter_id: encounter.id, person_id: 'wren' } }),
+    );
     expect(elsewhere.status).toBe(422);
 
     const set = (await (
-      await lite.combatant.PUT(call('PUT', `combatant/${combatant.id}`, { combatant: { initiative: 14, is_hidden: true } }), at(combatant.id))
+      await lite.combatant.PUT(
+        call('PUT', `combatant/${combatant.id}`, { combatant: { initiative: 14, is_hidden: true } }),
+        at(combatant.id),
+      )
     ).json()) as { combatant: { initiative: number; is_hidden: boolean } };
     expect([set.combatant.initiative, set.combatant.is_hidden]).toEqual([14, true]);
     const gone = await lite.combatant.DELETE(call('DELETE', `combatant/${combatant.id}`), at(combatant.id));
     expect(gone.status).toBe(204);
-    const left = (await (await lite.combatants.GET(call('GET', `combatant?encounter_id=${encounter.id}`))).json()) as { combatants: unknown[] };
+    const left = (await (await lite.combatants.GET(call('GET', `combatant?encounter_id=${encounter.id}`))).json()) as {
+      combatants: unknown[];
+    };
     expect(left.combatants).toEqual([]);
   });
 
@@ -280,9 +319,13 @@ describe('lite combat routes', () => {
     expect((await lite.encounterOrder.GET(call('GET', 'encounter/nope/order'), at('nope'))).status).toBe(404);
     const unseen = await lite.encounters.POST(call('POST', 'encounter', { encounter: { campaign_id: 'c9' } }));
     expect(unseen.status).toBe(404);
-    const homebrew = await lite.encounterBegin.POST(call('POST', 'encounter/begin', { begin: { campaign_id: 'c2', person_ids: ['wren'] } }));
+    const homebrew = await lite.encounterBegin.POST(
+      call('POST', 'encounter/begin', { begin: { campaign_id: 'c2', person_ids: ['wren'] } }),
+    );
     expect(homebrew.status).toBe(422);
-    const noStore = await vttLite().encounterCurrent.POST(call('POST', 'encounter/current', { current: { campaign_id: 'c1' } }));
+    const noStore = await vttLite().encounterCurrent.POST(
+      call('POST', 'encounter/current', { current: { campaign_id: 'c1' } }),
+    );
     expect(noStore.status).toBe(501);
     const refusing = vttLite({
       prisma,
@@ -291,7 +334,9 @@ describe('lite combat routes', () => {
       },
     });
     const before = encounters.rows.length;
-    expect((await refusing.encounters.POST(call('POST', 'encounter', { encounter: { campaign_id: 'c1' } }))).status).toBe(403);
+    expect((await refusing.encounters.POST(call('POST', 'encounter', { encounter: { campaign_id: 'c1' } }))).status).toBe(
+      403,
+    );
     expect(encounters.rows).toHaveLength(before);
   });
 });
