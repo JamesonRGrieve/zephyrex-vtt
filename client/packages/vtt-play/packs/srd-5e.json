@@ -151,6 +151,13 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "constitution",
+          "intelligence",
+          "wisdom"
+        ],
+        "multiattack": "The aboleth makes two Tentacle attacks and uses either Consume Memories or Dominate Mind if available.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAboleth0000000"
       },
       {
@@ -185,6 +192,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The adult black dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Melf's Acid Arrow (level 3 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultBlackDrag"
       },
       {
@@ -219,6 +231,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The adult blue dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Shatter.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultBlueDrago"
       },
       {
@@ -255,6 +272,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The adult brass dragon makes three Rend attacks. It can replace one attack with a use of (A) Sleep Breath or (B) Spellcasting to cast Scorching Ray.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultBrassDrag"
       },
       {
@@ -290,6 +312,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The adult bronze dragon makes three Rend attacks. It can replace one attack with a use of (A) Repulsion Breath or (B) Spellcasting to cast Guiding Bolt (level 2 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultBronzeDra"
       },
       {
@@ -325,6 +352,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The adult copper dragon makes three Rend attacks. It can replace one attack with a use of (A) Slowing Breath or (B) Spellcasting to cast Mind Spike (level 4 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultCopperDra"
       },
       {
@@ -361,6 +393,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The adult gold dragon makes three Rend attacks. It can replace one attack with a use of (A) Spellcasting to cast Guiding Bolt (level 2 version) or (B) Weakening Breath.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultGoldDrago"
       },
       {
@@ -397,6 +434,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The adult green dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Mind Spike (level 3 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultGreenDrag"
       },
       {
@@ -431,6 +473,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The adult red dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Scorching Ray.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultRedDragon"
       },
       {
@@ -466,6 +513,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The adult silver dragon makes three Rend attacks. It can replace one attack with a use of (A) Paralyzing Breath or (B) Spellcasting to cast Ice Knife.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultSilverDra"
       },
       {
@@ -500,6 +552,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The adult white dragon makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultWhiteDrag"
       },
       {
@@ -531,6 +588,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": "The air elemental makes two Thunderous Slam attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAirElemental00"
       },
       {
@@ -575,6 +634,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAllosaurus0000"
       },
       {
@@ -609,6 +670,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The ancient black dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Melf's Acid Arrow (level 4 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientBlackDr"
       },
       {
@@ -643,6 +709,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The ancient blue dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Shatter (level 3 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientBlueDra"
       },
       {
@@ -679,6 +750,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The ancient brass dragon makes three Rend attacks. It can replace one attack with a use of (A) Sleep Breath or (B) Spellcasting to cast Scorching Ray (level 3 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientBrassDr"
       },
       {
@@ -714,6 +790,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The ancient bronze dragon makes three Rend. It can replace one attack with a use of (A) Repulsion Breath or (B) Spellcasting to cast Guiding Bolt (level 2 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientBronzeD"
       },
       {
@@ -749,6 +830,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The ancient copper dragon makes three Rend attacks. It can replace one attack with a use of (A) Slowing Breath or (B) Spellcasting to cast Mind Spike (level 5 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientCopperD"
       },
       {
@@ -785,6 +871,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientGoldDra"
       },
       {
@@ -821,6 +909,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The ancient green dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Spellcasting (level 5 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientGreenDr"
       },
       {
@@ -855,6 +948,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The ancient red dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Spellcasting (level 3 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientRedDrag"
       },
       {
@@ -890,6 +988,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The ancient silver dragon makes three Rend attacks. It can replace one attack with a use of (A) Paralyzing Breath or (B) Spellcasting to cast Spellcasting (level 2 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientSilverD"
       },
       {
@@ -924,6 +1027,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The ancient white dragon makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientWhiteDr"
       },
       {
@@ -955,6 +1063,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The animated armor makes two Slam attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAnimatedArmor0"
       },
       {
@@ -986,6 +1096,10 @@
             "ability": "dex"
           }
         ],
+        "saves": [
+          "dexterity"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAnimatedFlying"
       },
       {
@@ -1017,6 +1131,8 @@
             "ability": "str"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAnimatedRugOfS"
       },
       {
@@ -1048,6 +1164,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAnkheg00000000"
       },
       {
@@ -1079,6 +1197,10 @@
             "ability": null
           }
         ],
+        "saves": [
+          "strength"
+        ],
+        "multiattack": "The ankylosaurus makes two Tail attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAnkylosaurus00"
       },
       {
@@ -1127,6 +1249,8 @@
             "ability": "str"
           }
         ],
+        "saves": [],
+        "multiattack": "The ape makes two Fist attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmApe00000000000"
       },
       {
@@ -1160,6 +1284,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The archelon makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmArchelon000000"
       },
       {
@@ -1195,6 +1321,11 @@
             "ability": "int"
           }
         ],
+        "saves": [
+          "intelligence",
+          "wisdom"
+        ],
+        "multiattack": "The archmage makes four Arcane Burst attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmArchmage000000"
       },
       {
@@ -1251,6 +1382,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "intelligence"
+        ],
+        "multiattack": "The assassin makes three attacks, using Shortsword or Light Crossbow in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAssassin000000"
       },
       {
@@ -1270,6 +1406,8 @@
         "hp": 10,
         "ac": 9,
         "attacks": [],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAwakenedShrub0"
       },
       {
@@ -1301,6 +1439,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAwakenedTree00"
       },
       {
@@ -1332,6 +1472,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAxeBeak0000000"
       },
       {
@@ -1363,6 +1505,10 @@
             "ability": null
           }
         ],
+        "saves": [
+          "constitution"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAzerSentinel00"
       },
       {
@@ -1394,6 +1540,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBaboon00000000"
       },
       {
@@ -1415,6 +1563,8 @@
         "hp": 5,
         "ac": 11,
         "attacks": [],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBadger00000000"
       },
       {
@@ -1459,6 +1609,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "constitution",
+          "wisdom"
+        ],
+        "multiattack": "The balor makes one Flame Whip attack and one Lightning Blade attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBalor000000000"
       },
       {
@@ -1511,6 +1666,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBandit00000000"
       },
       {
@@ -1565,6 +1722,12 @@
             "ability": null
           }
         ],
+        "saves": [
+          "strength",
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The bandit captain makes two attacks, using Scimitar and Pistol in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBanditCaptain0"
       },
       {
@@ -1611,6 +1774,13 @@
             "ability": null
           }
         ],
+        "saves": [
+          "strength",
+          "constitution",
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": "The barbed devil makes one Claws attack and one Tail attack, or it makes two Hurl Flame attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBarbedDevil000"
       },
       {
@@ -1642,6 +1812,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBasilisk000000"
       },
       {
@@ -1661,6 +1833,8 @@
         "hp": 1,
         "ac": 12,
         "attacks": [],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBat00000000000"
       },
       {
@@ -1707,6 +1881,12 @@
             "ability": null
           }
         ],
+        "saves": [
+          "strength",
+          "constitution",
+          "charisma"
+        ],
+        "multiattack": "The bearded devil makes one Beard attack and one Infernal Glaive attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBeardedDevil00"
       },
       {
@@ -1741,6 +1921,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The behir makes one Bite attack and uses Constrict.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBehir000000000"
       },
       {
@@ -1775,6 +1957,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBerserker00000"
       },
       {
@@ -1808,6 +1992,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The black bear makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBlackBear00000"
       },
       {
@@ -1842,6 +2028,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The black dragon wyrmling makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBlackDragonWyr"
       },
       {
@@ -1873,6 +2064,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBlackPudding00"
       },
       {
@@ -1907,6 +2100,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBlinkDog000000"
       },
       {
@@ -1940,6 +2135,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBloodHawk00000"
       },
       {
@@ -1974,6 +2171,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The blue dragon wyrmling makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBlueDragonWyrm"
       },
       {
@@ -2005,6 +2207,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBoar0000000000"
       },
       {
@@ -2050,6 +2254,13 @@
             "ability": null
           }
         ],
+        "saves": [
+          "strength",
+          "intelligence",
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": "The bone devil makes two Claw attacks and one Infernal Sting attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBoneDevil00000"
       },
       {
@@ -2084,6 +2295,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBrassDragonWyr"
       },
       {
@@ -2118,6 +2334,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The bronze dragon wyrmling makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBronzeDragonWy"
       },
       {
@@ -2162,6 +2383,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The brown bear makes one Bite attack and one Claw attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBrownBear00000"
       },
       {
@@ -2212,6 +2435,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "constitution",
+          "wisdom"
+        ],
+        "multiattack": "The bugbear stalker makes two Javelin or Morningstar attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBugbearStalker"
       },
       {
@@ -2263,6 +2491,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBugbearWarrior"
       },
       {
@@ -2296,6 +2526,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The bulette makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBulette0000000"
       },
       {
@@ -2327,6 +2559,10 @@
             "ability": null
           }
         ],
+        "saves": [
+          "constitution"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCamel000000000"
       },
       {
@@ -2349,6 +2585,10 @@
         "hp": 2,
         "ac": 12,
         "attacks": [],
+        "saves": [
+          "dexterity"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCat00000000000"
       },
       {
@@ -2405,6 +2645,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The centaur trooper makes two attacks, using Pike or Longbow in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCentaurTrooper"
       },
       {
@@ -2436,6 +2678,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "constitution",
+          "wisdom"
+        ],
+        "multiattack": "The chain devil makes two Chain attacks and uses Conjure Infernal Chain.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmChainDevil0000"
       },
       {
@@ -2491,6 +2738,8 @@
             "ability": "str"
           }
         ],
+        "saves": [],
+        "multiattack": "The chimera makes one Ram attack, one Bite attack, and one Claw attack. It can replace the Claw attack with a use of Fire Breath if available.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmChimera0000000"
       },
       {
@@ -2524,6 +2773,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The chuul makes 2 Pincer attacks and uses Paralyzing Tentacles.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmChuul000000000"
       },
       {
@@ -2555,6 +2806,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The clay golem makes two Slam attacks, or it makes three Slam attacks if it used Hasten this turn.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmClayGolem00000"
       },
       {
@@ -2599,6 +2852,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The cloaker makes one Attach attack and two Tail attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCloaker0000000"
       },
       {
@@ -2647,6 +2902,11 @@
             "ability": "str"
           }
         ],
+        "saves": [
+          "constitution",
+          "wisdom"
+        ],
+        "multiattack": "The cloud giant makes two attacks, using Thunderous Mace or Thundercloud in any combination. It can replace one attack with a use of Spellcasting to cast Spellcasting.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCloudGiant0000"
       },
       {
@@ -2678,6 +2938,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCockatrice0000"
       },
       {
@@ -2711,6 +2973,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCommoner000000"
       },
       {
@@ -2745,6 +3009,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmConstrictorSna"
       },
       {
@@ -2779,6 +3045,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCopperDragonWy"
       },
       {
@@ -2810,6 +3081,11 @@
             "ability": "dex"
           }
         ],
+        "saves": [
+          "constitution",
+          "wisdom"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCouatl00000000"
       },
       {
@@ -2831,6 +3107,8 @@
         "hp": 3,
         "ac": 11,
         "attacks": [],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCrab0000000000"
       },
       {
@@ -2864,6 +3142,10 @@
             "ability": null
           }
         ],
+        "saves": [
+          "constitution"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCrocodile00000"
       },
       {
@@ -2898,6 +3180,10 @@
             "ability": "dex"
           }
         ],
+        "saves": [
+          "wisdom"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCultist0000000"
       },
       {
@@ -2935,6 +3221,10 @@
             "ability": "wis"
           }
         ],
+        "saves": [
+          "wisdom"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCultistFanatic"
       },
       {
@@ -2968,6 +3258,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDarkmantle0000"
       },
       {
@@ -3002,6 +3294,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The death dog makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDeathDog000000"
       },
       {
@@ -3035,6 +3329,8 @@
             "ability": "str"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDeer0000000000"
       },
       {
@@ -3069,6 +3365,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": "The deva makes two Holy Mace attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDeva0000000000"
       },
       {
@@ -3103,6 +3404,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDireWolf000000"
       },
       {
@@ -3134,6 +3437,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The djinni makes three attacks, using Storm Blade or Storm Bolt in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDjinni00000000"
       },
       {
@@ -3168,6 +3476,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": "The doppelganger makes two Slam attacks and uses Unsettling Visage if available.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDoppelganger00"
       },
       {
@@ -3199,6 +3509,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDraftHorse0000"
       },
       {
@@ -3241,6 +3553,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "constitution",
+          "wisdom"
+        ],
+        "multiattack": "The dragon turtle makes three Bite attacks. It can replace one attack with a Tail.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDragonTurtle00"
       },
       {
@@ -3272,6 +3589,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDretch00000000"
       },
       {
@@ -3320,6 +3639,8 @@
             "ability": "str"
           }
         ],
+        "saves": [],
+        "multiattack": "The drider makes three attacks, using Foreleg or Poison Burst in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDrider00000000"
       },
       {
@@ -3355,6 +3676,8 @@
             "ability": "wis"
           }
         ],
+        "saves": [],
+        "multiattack": "The druid makes two attacks, using Vine Staff or Verdant Wisp in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDruid000000000"
       },
       {
@@ -3403,6 +3726,8 @@
             "ability": "cha"
           }
         ],
+        "saves": [],
+        "multiattack": "The dryad makes one Vine Lash or Thorn Burst attack, and it can use Spellcasting to cast Spellcasting.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDryad000000000"
       },
       {
@@ -3437,6 +3762,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDustMephit0000"
       },
       {
@@ -3470,6 +3797,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmEagle000000000"
       },
       {
@@ -3515,6 +3844,8 @@
             "ability": "str"
           }
         ],
+        "saves": [],
+        "multiattack": "The earth elemental makes two attacks, using Slam or Rock Launch in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmEarthElemental"
       },
       {
@@ -3546,6 +3877,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": "The efreeti makes three attacks, using Heated Blade or Hurl Flame in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmEfreeti0000000"
       },
       {
@@ -3577,6 +3913,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The elephant makes two Gore attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmElephant000000"
       },
       {
@@ -3610,6 +3948,8 @@
             "ability": "str"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmElk00000000000"
       },
       {
@@ -3646,6 +3986,12 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "constitution",
+          "charisma"
+        ],
+        "multiattack": "The erinyes makes three Withering Sword attacks and can use Entangling Rope.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmErinyes0000000"
       },
       {
@@ -3692,6 +4038,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The ettercap makes one Bite attack and one Claw attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmEttercap000000"
       },
       {
@@ -3738,6 +4086,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The ettin makes one Battleaxe attack and one Morningstar attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmEttin000000000"
       },
       {
@@ -3769,6 +4119,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The fire elemental makes two Burn attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmFireElemental0"
       },
       {
@@ -3820,6 +4172,12 @@
             "ability": "str"
           }
         ],
+        "saves": [
+          "dexterity",
+          "constitution",
+          "charisma"
+        ],
+        "multiattack": "The fire giant makes two attacks, using Flame Sword or Hammer Throw in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmFireGiant00000"
       },
       {
@@ -3851,6 +4209,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The flesh golem makes two Slam attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmFleshGolem0000"
       },
       {
@@ -3882,6 +4242,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmFlyingSnake000"
       },
       {
@@ -3916,6 +4278,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmFrog0000000000"
       },
       {
@@ -3970,6 +4334,12 @@
             "ability": "str"
           }
         ],
+        "saves": [
+          "constitution",
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": "The frost giant makes two attacks, using Frost Axe or Great Bow in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmFrostGiant0000"
       },
       {
@@ -4003,6 +4373,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The gargoyle makes two Claw attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGargoyle000000"
       },
       {
@@ -4034,6 +4406,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGelatinousCube"
       },
       {
@@ -4076,6 +4450,10 @@
             "ability": null
           }
         ],
+        "saves": [
+          "wisdom"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGhast000000000"
       },
       {
@@ -4107,6 +4485,8 @@
             "ability": "cha"
           }
         ],
+        "saves": [],
+        "multiattack": "The ghost makes two Withering Touch attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGhost000000000"
       },
       {
@@ -4149,6 +4529,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": "The ghoul makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGhoul000000000"
       },
       {
@@ -4184,6 +4566,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The giant ape makes two Fist attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantApe000000"
       },
       {
@@ -4217,6 +4601,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantBadger000"
       },
       {
@@ -4248,6 +4634,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantBat000000"
       },
       {
@@ -4279,6 +4667,10 @@
             "ability": null
           }
         ],
+        "saves": [
+          "strength"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantBoar00000"
       },
       {
@@ -4310,6 +4702,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantCentipede"
       },
       {
@@ -4343,6 +4737,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The giant constrictor snake makes one Bite attack and uses Constrict.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantConstrict"
       },
       {
@@ -4376,6 +4772,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantCrab00000"
       },
       {
@@ -4420,6 +4818,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The giant crocodile makes one Bite attack and one Tail attack",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantCrocodile"
       },
       {
@@ -4453,6 +4853,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The giant eagle makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantEagle0000"
       },
       {
@@ -4486,6 +4888,11 @@
             "ability": "str"
           }
         ],
+        "saves": [
+          "strength",
+          "dexterity"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantElk000000"
       },
       {
@@ -4505,6 +4912,8 @@
         "hp": 4,
         "ac": 13,
         "attacks": [],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantFireBeetl"
       },
       {
@@ -4538,6 +4947,8 @@
             "ability": "str"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantFrog00000"
       },
       {
@@ -4571,6 +4982,10 @@
             "ability": "str"
           }
         ],
+        "saves": [
+          "strength"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantGoat00000"
       },
       {
@@ -4604,6 +5019,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantHyena0000"
       },
       {
@@ -4635,6 +5052,10 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantLizard000"
       },
       {
@@ -4669,6 +5090,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantOctopus00"
       },
       {
@@ -4703,6 +5126,10 @@
             "ability": "dex"
           }
         ],
+        "saves": [
+          "wisdom"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantOwl000000"
       },
       {
@@ -4736,6 +5163,10 @@
             "ability": "dex"
           }
         ],
+        "saves": [
+          "dexterity"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantRat000000"
       },
       {
@@ -4778,6 +5209,8 @@
             "ability": "str"
           }
         ],
+        "saves": [],
+        "multiattack": "The giant scorpion makes two Claw attacks and one Sting attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantScorpion0"
       },
       {
@@ -4809,6 +5242,8 @@
             "ability": "str"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantSeahorse0"
       },
       {
@@ -4842,6 +5277,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The giant shark makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantShark0000"
       },
       {
@@ -4876,6 +5313,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantSpider000"
       },
       {
@@ -4907,6 +5346,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantToad00000"
       },
       {
@@ -4940,6 +5381,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantVenomousS"
       },
       {
@@ -4973,6 +5416,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantVulture00"
       },
       {
@@ -5004,6 +5449,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantWasp00000"
       },
       {
@@ -5039,6 +5486,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantWeasel000"
       },
       {
@@ -5073,6 +5522,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantWolfSpide"
       },
       {
@@ -5104,6 +5555,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGibberingMouth"
       },
       {
@@ -5138,6 +5591,13 @@
             "ability": null
           }
         ],
+        "saves": [
+          "strength",
+          "constitution",
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": "The glabrezu makes two Pincer attacks and uses Pummel or Spellcasting.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGlabrezu000000"
       },
       {
@@ -5178,6 +5638,13 @@
             "ability": null
           }
         ],
+        "saves": [
+          "strength",
+          "dexterity",
+          "constitution",
+          "wisdom"
+        ],
+        "multiattack": "The gladiator makes three Spear attacks. It can replace one attack with a use of Shield Bash.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGladiator00000"
       },
       {
@@ -5227,6 +5694,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGnollWarrior00"
       },
       {
@@ -5260,6 +5729,10 @@
             "ability": "str"
           }
         ],
+        "saves": [
+          "strength"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGoat0000000000"
       },
       {
@@ -5313,6 +5786,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The goblin boss makes two attacks, using Scimitar or Shortbow in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGoblinBoss0000"
       },
       {
@@ -5353,6 +5828,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGoblinMinion00"
       },
       {
@@ -5406,6 +5883,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGoblinWarrior0"
       },
       {
@@ -5440,6 +5919,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The gold dragon wyrmling makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGoldDragonWyrm"
       },
       {
@@ -5473,6 +5957,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGorgon00000000"
       },
       {
@@ -5506,6 +5992,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGrayOoze000000"
       },
       {
@@ -5540,6 +6028,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The green dragon wyrmling makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGreenDragonWyr"
       },
       {
@@ -5576,6 +6069,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The green hag makes two Claw attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGreenHag000000"
       },
       {
@@ -5620,6 +6115,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The grick makes one Beak attack and one Tentacles attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGrick000000000"
       },
       {
@@ -5653,6 +6150,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The griffon makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGriffon0000000"
       },
       {
@@ -5688,6 +6187,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGrimlock000000"
       },
       {
@@ -5727,6 +6228,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGuard000000000"
       },
       {
@@ -5777,6 +6280,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The guard captain makes two attacks, using Javelin or Longsword in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGuardCaptain00"
       },
       {
@@ -5812,6 +6317,14 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "constitution",
+          "intelligence",
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": "The guardian naga makes two Bite attacks. It can replace any attack with a use of Poisonous Spittle.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGuardianNaga00"
       },
       {
@@ -5847,6 +6360,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The half-dragon makes two Claw attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHalfdragon0000"
       },
       {
@@ -5878,6 +6396,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHarpy000000000"
       },
       {
@@ -5899,6 +6419,8 @@
         "hp": 1,
         "ac": 13,
         "attacks": [],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHawk0000000000"
       },
       {
@@ -5932,6 +6454,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The hell hound makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHellHound00000"
       },
       {
@@ -5963,6 +6487,12 @@
             "ability": null
           }
         ],
+        "saves": [
+          "strength",
+          "constitution",
+          "wisdom"
+        ],
+        "multiattack": "The hezrou makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHezrou00000000"
       },
       {
@@ -6012,6 +6542,8 @@
             "ability": "str"
           }
         ],
+        "saves": [],
+        "multiattack": "The hill giant makes two attacks, using Tree Club or Trash Lob in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHillGiant00000"
       },
       {
@@ -6045,6 +6577,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The hippogriff makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHippogriff0000"
       },
       {
@@ -6078,6 +6612,10 @@
             "ability": null
           }
         ],
+        "saves": [
+          "strength"
+        ],
+        "multiattack": "The hippopotamus makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHippopotamus00"
       },
       {
@@ -6130,6 +6668,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The hobgoblin captain makes two attacks, using Greatsword or Longbow in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHobgoblinCapta"
       },
       {
@@ -6179,6 +6719,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHobgoblinWarri"
       },
       {
@@ -6198,6 +6740,11 @@
         "hp": 4,
         "ac": 13,
         "attacks": [],
+        "saves": [
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHomunculus0000"
       },
       {
@@ -6243,6 +6790,13 @@
             "ability": "cha"
           }
         ],
+        "saves": [
+          "strength",
+          "dexterity",
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": "The horned devil makes three attacks, using Searing Fork or Hurl Flame in any combination. It can replace one attack with a use of Infernal Tail.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHornedDevil000"
       },
       {
@@ -6276,6 +6830,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHunterShark000"
       },
       {
@@ -6309,6 +6865,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The hydra makes as many Bite attacks as it has heads.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHydra000000000"
       },
       {
@@ -6342,6 +6900,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHyena000000000"
       },
       {
@@ -6391,6 +6951,13 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "constitution",
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": "The ice devil makes three Ice Spear attacks. It can replace one attack with a Tail attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmIceDevil000000"
       },
       {
@@ -6425,6 +6992,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmIceMephit00000"
       },
       {
@@ -6460,6 +7029,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmImp00000000000"
       },
       {
@@ -6497,6 +7068,8 @@
             "ability": "cha"
           }
         ],
+        "saves": [],
+        "multiattack": "The incubus makes two Restless Touch attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmIncubus0000000"
       },
       {
@@ -6531,6 +7104,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": "The invisible stalker makes three Wind Swipe attacks. It can replace one attack with a use of Vortex.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmInvisibleStalk"
       },
       {
@@ -6562,6 +7137,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The iron golem makes two attack, using Bladed Arm or Fiery Bolt in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmIronGolem00000"
       },
       {
@@ -6596,6 +7173,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmJackal00000000"
       },
       {
@@ -6630,6 +7209,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmKillerWhale000"
       },
       {
@@ -6683,6 +7264,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "constitution",
+          "wisdom"
+        ],
+        "multiattack": "The knight makes two attacks, using Greatsword or Heavy Crossbow in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmKnight00000000"
       },
       {
@@ -6721,6 +7307,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmKoboldWarrior0"
       },
       {
@@ -6755,6 +7343,13 @@
             "ability": null
           }
         ],
+        "saves": [
+          "strength",
+          "dexterity",
+          "constitution",
+          "wisdom"
+        ],
+        "multiattack": "The kraken makes two Tentacle attacks and uses Fling, Lightning Strike, or Swallow.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmKraken00000000"
       },
       {
@@ -6790,6 +7385,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The lamia makes two Claw attacks. It can replace one attack with a use of Corrupting Touch.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmLamia000000000"
       },
       {
@@ -6821,6 +7418,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmLemure00000000"
       },
       {
@@ -6868,6 +7467,13 @@
             "ability": "int"
           }
         ],
+        "saves": [
+          "dexterity",
+          "constitution",
+          "intelligence",
+          "wisdom"
+        ],
+        "multiattack": "The lich makes three attacks, using Eldritch Burst or Paralyzing Touch in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmLich0000000000"
       },
       {
@@ -6902,6 +7508,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The lion makes two Rend attacks. It can replace one attack with a use of Roar.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmLion0000000000"
       },
       {
@@ -6933,6 +7541,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmLizard00000000"
       },
       {
@@ -6968,6 +7578,11 @@
             "ability": "int"
           }
         ],
+        "saves": [
+          "intelligence",
+          "wisdom"
+        ],
+        "multiattack": "The mage makes three Arcane Burst attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMage0000000000"
       },
       {
@@ -7001,6 +7616,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMagmaMephit000"
       },
       {
@@ -7032,6 +7649,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMagmin00000000"
       },
       {
@@ -7063,6 +7682,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "strength",
+          "constitution"
+        ],
+        "multiattack": "The mammoth makes two Gore attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMammoth0000000"
       },
       {
@@ -7108,6 +7732,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": "The manticore makes three attacks, using Rend or Tail Spike in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmManticore00000"
       },
       {
@@ -7143,6 +7769,13 @@
             "ability": "dex"
           }
         ],
+        "saves": [
+          "strength",
+          "constitution",
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": "The marilith makes six Pact Blade attacks and uses Constrict.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMarilith000000"
       },
       {
@@ -7176,6 +7809,10 @@
             "ability": null
           }
         ],
+        "saves": [
+          "wisdom"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMastiff0000000"
       },
       {
@@ -7236,6 +7873,10 @@
             "ability": "cha"
           }
         ],
+        "saves": [
+          "wisdom"
+        ],
+        "multiattack": "The medusa makes two Claw attacks and one Snake Hair attack, or it makes three Poison Ray attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMedusa00000000"
       },
       {
@@ -7270,6 +7911,8 @@
             "ability": "none"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMerfolkSkirmis"
       },
       {
@@ -7326,6 +7969,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The merrow makes two attacks, using Bite, Claw, or Harpoon in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMerrow00000000"
       },
       {
@@ -7370,6 +8015,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMimic000000000"
       },
       {
@@ -7419,6 +8066,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMinotaurOfBaph"
       },
       {
@@ -7461,6 +8110,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMinotaurSkelet"
       },
       {
@@ -7492,6 +8143,10 @@
             "ability": null
           }
         ],
+        "saves": [
+          "strength"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMule0000000000"
       },
       {
@@ -7523,6 +8178,10 @@
             "ability": "str"
           }
         ],
+        "saves": [
+          "wisdom"
+        ],
+        "multiattack": "The mummy makes two Rotting Fist attacks and uses Dreadful Glare.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMummy000000000"
       },
       {
@@ -7572,6 +8231,11 @@
             "ability": "str"
           }
         ],
+        "saves": [
+          "intelligence",
+          "wisdom"
+        ],
+        "multiattack": "The mummy lord makes one Rotting Fist or Channel Negative Energy attack, and it uses Dreadful Glare.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMummyLord00000"
       },
       {
@@ -7603,6 +8267,13 @@
             "ability": null
           }
         ],
+        "saves": [
+          "constitution",
+          "intelligence",
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": "The nalfeshnee makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmNalfeshnee0000"
       },
       {
@@ -7639,6 +8310,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The night hag makes two Claw attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmNightHag000000"
       },
       {
@@ -7670,6 +8343,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmNightmare00000"
       },
       {
@@ -7707,6 +8382,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmNoble000000000"
       },
       {
@@ -7738,6 +8415,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmOchreJelly0000"
       },
       {
@@ -7760,6 +8439,8 @@
         "hp": 3,
         "ac": 12,
         "attacks": [],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmOctopus0000000"
       },
       {
@@ -7809,6 +8490,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmOgre0000000000"
       },
       {
@@ -7840,6 +8523,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "intelligence",
+          "wisdom"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmOgreZombie0000"
       },
       {
@@ -7889,6 +8577,13 @@
             "ability": "cha"
           }
         ],
+        "saves": [
+          "dexterity",
+          "constitution",
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": "The oni makes two Claw or Nightmare Ray attacks. It can replace one attack with a use of Spellcasting.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmOni00000000000"
       },
       {
@@ -7931,6 +8626,10 @@
             "ability": null
           }
         ],
+        "saves": [
+          "constitution"
+        ],
+        "multiattack": "The otyugh makes one Bite attack and two Tentacle attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmOtyugh00000000"
       },
       {
@@ -7953,6 +8652,8 @@
         "hp": 1,
         "ac": 11,
         "attacks": [],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmOwl00000000000"
       },
       {
@@ -7986,6 +8687,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The owlbear makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmOwlbear0000000"
       },
       {
@@ -8020,6 +8723,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPanther0000000"
       },
       {
@@ -8053,6 +8758,13 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "constitution",
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPegasus0000000"
       },
       {
@@ -8086,6 +8798,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": "The phase spider makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPhaseSpider000"
       },
       {
@@ -8117,6 +8831,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPiranha0000000"
       },
       {
@@ -8155,6 +8871,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "charisma"
+        ],
+        "multiattack": "The pirate makes two Dagger attacks. It can replace one attack with a use of Enthralling Panache.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPirate00000000"
       },
       {
@@ -8208,6 +8929,13 @@
             "ability": null
           }
         ],
+        "saves": [
+          "strength",
+          "dexterity",
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": "The pirate captain makes three attacks, using Rapier or Pistol in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPirateCaptain0"
       },
       {
@@ -8264,6 +8992,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The pit fiend makes one Bite attack, two Devilish Claw attacks, and one Fiery Mace attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPitFiend000000"
       },
       {
@@ -8297,6 +9030,13 @@
             "ability": "str"
           }
         ],
+        "saves": [
+          "strength",
+          "constitution",
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": "The planetar makes three Radiant Sword attacks or uses Holy Burst twice.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPlanetar000000"
       },
       {
@@ -8331,6 +9071,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPlesiosaurus00"
       },
       {
@@ -8365,6 +9107,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The polar bear makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPolarBear00000"
       },
       {
@@ -8396,6 +9140,10 @@
             "ability": null
           }
         ],
+        "saves": [
+          "strength"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPony0000000000"
       },
       {
@@ -8445,6 +9193,8 @@
             "ability": "wis"
           }
         ],
+        "saves": [],
+        "multiattack": "The priest makes two attacks, using Mace or Radiant Flame in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPriest00000000"
       },
       {
@@ -8493,6 +9243,8 @@
             "ability": "wis"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPriestAcolyte0"
       },
       {
@@ -8527,6 +9279,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": "The pseudodragon makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPseudodragon00"
       },
       {
@@ -8560,6 +9314,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPteranodon0000"
       },
       {
@@ -8602,6 +9358,11 @@
             "ability": "str"
           }
         ],
+        "saves": [
+          "constitution",
+          "wisdom"
+        ],
+        "multiattack": "The purple worm makes one Bite attack and one Tail Stinger attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPurpleWorm0000"
       },
       {
@@ -8635,6 +9396,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmQuasit00000000"
       },
       {
@@ -8670,6 +9433,8 @@
             "ability": "cha"
           }
         ],
+        "saves": [],
+        "multiattack": "The rakshasa makes three Cursed Touch attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRakshasa000000"
       },
       {
@@ -8691,6 +9456,8 @@
         "hp": 1,
         "ac": 10,
         "attacks": [],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRat00000000000"
       },
       {
@@ -8712,6 +9479,8 @@
         "hp": 2,
         "ac": 12,
         "attacks": [],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRaven000000000"
       },
       {
@@ -8746,6 +9515,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The red dragon wyrmling makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRedDragonWyrml"
       },
       {
@@ -8779,6 +9553,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmReefShark00000"
       },
       {
@@ -8810,6 +9586,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRemorhaz000000"
       },
       {
@@ -8841,6 +9619,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRhinoceros0000"
       },
       {
@@ -8872,6 +9652,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRidingHorse000"
       },
       {
@@ -8916,6 +9698,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The roc makes two Beak attacks. It can replace one attack with a Talons attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRoc00000000000"
       },
       {
@@ -8950,6 +9737,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The roper makes two Tentacle attacks, uses Reel, and makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRoper000000000"
       },
       {
@@ -8981,6 +9770,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The rust monster makes one Bite attack and uses Antennae twice.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRustMonster000"
       },
       {
@@ -9015,6 +9806,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "strength",
+          "dexterity"
+        ],
+        "multiattack": "The saber-toothed tiger makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSabertoothedTi"
       },
       {
@@ -9048,6 +9844,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The sahuagin warrior makes two Claw attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSahuaginWarrio"
       },
       {
@@ -9082,6 +9880,8 @@
             "ability": "str"
           }
         ],
+        "saves": [],
+        "multiattack": "The salamander makes two Flame Spear attacks. It can replace one attack with a use of Constrict.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSalamander0000"
       },
       {
@@ -9117,6 +9917,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSatyr000000000"
       },
       {
@@ -9136,6 +9938,8 @@
         "hp": 1,
         "ac": 11,
         "attacks": [],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmScorpion000000"
       },
       {
@@ -9193,6 +9997,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The scout makes two attacks, using Shortsword and Longbow in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmScout000000000"
       },
       {
@@ -9224,6 +10030,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSeaHag00000000"
       },
       {
@@ -9246,6 +10054,8 @@
         "hp": 1,
         "ac": 12,
         "attacks": [],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSeahorse000000"
       },
       {
@@ -9279,6 +10089,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmShadow00000000"
       },
       {
@@ -9310,6 +10122,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The shambling mound makes three Charged Tendril attacks. It can replace one attack with a use of Engulf.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmShamblingMound"
       },
       {
@@ -9341,6 +10155,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The shield guardian makes two Fist attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmShieldGuardian"
       },
       {
@@ -9360,6 +10176,8 @@
         "hp": 13,
         "ac": 5,
         "attacks": [],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmShriekerFungus"
       },
       {
@@ -9394,6 +10212,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The silver dragon wyrmling makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSilverDragonWy"
       },
       {
@@ -9445,6 +10268,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSkeleton000000"
       },
       {
@@ -9478,6 +10303,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The solar makes two Flying Sword attacks. It can replace one attack with a use of Slaying Bow.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSolar000000000"
       },
       {
@@ -9497,6 +10324,8 @@
         "hp": 22,
         "ac": 12,
         "attacks": [],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSpecter0000000"
       },
       {
@@ -9533,6 +10362,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The sphinx of lore makes three Claw attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSphinxOfLore00"
       },
       {
@@ -9568,6 +10399,13 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "constitution",
+          "intelligence",
+          "wisdom"
+        ],
+        "multiattack": "The sphinx of valor makes two Claw attacks and uses Roar.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSphinxOfValor0"
       },
       {
@@ -9603,6 +10441,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSphinxOfWonder"
       },
       {
@@ -9624,6 +10464,8 @@
         "hp": 1,
         "ac": 12,
         "attacks": [],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSpider00000000"
       },
       {
@@ -9669,6 +10511,13 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "constitution",
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": "The spirit naga makes three attacks, using Bite or Necrotic Ray in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSpiritNaga0000"
       },
       {
@@ -9703,6 +10552,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSprite00000000"
       },
       {
@@ -9762,6 +10613,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSpy00000000000"
       },
       {
@@ -9795,6 +10648,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSteamMephit000"
       },
       {
@@ -9826,6 +10681,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmStirge00000000"
       },
       {
@@ -9875,6 +10732,12 @@
             "ability": "str"
           }
         ],
+        "saves": [
+          "dexterity",
+          "constitution",
+          "wisdom"
+        ],
+        "multiattack": "The stone giant makes two attacks, using Stone Club or Boulder in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmStoneGiant0000"
       },
       {
@@ -9920,6 +10783,8 @@
             "ability": "str"
           }
         ],
+        "saves": [],
+        "multiattack": "The stone golem makes two attacks, using Slam or Force Bolt in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmStoneGolem0000"
       },
       {
@@ -9970,6 +10835,13 @@
             "ability": "str"
           }
         ],
+        "saves": [
+          "strength",
+          "constitution",
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": "The storm giant makes two attacks, using Storm Sword or Thunderbolt in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmStormGiant0000"
       },
       {
@@ -10007,6 +10879,8 @@
             "ability": "cha"
           }
         ],
+        "saves": [],
+        "multiattack": "The succubus makes one Fiendish Touch attack and uses Charm or Draining Kiss.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSuccubus000000"
       },
       {
@@ -10038,6 +10912,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSwarmOfBats000"
       },
       {
@@ -10069,6 +10945,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSwarmOfCrawlin"
       },
       {
@@ -10100,6 +10978,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSwarmOfInsects"
       },
       {
@@ -10131,6 +11011,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSwarmOfPiranha"
       },
       {
@@ -10162,6 +11044,10 @@
             "ability": "dex"
           }
         ],
+        "saves": [
+          "dexterity"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSwarmOfRats000"
       },
       {
@@ -10195,6 +11081,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSwarmOfRavens0"
       },
       {
@@ -10226,6 +11114,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSwarmOfVenomou"
       },
       {
@@ -10281,6 +11171,13 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "intelligence",
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": "The tarrasque makes one Bite attack and three other attacks, using Claw or Tail in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmTarrasque00000"
       },
       {
@@ -10315,6 +11212,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmTiger000000000"
       },
       {
@@ -10365,6 +11264,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmTough000000000"
       },
       {
@@ -10417,6 +11318,12 @@
             "ability": null
           }
         ],
+        "saves": [
+          "strength",
+          "constitution",
+          "charisma"
+        ],
+        "multiattack": "The tough boss makes two attacks, using Warhammer or Heavy Crossbow in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmToughBoss00000"
       },
       {
@@ -10462,6 +11369,8 @@
             "ability": "str"
           }
         ],
+        "saves": [],
+        "multiattack": "The treant makes two mmSlam0000000000 attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmTreant00000000"
       },
       {
@@ -10493,6 +11402,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The triceratops makes two Gore attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmTriceratops000"
       },
       {
@@ -10526,6 +11437,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The troll makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmTroll000000000"
       },
       {
@@ -10557,6 +11470,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmTrollLimb00000"
       },
       {
@@ -10601,6 +11516,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "strength",
+          "wisdom"
+        ],
+        "multiattack": "The tyrannosaurus rex makes one Bite attack and one Tail attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmTyrannosaurusR"
       },
       {
@@ -10643,6 +11563,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The unicorn makes one Hooves attack and one Radiant Horn attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmUnicorn0000000"
       },
       {
@@ -10677,6 +11599,13 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "constitution",
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmVampire0000000"
       },
       {
@@ -10719,6 +11648,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The vampire familiar makes two Umbral Dagger attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmVampireFamilia"
       },
       {
@@ -10764,6 +11698,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The vampire spawn makes two Claw attacks and uses Bite.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmVampireSpawn00"
       },
       {
@@ -10795,6 +11734,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmVenomousSnake0"
       },
       {
@@ -10826,6 +11767,8 @@
             "ability": "none"
           }
         ],
+        "saves": [],
+        "multiattack": "The violet fungus makes two Rotting Touch attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmVioletFungus00"
       },
       {
@@ -10857,6 +11800,12 @@
             "ability": "str"
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom",
+          "charisma"
+        ],
+        "multiattack": "The vrock makes two Shred attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmVrock000000000"
       },
       {
@@ -10890,6 +11839,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmVulture0000000"
       },
       {
@@ -10921,6 +11872,10 @@
             "ability": null
           }
         ],
+        "saves": [
+          "wisdom"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWarhorse000000"
       },
       {
@@ -10952,6 +11907,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWarhorseSkelet"
       },
       {
@@ -10989,6 +11946,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWarriorInfantr"
       },
       {
@@ -11045,6 +12004,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The warrior veteran makes two Greatsword or Heavy Crossbow attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWarriorVeteran"
       },
       {
@@ -11076,6 +12037,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The water elemental makes two Slam attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWaterElemental"
       },
       {
@@ -11099,6 +12062,8 @@
         "hp": 1,
         "ac": 13,
         "attacks": [],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWeasel00000000"
       },
       {
@@ -11160,6 +12125,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The werebear makes two attacks, using Handaxe or Rend in any combination. It can replace one attack with a Bite attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWerebear000000"
       },
       {
@@ -11220,6 +12187,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The wereboar makes two attacks, using Javelin or Tusk in any combination. It can replace one attack with a Gore attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWereboar000000"
       },
       {
@@ -11283,6 +12252,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": "The wererat makes two attacks, using Scratch or Hand Crossbow in any combination. It can replace one attack with a Bite attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWererat0000000"
       },
       {
@@ -11346,6 +12317,8 @@
             "ability": "str"
           }
         ],
+        "saves": [],
+        "multiattack": "The weretiger two attacks, using Scratch or Longbow in any combination. It can replace one attack with a Bite attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWeretiger00000"
       },
       {
@@ -11409,6 +12382,8 @@
             "ability": "str"
           }
         ],
+        "saves": [],
+        "multiattack": "The werewolf makes two attacks, using Scratch or Longbow in any combination. It can replace one attack with a Bite attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWerewolf000000"
       },
       {
@@ -11443,6 +12418,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The white dragon wyrmling makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWhiteDragonWyr"
       },
       {
@@ -11495,6 +12475,8 @@
             "ability": "dex"
           }
         ],
+        "saves": [],
+        "multiattack": "The wight makes two attacks, using Necrotic Sword or Necrotic Bow in any combination. It can replace one attack with a use of Life Drain.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWight000000000"
       },
       {
@@ -11526,6 +12508,8 @@
             "ability": "wis"
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWillowisp00000"
       },
       {
@@ -11560,6 +12544,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWinterWolf0000"
       },
       {
@@ -11594,6 +12580,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWolf0000000000"
       },
       {
@@ -11627,6 +12615,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWorg0000000000"
       },
       {
@@ -11646,6 +12636,8 @@
         "hp": 67,
         "ac": 13,
         "attacks": [],
+        "saves": [],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWraith00000000"
       },
       {
@@ -11690,6 +12682,8 @@
             "ability": "str"
           }
         ],
+        "saves": [],
+        "multiattack": "The wyvern makes one Bite attack and one Sting attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWyvern00000000"
       },
       {
@@ -11735,6 +12729,8 @@
             "ability": null
           }
         ],
+        "saves": [],
+        "multiattack": "The xorn makes one Bite attack and three Claw attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmXorn0000000000"
       },
       {
@@ -11769,6 +12765,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The young black dragon makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungBlackDrag"
       },
       {
@@ -11803,6 +12804,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The young blue dragon makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungBlueDrago"
       },
       {
@@ -11838,6 +12844,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The young brass dragon makes three Rend attacks. It can replace two attacks with a use of Sleep Breath.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungBrassDrag"
       },
       {
@@ -11873,6 +12884,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The young bronze dragon makes three Rend attacks. It can replace one attack with a use of Repulsion Breath.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungBronzeDra"
       },
       {
@@ -11908,6 +12924,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The young copper dragon makes three Rend attacks. It can replace one attack with a use of Slowing Breath.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungCopperDra"
       },
       {
@@ -11944,6 +12965,11 @@
             "ability": "str"
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The young gold dragon makes three Rend attacks. It can replace one attack with a use of Weakening Breath.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungGoldDrago"
       },
       {
@@ -11979,6 +13005,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The young green dragon makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungGreenDrag"
       },
       {
@@ -12013,6 +13044,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The young red dragon makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungRedDragon"
       },
       {
@@ -12048,6 +13084,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The young silver dragon makes three Rend attacks. It can replace one attack with a use of Paralyzing Breath.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungSilverDra"
       },
       {
@@ -12082,6 +13123,11 @@
             "ability": null
           }
         ],
+        "saves": [
+          "dexterity",
+          "wisdom"
+        ],
+        "multiattack": "The young white dragon makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungWhiteDrag"
       },
       {
@@ -12113,6 +13159,10 @@
             "ability": null
           }
         ],
+        "saves": [
+          "wisdom"
+        ],
+        "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmZombie00000000"
       }
     ],

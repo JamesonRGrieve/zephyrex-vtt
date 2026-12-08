@@ -346,6 +346,40 @@ def _armor_class(document: dict[str, Any]) -> Optional[int]:
     return int(stated.get("value") or 10) + (dex if cap is None else min(dex, int(cap))) + shield
 
 
+def _multiattack(document: dict[str, Any]) -> Optional[str]:
+    """A block's Multiattack text, plain: its references resolved to what they name (the creature's
+    name; an item by its label, its name, or its id among the block's own items; a linked spell by its
+    label). None when it has no Multiattack, or a reference names nothing (the text is then unsure)."""
+    items = document.get("items") or []
+    source = next((item for item in items if item.get("name") == "Multiattack"), None)
+    if source is None:
+        return None
+    text = str(((source.get("system") or {}).get("description") or {}).get("value") or "")
+    by_id = {str(item.get("_id")): str(item.get("name")) for item in items}
+    unresolved = False
+
+    def item(match: re.Match[str]) -> str:
+        nonlocal unresolved
+        label, reference = match.group(2), match.group(1).strip()
+        if label:
+            return f" {label} "
+        if reference.startswith("."):
+            name = by_id.get(reference[1:].split(".")[0])
+        else:
+            name = reference or None
+        if name is None:
+            unresolved = True
+            return " "
+        return f" {name} "
+
+    text = re.sub(r"\[\[lookup @name(?: lowercase)?\]\](?:\{[^}]*\})?", f" {str(document['name']).lower()} ", text)
+    text = re.sub(r"\[\[/item([^\]]*)\]\](?:\{([^}]*)\})?", item, text)
+    text = re.sub(r"@UUID\[[^\]]*\]\{([^}]*)\}", r" \1 ", text)
+    text = re.sub(r"\s+([.,;:])", r"\1", re.sub(r"\s+", " ", _plain(text))).strip()
+    text = re.sub(r"\.(?=[A-Z])", ". ", text)
+    return None if unresolved or "{" in text else text
+
+
 def npc_stat_blocks(root: Path, abilities: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The SRD's creature stat blocks, every type (the humanoids: Commoner, Guard, Bandit…; the
     monsters: Animated Armor, Ghoul, Ghost…), as the 2024 actor pack states them: the creature type,
@@ -383,6 +417,10 @@ def npc_stat_blocks(root: Path, abilities: list[dict[str, Any]]) -> list[dict[st
                 "attacks": [
                     weapon for item in document.get("items") or [] if item.get("type") == "weapon" and (weapon := _weapon(item) or _natural(item))
                 ],
+                # The saving throws it is proficient in (its abilities' own marks).
+                "saves": [short[key] for key, value in (system.get("abilities") or {}).items() if key in short and value.get("proficient")],
+                # Its Multiattack, as its text says it (rpg_combat.Multiattack reads the attacks from it).
+                "multiattack": _multiattack(document),
                 "uuid": f"Compendium.dnd5e.actors24.Actor.{document['_id']}",
             }
         )

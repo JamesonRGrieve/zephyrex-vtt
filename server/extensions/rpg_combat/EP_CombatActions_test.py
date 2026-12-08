@@ -315,8 +315,9 @@ def test_a_monster_built_from_its_srd_block_by_name_fights_with_its_own_attacks_
     _create(server, gm, "disposition", person_id=suit["id"], target_kind="party", attitude="hostile", is_default=True)
     encounter = _run(RPGCombatExtension.start_encounter(str(gm.id), campaign["id"], person_ids=[pip["id"], suit["id"]]))["id"]
     offered = _run(RPGCombatExtension.combat_options(str(gm.id), encounter, suit["id"]))
-    assert offered["hp_max"] == 33 and [one["name"] for one in offered["actions"]] == ["Slam", "Unarmed Strike"]
-    assert offered["actions"][0]["summary"].startswith("+4 to hit, 1d6+2 bludgeoning"), "STR 14, PB 2 at CR 1"
+    assert offered["hp_max"] == 33 and [one["name"] for one in offered["actions"]] == ["Multiattack", "Slam", "Unarmed Strike"]
+    assert offered["actions"][0]["summary"] == "2 Slam attacks", "its block: \"makes two Slam attacks\""
+    assert offered["actions"][1]["summary"].startswith("+4 to hit, 1d6+2 bludgeoning"), "STR 14, PB 2 at CR 1"
 
     for _ in range(300):
         order = _run(RPGCombatExtension.encounter_order(str(gm.id), encounter))
@@ -371,3 +372,42 @@ def test_a_fight_ends_when_no_enemies_are_left_standing_and_not_before(server: T
     ended = _run(RPGCombatExtension.next_turn(str(gm.id), fight["id"]))
     assert (ended["status"], ended["current_combatant_id"]) == ("ended", None), "only Ansel stands: the fight is over"
     assert _run(RPGCombatExtension.current_encounter(str(gm.id), campaign["id"])) is None
+
+
+def test_a_monsters_multiattack_makes_each_of_its_attacks_and_stops_once_its_target_falls(server: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The operator's backlog (multiattack): a creature's block says how many attacks its action makes
+    ("The animated armor makes two Slam attacks"); combat offers that Multiattack and rolls each attack,
+    reporting every one, and spends no more once the target is down."""
+    from zephyrex.extensions.rpg_combat import BLL_RPGCombat
+
+    gm, player = create_user(server), create_user(server)
+    system_id = {one["slug"]: one for one in _run(RPGSystemsExtension.game_systems(str(gm.id)))}["srd-5e"]["id"]
+    campaign = _create(server, gm, "campaign", name="The Armoury", user_id=gm.id, game_system_id=system_id)
+    people = {}
+    for name, hp in (("Pip", 40), ("Tibb", 4)):
+        people[name] = _create(server, gm, "person", name=name, kind="pc", user_id=player.id, campaign_id=campaign["id"])
+        for slug, value in (("strength", 10), ("dexterity", 14), ("hit-points", hp), ("proficiency-bonus", 2)):
+            _create(server, gm, "person_trait", person_id=people[name]["id"], trait_id=_template(server, gm, system_id, slug), value=value)
+    suit = _create(server, gm, "person", name="The Watchful Suit", kind="monster", campaign_id=campaign["id"])
+    _run(RPGBuilderExtension.npc_sheet(str(gm.id), suit["id"], "monster", option_id="Animated Armor"))
+    _create(server, gm, "disposition", person_id=suit["id"], target_kind="party", attitude="hostile", is_default=True)
+    ids = [people["Pip"]["id"], people["Tibb"]["id"], suit["id"]]
+    encounter = _run(RPGCombatExtension.start_encounter(str(gm.id), campaign["id"], person_ids=ids))["id"]
+
+    def suits_turn() -> dict[str, Any]:
+        for _ in range(10):
+            offered = _run(RPGCombatExtension.combat_options(str(gm.id), encounter, suit["id"]))
+            if offered["action_available"]:
+                return offered
+            _run(RPGCombatExtension.next_turn(str(gm.id), encounter))
+        raise AssertionError("the suit never got its turn")
+
+    multiattack = next(one for one in suits_turn()["actions"] if one["name"] == "Multiattack")
+    monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 15 if sides == 20 else 3)
+    both = _run(RPGCombatExtension.take_combat_action(str(gm.id), encounter, suit["id"], multiattack["id"], target_ids=[people["Pip"]["id"]]))
+    assert [(one["name"], one["hit"], one["damage"]) for one in both["strikes"]] == [("Slam", True, 5), ("Slam", True, 5)], "15 + 4 hits AC 12; 3 + 2 each"
+    assert (both["hit"], both["damage"], both["target_hp"], both["roll"]) == (True, 10, 30, 15)
+    _run(RPGCombatExtension.next_turn(str(gm.id), encounter))
+    multiattack = next(one for one in suits_turn()["actions"] if one["name"] == "Multiattack")
+    felled = _run(RPGCombatExtension.take_combat_action(str(gm.id), encounter, suit["id"], multiattack["id"], target_ids=[people["Tibb"]["id"]]))
+    assert (len(felled["strikes"]), felled["damage"], felled["target_hp"], felled["target_defeated"]) == (1, 5, 0, True), "down after the first: no second Slam"

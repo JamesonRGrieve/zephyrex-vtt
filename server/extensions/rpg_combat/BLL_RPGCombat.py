@@ -25,6 +25,7 @@ from zephyrex.extensions.rpg_core.BLL_RPGCore import CampaignManager, CampaignMo
 from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
 from zephyrex.extensions.rpg_combat.Attacks import Attack, armor_class, attacks_for, resolve
 from zephyrex.extensions.rpg_combat.Spells import KnownSpell, SpellAction, resolve_damage, resolve_heal, resolve_save, slots_for, spell_actions
+from zephyrex.extensions.rpg_combat.Multiattack import plan_of, sequence, summary as multiattack_summary
 from zephyrex.extensions.rpg_combat.Stances import STANCES, Fighter, Stance, hostile_between, work_out
 from zephyrex.extensions.rpg_dice.BLL_RPGDice import DiceManager, InitiativeRequest, live_draw  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_dice.D20 import proficiency_bonus  # type: ignore[import-not-found]
@@ -358,6 +359,10 @@ class CombatActionResultOut(PlainModel):
     save_dc: Optional[int] = Field(None, description="A saving-throw spell: the caster's spell save DC")
     saved: Optional[bool] = Field(None, description="A saving-throw spell: whether the target made the save")
     steps: list[dict[str, Any]] = Field(default_factory=list)
+    strikes: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description="A Multiattack: each attack it made, in order (name, hit, critical, roll, total, damage, damage_roll, steps); it stops once the target falls. hit, damage and critical are the whole action's; roll, total, damage_roll and steps its first attack's",
+    )
 
 
 class CombatActionResultEnvelope(PlainModel):
@@ -713,6 +718,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         weapons = [by_slug[slug] for slug in carried if slug in by_slug]
         # A creature built from a stat block (npc_sheet) attacks with the block's natural weapons too.
         block = dice.stat_block_of(person_id, pack)
+        self._block = block  # its Multiattack and saving throws, read by the caller (combat_options, the save branch)
         for index, natural in enumerate(one for one in (block or {}).get("attacks") or [] if one.get("category") == "natural"):
             weapons.append({**natural, "slug": f"{block['slug']}-natural-{index}"})  # type: ignore[index]
         # And the Unarmed Strike any creature can make, when the pack has one (Zephyrex RPG's run101,
@@ -809,12 +815,24 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         order.open_choices = choices
         return order
 
+    def _multiattack(self, attacks: list[Attack]) -> Optional[tuple[str, list[str], str]]:
+        """The Multiattack of the stat block the fighter last read (``self._block``) was built from: its
+        action id, the attacks it makes by name, in order, and its summary; None when it has none, its
+        text reads no plan, or a group names no attack the fighter holds."""
+        block = getattr(self, "_block", None)
+        plan = plan_of((block or {}).get("multiattack"), str((block or {}).get("name") or ""))
+        made = None if plan is None else sequence(plan, [one.name for one in attacks])
+        if plan is None or made is None:
+            return None
+        return f"{block['slug']}-multiattack", made, multiattack_summary(plan, made)  # type: ignore[index]
+
     def combat_options_for(self, encounter_id: str, body: CombatOptionsRequest) -> CombatOptionsOut:
         """A combatant's legal choices now, from its sheet and the system pack: whether it's its turn
-        and its action is free, its reaction, its weapon attacks, and the other combatants it may
-        target (distance isn't checked yet). The campaign's GM only."""
+        and its action is free, its reaction, its weapon attacks (and its stat block's Multiattack), and
+        the other combatants it may target (distance isn't checked yet). The campaign's GM only."""
         encounter, campaign = self._gm_encounter(encounter_id)
         combatant, person, _, attacks, _, cantrips = self._fighter(encounter, campaign, body.person_id)
+        multiattack = self._multiattack(attacks)
         round_now = int(encounter.round or 0)
         everyone = self._trusted(CombatantManager).list(encounter_id=encounter.id)
         own = {one.person_id: _hostile_of(one) for one in everyone if one.person_id}
@@ -835,7 +853,12 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             turn=turn,
             action_available=turn and combatant.action_round != round_now,
             reaction=ReactionOut(available=encounter.status == "running" and combatant.reaction_round != round_now),
-            actions=[
+            actions=(
+                [CombatActionOut(id=multiattack[0], kind="attack", name="Multiattack", needs_target=True, targets=ids, summary=multiattack[2])]
+                if multiattack is not None
+                else []
+            )
+            + [
                 CombatActionOut(id=one.id, kind="attack", name=one.name, needs_target=True, targets=ids, summary=one.summary())
                 for one in attacks
             ]
@@ -878,7 +901,9 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             raise _refuse("Name one target from the action's targets")
         combatant, _, pack, attacks, _, cantrips = self._fighter(encounter, campaign, body.person_id)
         reading = dict(self._slot_reading)
+        multiattack = self._multiattack(attacks)
         target, target_person, _, _, target_ac, _ = self._fighter(encounter, campaign, body.target_ids[0])
+        target_block = self._block
         spell = next((one for one in cantrips if one.id == body.action_id), None)
         if spell is not None and slot is not None:
             self._spend_slot(campaign, body.person_id, slot, reading)
@@ -888,6 +913,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         heal_roll: Optional[dict[str, Any]] = None
         dealt: Optional[int] = None
         dealt_roll: Optional[dict[str, Any]] = None
+        strikes: list[dict[str, Any]] = []
         if spell is not None and spell.kind == "heal":
             healed, heal_roll = resolve_heal(spell, live_draw, slot)
         elif spell is not None and spell.kind == "damage":
@@ -898,8 +924,18 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             # and their Proficiency Bonus when the sheet holds that saving throw (rpg_traits 008).
             system_id = str(DiceManager.trusted(self.model_registry).system_id_of(campaign))
             target_scores, target_resources, _ = self._sheet(target_person, system_id)
-            proficient = f"{spell.save_ability}-save" in self._saves_of(target_person, system_id)
+            # A creature built from a stat block is proficient in the block's saving throws too.
+            proficient = f"{spell.save_ability}-save" in self._saves_of(target_person, system_id) or spell.save_ability in ((target_block or {}).get("saves") or [])
             save = resolve_save(pack, spell, target_scores, live_draw, slot, self._proficiency_of(pack, target_resources) if proficient else 0)
+        elif multiattack is not None and body.action_id == multiattack[0]:
+            # Its Multiattack: each attack in turn against the one target, until it falls.
+            left = target.hp
+            for name in multiattack[1]:
+                struck = resolve(pack, next(one for one in attacks if one.name == name), target_ac, live_draw)
+                outcome = outcome or struck
+                strikes.append({"name": name, **{key: value for key, value in struck.as_dict().items() if key not in ("attack", "target_ac")}})
+                if left is not None and left - sum(one["damage"] for one in strikes) <= 0:
+                    break
         else:
             attack = spell.attack if spell is not None and spell.attack is not None else next(one for one in attacks if one.id == body.action_id)
             if spell is not None and slot is not None:
@@ -907,6 +943,8 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             outcome = resolve(pack, attack, target_ac, live_draw)
         if dealt is not None:
             hit, damage = dealt > 0, dealt
+        elif strikes:
+            hit, damage = any(one["hit"] for one in strikes), sum(one["damage"] for one in strikes)
         else:
             hit = (healed or 0) > 0 if healed is not None else (save.damage > 0 if save is not None else bool(outcome and outcome.hit))
             damage = 0 if healed is not None else (save.damage if save is not None else (outcome.damage if outcome else 0))
@@ -952,7 +990,8 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             name=action.name,
             target_id=body.target_ids[0],
             hit=hit,
-            critical=bool(outcome and outcome.critical),
+            critical=any(one["critical"] for one in strikes) if strikes else bool(outcome and outcome.critical),
+            strikes=strikes,
             roll=save.roll if save is not None else (outcome.roll if outcome is not None else 0),
             natural_roll=None if outcome is None or outcome.roll not in (1, int(pack["test"].get("die", 20))) else outcome.roll,
             total=save.total if save is not None else (outcome.total if outcome is not None else 0),
