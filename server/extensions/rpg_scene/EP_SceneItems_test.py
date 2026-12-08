@@ -91,6 +91,8 @@ def test_lying_things_are_drawn_and_a_fallen_bodys_things_drop_where_it_fell(ser
     assert drop_where_fallen(registry, bandit["id"], scene["id"]) == 1
     dropped = ItemInstanceManager(requester_id=env("ROOT_ID"), model_registry=registry).get(id=purse["id"])
     assert (dropped.owner_person_id, str(dropped.location_id)) == (bandit["id"], ford["id"]), "dropping never changes the owner"
+    # Dropped as the campaign's GM, not SYSTEM: the GM still reads it as their own (server-framework 2bbeafdf).
+    assert server.get(f"/v1/item_instance/{purse['id']}", headers=_headers(gm)).status_code == 200
     after = {one["name"]: one for one in _view(server, gm, scene["id"])["items"]}
     assert (after["Coin purse"]["x"], after["Coin purse"]["y"]) == (400.0, 500.0), "where the body fell"
     assert drop_where_fallen(registry, bandit["id"], scene["id"]) == 0, "nothing more on them"
@@ -132,3 +134,29 @@ def test_a_places_loose_things_lie_together_in_one_pile_clear_of_the_people(serv
     assert len(piled) == 1, f"one pile, not strewn: {piled}"
     (pile,) = piled
     assert all(max(abs(pile[0] - column), abs(pile[1] - row)) > 2 for column, row in squares), f"clear of the people: {pile}"
+
+
+def test_a_town_map_draws_no_pile_of_its_places_things(server: TestClient) -> None:
+    """The operator, 2026-12-08, on The Missing Merchant's Saltmere: "why is there a blob that says
+    '15 things'". A town's things with no spot of their own lie on their own places' maps, not as a
+    pile on the town map (nor its buildings' things at their regions); one with a spot is drawn."""
+    gm, player = create_user(server), create_user(server)
+    campaign = _create(server, gm, "campaign", name="Saltmere", user_id=gm.id)
+    town = _create(server, gm, "location", name="Saltmere", kind="city", campaign_id=campaign["id"])
+    shop = _create(server, gm, "location", name="The chandler's", kind="building", parent_id=town["id"], campaign_id=campaign["id"])
+    scene = _create(server, gm, "scene", name="Saltmere", campaign_id=campaign["id"], location_id=town["id"], width=2000, height=1400)
+    _create(
+        server, gm, "scene_region", name="The chandler's", scene_id=scene["id"], location_id=shop["id"],
+        shapes=[{"type": "rectangle", "x": 1200, "y": 200, "width": 300, "height": 300}],
+    )
+    brann = _create(server, gm, "person", name="Brann", kind="pc", user_id=player.id, campaign_id=campaign["id"], location_id=town["id"])
+    _create(server, gm, "scene_token", name="Brann", scene_id=scene["id"], person_id=brann["id"], x=100, y=100)
+    for name, place in (("Rope", shop), ("Lantern", shop), ("Crate", town)):
+        item = _create(server, gm, "item", name=name, campaign_id=campaign["id"])
+        _create(server, gm, "item_instance", item_id=item["id"], location_id=place["id"])
+    anchor = _create(server, gm, "item", name="Anchor", campaign_id=campaign["id"])
+    dropped = _create(server, gm, "item_instance", item_id=anchor["id"], location_id=town["id"])
+    _create(server, gm, "scene_item_spot", scene_id=scene["id"], item_instance_id=dropped["id"], x=700, y=700)
+
+    for user in (gm, player):
+        assert [one["name"] for one in _view(server, user, scene["id"])["items"]] == ["Anchor"], "only what has a spot of its own"

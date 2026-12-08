@@ -117,6 +117,67 @@ def test_a_scenarios_scenes_copy_into_its_playthrough(server: TestClient) -> Non
     assert refused.value.status_code == 404
 
 
+def test_a_starts_scene_parts_copy_in_one_insert_per_table(server: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Zephyrex RPG, 2026-12-08: copied row by row through each manager's create, a start's scenes
+    took 1 to 7.5 minutes as starts ran together. The parts copy table by table instead: no wall is
+    made through the manager, yet each comes across, on its copied level, as the GM's."""
+    from zephyrex.extensions.rpg_scene.BLL_RPGScene import SceneWallManager
+
+    author = create_user(server)
+    scenario = _create(server, author, "campaign", name="Scenario", user_id=author.id)
+    hold = _create(server, author, "scene", name="Hold", campaign_id=scenario["id"], width=1000, height=600)
+    upper = _create(server, author, "scene_level", scene_id=hold["id"], name="Upper deck", sort=1, bottom=10.0)
+    for x in range(40):
+        _create(server, author, "scene_wall", scene_id=hold["id"], scene_level_id=upper["id"], points=[[x * 10, 0], [x * 10, 100]])
+    gone = _create(server, author, "scene_wall", scene_id=hold["id"], points=[[999, 0], [999, 100]])
+    seen = server.get(f"/v1/scene_wall/{gone['id']}", headers=_headers(author))
+    deleted = server.delete(f"/v1/scene_wall/{gone['id']}", headers={**_headers(author), "If-Match": seen.headers["ETag"]})
+    assert deleted.status_code in (200, 204), deleted.text
+    playthrough = _create(server, author, "campaign", name="Playthrough", user_id=author.id)
+
+    def refused(*_: Any, **__: Any) -> Any:
+        raise AssertionError("a wall made row by row")
+
+    monkeypatch.setattr(SceneWallManager, "create", refused)
+    copied = asyncio.run(RPGSceneExtension.copy_scenes(str(author.id), scenario["id"], playthrough["id"], {}))
+    monkeypatch.undo()
+    levels = server.get("/v1/scene_level", params={"scene_id": copied[0]["id"]}, headers=_headers(author)).json()["scene_levels"]
+    assert [(one["name"], one["bottom"]) for one in levels] == [("Upper deck", 10.0)] and levels[0]["id"] != upper["id"]
+    walls = server.get("/v1/scene_wall", params={"scene_id": copied[0]["id"]}, headers=_headers(author)).json()["scene_walls"]
+    assert len(walls) == 40, "every live wall, never the deleted one"
+    assert {one["scene_level_id"] for one in walls} == {levels[0]["id"]}, "on the copied level"
+    assert {one["created_by_user_id"] for one in walls} == {str(author.id)}
+    assert sorted(one["points"][0][0] for one in walls) == [x * 10 for x in range(40)]
+
+
+def test_on_a_town_map_only_the_party_and_people_in_a_shown_place_stand(server: TestClient) -> None:
+    """Zephyrex RPG, 2026-12-08 (the operator's Missing Merchant on dev): the townsfolk, in houses the
+    town map has no region for, crowded round its entry. Anyone but the party stands only on a map
+    of their own place or its region on one; the party on the nearest map that shows its place."""
+    author, player = create_user(server), create_user(server)
+    scenario = _create(server, author, "campaign", name="Scenario", user_id=author.id)
+    town = _create(server, author, "location", name="Saltmere", kind="city", campaign_id=scenario["id"])
+    inn = _create(server, author, "location", name="The Gull", kind="building", parent_id=town["id"], campaign_id=scenario["id"])
+    map_ = _create(server, author, "scene", name="Saltmere", campaign_id=scenario["id"], location_id=town["id"], width=2000, height=1400)
+    _create(
+        server, author, "scene_region", scene_id=map_["id"], location_id=inn["id"], name="The Gull",
+        shapes=[{"type": "rectangle", "x": 1500, "y": 200, "width": 200, "height": 200}],
+    )
+    playthrough = _create(server, author, "campaign", name="Playthrough", user_id=author.id)
+    copy_town = _create(server, author, "location", name="Saltmere", kind="city", campaign_id=playthrough["id"])
+    copy_inn = _create(server, author, "location", name="The Gull", kind="building", parent_id=copy_town["id"], campaign_id=playthrough["id"])
+    house = _create(server, author, "location", name="Doyle's house", kind="building", parent_id=copy_town["id"], campaign_id=playthrough["id"])
+    _create(server, author, "person", name="Brann", kind="pc", user_id=player.id, campaign_id=playthrough["id"], location_id=house["id"])
+    _create(server, author, "person", name="Doyle", kind="npc", campaign_id=playthrough["id"], location_id=house["id"])
+    _create(server, author, "person", name="Kettle", kind="npc", campaign_id=playthrough["id"], location_id=copy_inn["id"])
+    id_map = {town["id"]: copy_town["id"], inn["id"]: copy_inn["id"]}
+    copied = asyncio.run(RPGSceneExtension.copy_scenes(str(author.id), scenario["id"], playthrough["id"], id_map))
+    listed = server.get("/v1/scene_token", params={"scene_id": copied[0]["id"]}, headers=_headers(author)).json()["scene_tokens"]
+    tokens = {one["name"]: one for one in listed if one["scene_id"] == copied[0]["id"]}
+    assert set(tokens) == {"Brann", "Kettle"}, "not Doyle, whose house the town map doesn't show"
+    assert 1400 <= tokens["Kettle"]["x"] <= 1800 and 100 <= tokens["Kettle"]["y"] <= 500, "in the inn's region"
+
+
 def test_a_playthrough_opens_on_the_scene_where_the_party_starts(server: TestClient) -> None:
     """The operator: The Missing Merchant opens in the Halloway parlour, so play must open on the
     house map, not the town the scenario last had current."""

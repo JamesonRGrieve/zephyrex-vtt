@@ -85,6 +85,8 @@ class SceneModel(
     metaclass=ModelMeta,
 ):
     Manager: ClassVar[Type["SceneManager"]] = None
+    # Every account reads a system-level scenario's map (SYSTEM wrote it: vault_import --system) (server-framework 2bbeafdf).
+    shared_when_system: ClassVar[bool] = True
     width: Optional[int] = Field(None, description="Pixels")
     height: Optional[int] = Field(None, description="Pixels")
     grid_size: Optional[float] = Field(DEFAULT_GRID_SIZE, description="Pixels per grid cell")
@@ -158,6 +160,8 @@ class SceneLevelModel(
     """A floor of a scene, bottom to top by ``sort``, with its height band in the scene's units."""
 
     Manager: ClassVar[Type["SceneLevelManager"]] = None
+    # Every account reads a system-level scenario's map (SYSTEM wrote it: vault_import --system) (server-framework 2bbeafdf).
+    shared_when_system: ClassVar[bool] = True
     sort: Optional[int] = Field(0, description="Bottom to top")
     bottom: Optional[float] = Field(0.0, description="Floor elevation, distance units")
     top: Optional[float] = Field(None, description="Ceiling elevation, distance units; NULL = open")
@@ -191,6 +195,8 @@ class SceneFeatureModel(
     imported. The server keeps it whole, so nothing the module knows is lost."""
 
     Manager: ClassVar[Type["SceneFeatureManager"]] = None
+    # Every account reads a system-level scenario's map (SYSTEM wrote it: vault_import --system) (server-framework 2bbeafdf).
+    shared_when_system: ClassVar[bool] = True
     kind: Optional[FeatureKind] = Field(None)
     key: Optional[str] = Field(None, description="The name other features use for this one")
     sort: Optional[int] = Field(0, description="Drawing order within its kind")
@@ -222,6 +228,8 @@ class SceneTokenModel(
     metaclass=ModelMeta,
 ):
     Manager: ClassVar[Type["SceneTokenManager"]] = None
+    # Every account reads a system-level scenario's map (SYSTEM wrote it: vault_import --system) (server-framework 2bbeafdf).
+    shared_when_system: ClassVar[bool] = True
     x: Optional[float] = Field(0.0, description="Left edge, pixels")
     y: Optional[float] = Field(0.0, description="Top edge, pixels")
     width: Optional[float] = Field(1.0, description="Grid cells")
@@ -275,6 +283,8 @@ class SceneWallModel(
     metaclass=ModelMeta,
 ):
     Manager: ClassVar[Type["SceneWallManager"]] = None
+    # Every account reads a system-level scenario's map (SYSTEM wrote it: vault_import --system) (server-framework 2bbeafdf).
+    shared_when_system: ClassVar[bool] = True
     points: Optional[list[list[float]]] = Field(None, description="[[x, y], ...] pixels, a polyline")
     door_type: Optional[DoorType] = Field("none")
     door_state: Optional[DoorState] = Field("closed")
@@ -322,6 +332,8 @@ class SceneLightModel(
     """A light, or a darkness source, at a point."""
 
     Manager: ClassVar[Type["SceneLightManager"]] = None
+    # Every account reads a system-level scenario's map (SYSTEM wrote it: vault_import --system) (server-framework 2bbeafdf).
+    shared_when_system: ClassVar[bool] = True
     x: Optional[float] = Field(0.0, description="Pixels")
     y: Optional[float] = Field(0.0, description="Pixels")
     bright: Optional[float] = Field(0.0, description="Bright radius, distance units")
@@ -375,6 +387,8 @@ class SceneTileModel(
     """A placed image (a stamp's art, a baked terrain blend); the image is its ``art`` attachment."""
 
     Manager: ClassVar[Type["SceneTileManager"]] = None
+    # Every account reads a system-level scenario's map (SYSTEM wrote it: vault_import --system) (server-framework 2bbeafdf).
+    shared_when_system: ClassVar[bool] = True
     x: Optional[float] = Field(0.0, description="Left edge, pixels")
     y: Optional[float] = Field(0.0, description="Top edge, pixels")
     width: Optional[float] = Field(None, description="Pixels")
@@ -516,6 +530,8 @@ class SceneRegionModel(
     that slows. ``shapes`` and ``behaviours`` keep the cartography model's form."""
 
     Manager: ClassVar[Type["SceneRegionManager"]] = None
+    # Every account reads a system-level scenario's map (SYSTEM wrote it: vault_import --system) (server-framework 2bbeafdf).
+    shared_when_system: ClassVar[bool] = True
     shapes: Optional[list[dict[str, Any]]] = Field(None)
     behaviours: Optional[list[dict[str, Any]]] = Field(None)
     is_hidden: Optional[bool] = Field(False, description="Hidden from players, behaviours off")
@@ -556,6 +572,8 @@ class ScopePlaceModel(
     VTT's, pinned by the campaign's GM (place_on_scope)."""
 
     Manager: ClassVar[Type["ScopePlaceManager"]] = None
+    # Every account reads a system-level scenario's map (SYSTEM wrote it: vault_import --system) (server-framework 2bbeafdf).
+    shared_when_system: ClassVar[bool] = True
     x: Optional[float] = Field(None, description="Across its parent's map, 0 (left) to 1 (right)")
     y: Optional[float] = Field(None, description="Down its parent's map, 0 (top) to 1 (bottom)")
     table_comment: ClassVar[str] = "Where a place's marker sits on its parent's map, at the scope above it"
@@ -582,6 +600,8 @@ class SceneItemSpotModel(
     combatant's things where the body fell (drop_where_fallen)."""
 
     Manager: ClassVar[Type["SceneItemSpotManager"]] = None
+    # Every account reads a system-level scenario's map (SYSTEM wrote it: vault_import --system) (server-framework 2bbeafdf).
+    shared_when_system: ClassVar[bool] = True
     item_instance_id: Optional[str] = Field(None, description="The wiki's item instance lying here")
     x: Optional[float] = Field(None, description="Pixels")
     y: Optional[float] = Field(None, description="Pixels")
@@ -812,9 +832,19 @@ class SnapshotResultEnvelope(PlainModel):
     snapshot: SnapshotOut
 
 
+# A location kind whose map is of an area (a town and up), not a building, room or battlemap ("region" is
+# both a wilderness chart and a ford): its things lie on their own maps.
+AREA_KINDS = frozenset({"system", "planet", "moon", "continent", "city", "district"})
+
+
 class ViewRequest(PlainModel):
     # The token a player sees from; none for the GM's whole view, or a player's first own token.
     token_id: Optional[str] = None
+    as_player: bool = Field(
+        False,
+        description="A player's view whoever asks: the campaign's GM sitting at a PC's seat sees what that PC does, "
+        "no hidden tokens, only the doors it sees, no hidden stamps (Zephyrex RPG, 2026-12-08)",
+    )
 
 
 class ViewEnvelope(PlainModel):
@@ -993,6 +1023,7 @@ CopiedEnvelope.model_rebuild()
 class ScopeRequest(PlainModel):
     campaign_id: str
     location_id: Optional[str] = Field(None, description="The place to show; none is the current scene's, else the party's")
+    as_player: bool = Field(False, description="As the party knows it, whoever asks (the GM at a PC's seat)")
 
 
 class ScopeEnvelope(PlainModel):
@@ -1340,7 +1371,10 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             raise _not_found("SceneModel")
         requester = str(self.requester.id)
         campaign = None if scene.campaign_id is None else self._get(CampaignManager, scene.campaign_id)
-        gm = requester in _campaign_gms(campaign)
+        is_gm = requester in _campaign_gms(campaign)
+        # The GM at a PC's seat (as_player) sees by a player's rules; only whose tokens they may view
+        # from stays the GM's.
+        gm = is_gm and not body.as_player
         rows = list(self._trusted(SceneTokenManager).list(scene_id=scene.id))
         walls = list(self._trusted(SceneWallManager).list(scene_id=scene.id))
         people: dict[str, Any] = {}
@@ -1361,14 +1395,14 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         viewer = None
         if body.token_id is not None:
             viewer = next((row for row in rows if row.id == body.token_id), None)
-            if viewer is None or not (gm or viewer.id in mine):
+            if viewer is None or not (is_gm or viewer.id in mine):
                 raise _not_found("SceneTokenModel")
         elif not gm:
             viewer = next((row for row in rows if row.id in mine), None)
             if viewer is None:
                 # A player of the campaign with no token here sees the map and nothing on it; anyone
                 # else gets the same answer as a scene that isn't there.
-                if campaign is None or not self._is_member(campaign):
+                if campaign is None or not (is_gm or self._is_member(campaign)):
                     raise _not_found("SceneModel")
                 return ViewOut(**self._empty_view(scene))
 
@@ -1972,11 +2006,16 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         drawn.sort(key=lambda one: (one.sort, one.id))
         return drawn
 
-    def _items_on(self, scene: Any, taken: set[tuple[int, int]], tiles: Optional[list[ViewTile]] = None) -> list[ViewItem]:
+    def _items_on(
+        self, scene: Any, taken: set[tuple[int, int]], tiles: Optional[list[ViewTile]] = None, area_piles: bool = False
+    ) -> list[ViewItem]:
         """What lies on this scene: the wiki's item instances with no owner at the scene's place or a
         place one of its regions shows (the operator, 2026-11-26: "I haven't seen any loot
         functionality at all"), each at its recorded spot (a fallen body's things, where it fell),
-        else on a free square by its place (the region's centre, else the scene's entry)."""
+        else on a free square by its place (the region's centre, else the scene's entry). On an area
+        map (a town, a district) only what has a spot of its own unless ``area_piles`` (the operator,
+        2026-12-08: "why is there a blob that says '15 things'"): a place's things are drawn on its
+        own map."""
         try:
             from zephyrex.extensions.world_inventory.BLL_WorldInventory import ItemInstanceManager, ItemManager  # type: ignore[import-not-found]
         except ImportError:
@@ -2017,6 +2056,10 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         if not lying:
             return []
         spots = {str(row.item_instance_id): (float(row.x or 0), float(row.y or 0)) for row in self._trusted(SceneItemSpotManager).list(scene_id=scene.id)}
+        if not area_piles and self._is_area_map(scene):
+            lying = [one for one in lying if one[0] in spots]
+            if not lying:
+                return []
         grid = float(scene.grid_size or DEFAULT_GRID_SIZE)
         used = set(taken)
         drawn: list[ViewItem] = []
@@ -2062,6 +2105,11 @@ class SceneManager(AbstractBLLManager, RouterMixin):
                 )
             )
         return drawn
+
+    def _is_area_map(self, scene: Any) -> bool:
+        """A map of an area (a district, a town and up), not of a building, a room or a battlemap."""
+        place = self._get(LocationManager, scene.location_id) if getattr(scene, "location_id", None) else None
+        return str(getattr(place, "kind", None) or "") in AREA_KINDS
 
     def items_here_for(self, scene_id: str) -> dict[str, Any]:
         """What lies on a scene (items_here): each item the map draws, where it's drawn, for the
@@ -2249,7 +2297,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         campaign = self._get(CampaignManager, body.campaign_id)
         if campaign is None or not self._is_member(campaign):
             raise _not_found("CampaignModel")
-        gm = str(self.requester.id) in self._gms_of(campaign)
+        gm = str(self.requester.id) in self._gms_of(campaign) and not body.as_player
         places, people = self._world(campaign, gm)
         scenes = sorted(
             self._trusted(SceneManager).list(campaign_id=campaign.id),
@@ -2426,21 +2474,29 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         )
         from zephyrex.lib.Logging import logger
 
-        # Row by row: one row the copy can't make is logged and left out, never the whole map lost.
+        parts = (SceneLevelManager, SceneFeatureManager, SceneWallManager, SceneLightManager,
+                 SceneTileManager, SceneNoteManager, SceneRegionManager, SceneTokenManager)
         for source in sources:
             try:
                 scene = copy(SceneManager, source, campaign_id=to_campaign_id)
             except Exception as error:  # noqa: BLE001 - a scene that can't be copied is reported, the rest go on
                 logger.warning(f"rpg_scene: scene {source.id} ({source.name}) not copied to {to_campaign_id}: {error}")
                 continue
-            for part in (SceneLevelManager, SceneFeatureManager, SceneWallManager, SceneLightManager,
-                         SceneTileManager, SceneNoteManager, SceneRegionManager, SceneTokenManager):
-                for row in self._trusted(part).list(scene_id=source.id):
-                    try:
-                        copy(part, row, scene_id=scene.id)
-                    except Exception as error:  # noqa: BLE001
-                        logger.warning(f"rpg_scene: {part.__name__} row {row.id} of scene {source.id} not copied: {error}")
             copied.append((source, scene))
+        # What is on the scenes, one insert per table (Zephyrex RPG, 2026-12-08: copied row by row
+        # through each manager's create, the scenes of a start took 1 to 7.5 minutes as starts ran
+        # together). Should that fail, row by row: one row the copy can't make is logged and left
+        # out, never the whole map lost.
+        if copied and not self._bulk_copy_parts(parts, {source.id: scene.id for source, scene in copied}, gm, mapped):
+            for source, scene in copied:
+                for part in parts:
+                    for row in self._trusted(part).list(scene_id=source.id):
+                        if row.id in mapped:
+                            continue
+                        try:
+                            copy(part, row, scene_id=scene.id)
+                        except Exception as error:  # noqa: BLE001
+                            logger.warning(f"rpg_scene: {part.__name__} row {row.id} of scene {source.id} not copied: {error}")
         # The GM's marker pins on the scope maps (scope_places), onto the copied places. Only the
         # source GM's count there (scope_for), so only theirs come across.
         source_gms = self._gms_of(self._get(CampaignManager, from_campaign_id))
@@ -2466,6 +2522,64 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         self._place_who_is_present(to_campaign_id, gm)
         return [self._summarize(self._get(SceneManager, scene.id) or scene) for _, scene in copied]
 
+    def _bulk_copy_parts(self, parts: tuple[type[Any], ...], scene_ids: dict[str, str], gm: str, mapped: dict[str, str]) -> bool:
+        """The live rows on the source scenes copied onto their copies as the GM's, one insert per
+        table in ``parts`` order (a level or feature before the walls and lights it made), the
+        stored values as they are, its references remapped through ``mapped`` (which takes each new
+        id). All or nothing: False, nothing written and ``mapped`` as it was, when an insert fails."""
+        import uuid
+        from datetime import datetime, timezone
+
+        from sqlalchemy import insert, select, true
+
+        from zephyrex.lib.Logging import logger
+
+        remap = ("scene_id", "person_id", "location_id", "scene_level_id", "scene_feature_id", "entity_id")
+        fresh = {"id", "created_at", "created_by_user_id", "updated_at", "updated_by_user_id", "deleted_at", "deleted_by_user_id"}
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        made: dict[str, str] = {}
+        touched: list[str] = []
+        session = self.model_registry.DB.session()
+        try:
+            for manager in parts:
+                table = manager(requester_id=env("ROOT_ID"), model_registry=self.model_registry).DB.__table__
+                live = table.c.deleted_at.is_(None) if "deleted_at" in table.c else true()
+                rows = session.execute(select(table).where(table.c.scene_id.in_(list(scene_ids)), live)).mappings().all()
+                if not rows:
+                    continue
+                values = []
+                for row in sorted(rows, key=lambda one: (one["created_at"] or now, str(one["id"]))):
+                    one = {key: value for key, value in row.items() if key not in fresh}
+                    one["scene_id"] = scene_ids[row["scene_id"]]
+                    for key in remap[1:]:
+                        if one.get(key) is not None:
+                            one[key] = made.get(one[key]) or mapped.get(one[key], one[key])
+                    new_id = str(uuid.uuid4())
+                    made[str(row["id"])] = new_id
+                    one.update(id=new_id, created_at=now, created_by_user_id=gm)
+                    if "updated_at" in table.c:
+                        one.update(updated_at=now, updated_by_user_id=gm)
+                    values.append(one)
+                session.execute(insert(table), values)
+                touched.append(table.name)
+            session.commit()
+        except Exception as error:  # noqa: BLE001 - the caller copies row by row instead
+            session.rollback()
+            logger.warning(f"rpg_scene: a bulk copy of {len(scene_ids)} scenes' parts failed, copying row by row: {error}")
+            return False
+        finally:
+            session.close()
+        mapped.update(made)
+        try:
+            from zephyrex.logic.AbstractLogicManager.manager import _cache_sync_run, get_entity_cache
+
+            cache = get_entity_cache()
+            for name in touched if cache is not None else []:
+                _cache_sync_run(cache.invalidate_table(name))
+        except Exception:  # noqa: BLE001 - a stale cache entry expires; the rows are right
+            pass
+        return True
+
     def _place_who_is_present(self, campaign_id: str, gm: str) -> int:
         """Everyone of the campaign standing somewhere a map shows (the operator, 2026-11-25: "tokens
         placed for who's present") gets a token there when they have none on any of its maps: the
@@ -2483,7 +2597,10 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             key=lambda one: (getattr(one, "kind", None) != "pc", str(one.name or ""), str(one.id)),
         )
         for person in people:
-            found = self._place_of(campaign_id, person.location_id)
+            # The party stands on the nearest map that shows their place. Anyone else only on a map
+            # of their own place, or its region on one (Zephyrex RPG, 2026-12-08: The Missing
+            # Merchant's townsfolk, in houses with no map, crowded round the town map's entry).
+            found = self._place_of(campaign_id, person.location_id, exact=getattr(person, "kind", None) != "pc")
             if found is None:
                 continue
             scene, point = found
@@ -2546,10 +2663,10 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         y = scene.entry_y if getattr(scene, "entry_y", None) is not None else height / 2
         return (float(x), float(y))
 
-    def _place_of(self, campaign_id: str, location_id: str) -> tuple[Any, tuple[float, float]] | None:
+    def _place_of(self, campaign_id: str, location_id: str, exact: bool = False) -> tuple[Any, tuple[float, float]] | None:
         """The scene and point a wiki location is on: a region of a campaign scene whose location it
-        is (its centre), else a campaign scene whose location it is (its entry), else the same for the
-        location's parents, nearest first. None when no map shows it."""
+        is (its centre), else a campaign scene whose location it is (its entry), else (unless
+        ``exact``) the same for the location's parents, nearest first. None when no map shows it."""
         # A place's floor 0 first: an arrival at a place stands on the floor it opens on.
         scenes = sorted(self._trusted(SceneManager).list(campaign_id=campaign_id), key=lambda one: int(getattr(one, "floor", None) or 0))
         by_id = {scene.id: scene for scene in scenes}
@@ -2568,6 +2685,8 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             for scene in scenes:
                 if getattr(scene, "location_id", None) == current:
                     return scene, self._arrival_point(scene)
+            if exact:
+                return None
             try:
                 current = getattr(locations.get(id=current), "parent_id", None)
             except HTTPException:
@@ -3048,6 +3167,18 @@ for _part in (
     room_of(_part, lambda record: ("scene", record.scene_id) if record.scene_id else None)
 
 
+def _campaign_owner(model_registry: Any, scene: Any) -> Optional[str]:
+    """Who owns the scene's campaign (its GM), or None for a scene with no campaign."""
+    if getattr(scene, "campaign_id", None) is None:
+        return None
+    try:
+        campaign = CampaignManager.trusted(model_registry).get(id=scene.campaign_id)
+    except HTTPException:
+        return None
+    owner = getattr(campaign, "created_by_user_id", None)
+    return str(owner) if owner else None
+
+
 def drop_where_fallen(model_registry: Any, person_id: str, scene_id: str) -> int:
     """A fallen combatant's carried things lie where the body fell (the operator, 2026-11-26: loot
     from the fallen): each thing they carry is dropped at their place (the wiki's drop_item: still
@@ -3071,9 +3202,12 @@ def drop_where_fallen(model_registry: Any, person_id: str, scene_id: str) -> int
     if held is not None:
         dropped = 0
         drawn = {str(one.item_instance_id) for one in spots.list(scene_id=scene_id)}
+        # Dropped as the campaign's GM, so a split stack's new rows are the game's, not SYSTEM's (since
+        # server-framework 2bbeafdf a SYSTEM row is everyone's only on a catalog; Zephyrex RPG Wiki, 2026-12-08).
+        dropper = _campaign_owner(model_registry, scene) or env("SYSTEM_ID")
         for one in held:
             answer = wiki_items(
-                model_registry, "drop_item", env("SYSTEM_ID"), person_id=person_id, item_instance_id=str(one["item_instance_id"]), location_id=str(place)
+                model_registry, "drop_item", dropper, person_id=person_id, item_instance_id=str(one["item_instance_id"]), location_id=str(place)
             ) or {}
             lying = str(answer.get("item_instance_id") or one["item_instance_id"])
             dropped += 1

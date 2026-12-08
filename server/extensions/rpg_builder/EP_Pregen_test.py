@@ -407,3 +407,77 @@ def test_fill_keeps_an_authored_sheet_and_adds_only_its_level_and_kit(server: Te
     assert held[template("resource", "level")] == 3, "the campaign's starting level"
     again = _build(server, owner, pip["id"], fill=True).json()["pregen"]
     assert (again["written"], again["granted"]) == (0, []), "nothing twice"
+
+
+def _origins(registry: Any, system_id: str, person_id: str, *names: str) -> None:
+    """The creation choices as choose records them: one person_trait per chosen class, background, species."""
+    traits = TraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
+    rows = PersonTraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
+    for kind, name in zip(("class", "background", "species"), names):
+        trait = next(one for one in traits.list(game_system_id=system_id, kind=kind) if one.campaign_id is None and one.name == name)
+        rows.create(person_id=person_id, trait_id=trait.id)
+
+
+def _finish(server: TestClient, user: Any, person_id: str, **flags: Any) -> Any:
+    return server.post("/v1/builder/finish", json={"finish": {"person_id": person_id, **flags}}, headers=_headers(user))
+
+
+def test_a_character_made_step_by_step_is_finished_from_its_choices(server: TestClient, world: dict[str, Any]) -> None:
+    """Zephyrex RPG, 2026-12-08: Garrow Venn, made through builder_choices and choose, had a class, a
+    background and a species and nothing else, so he fought at no hit points with no weapon.
+    finish_build gives such a character what build_pregen gives a pregen, adding only what it lacks."""
+    owner, registry = world["owner"], world["registry"]
+    player, stranger = create_user(server), create_user(server)
+    fifth = next(one for one in GameSystemManager(requester_id=env("ROOT_ID"), model_registry=registry).list(slug="srd-5e"))
+    tavern = _create(server, owner, "campaign", name="The Tavern", user_id=owner.id, game_system_id=fifth.id)
+    _create(server, owner, "item", name="Chain Mail", campaign_id=tavern["id"])
+    garrow = _create(server, owner, "person", name="Garrow Venn", kind="pc", campaign_id=tavern["id"], user_id=player.id)
+    _origins(registry, fifth.id, garrow["id"], "Fighter", "Acolyte", "Human")
+
+    dry = _finish(server, player, garrow["id"], dry_run=True)
+    assert dry.status_code == 200, dry.text
+    assert dry.json()["pregen"]["written"] == 2 + 6 + 2 + 3, "features, abilities, skills, HP, PB and Level"
+    got = _finish(server, player, garrow["id"])
+    assert got.status_code == 200, got.text
+    built = got.json()["pregen"]
+    assert (built["class_name"], built["background"], built["species"], built["level"]) == ("Fighter", "Acolyte", "Human", 1)
+    assert built["built"] and built["written"] == 13 and built["hp"] == 11 and built["granted"] == ["Chain Mail"]
+    assert built["abilities"]["strength"] == 15 and sorted(built["features"]) == ["Magic Initiate", "Second Wind"]
+    traits = TraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
+    rows = PersonTraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
+    held = {traits.get(id=row.trait_id).slug: row for row in rows.list(filters=[rows.DB.deleted_at.is_(None)], person_id=garrow["id"])}
+    assert held["hit-points"].value == 11 and held["strength"].value == 15 and held["religion"].rank == 1 and "fighter" in held
+    again = _finish(server, player, garrow["id"]).json()["pregen"]
+    assert (again["written"], again["granted"]) == (0, []), "nothing twice"
+    assert _finish(server, stranger, garrow["id"]).status_code == 404
+
+
+def test_finishing_keeps_a_characters_own_scores_and_builds_nothing_half_chosen(server: TestClient, world: dict[str, Any]) -> None:
+    owner, registry = world["owner"], world["registry"]
+    fifth = next(one for one in GameSystemManager(requester_id=env("ROOT_ID"), model_registry=registry).list(slug="srd-5e"))
+    tavern = _create(server, owner, "campaign", name="The Other Tavern", user_id=owner.id, game_system_id=fifth.id)
+    traits = TraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
+    rows = PersonTraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
+
+    def score(slug: str) -> str:
+        return str(next(one for one in traits.list(game_system_id=fifth.id, kind="characteristic", slug=slug) if one.campaign_id is None).id)
+
+    # Rolled scores, a Constitution of 16: the hit points follow them and the standard array isn't written.
+    rolled = {"strength": 17, "dexterity": 12, "constitution": 16, "intelligence": 9, "wisdom": 11, "charisma": 8}
+    ida = _create(server, owner, "person", name="Ida", kind="pc", campaign_id=tavern["id"])
+    for slug, value in rolled.items():
+        rows.create(person_id=ida["id"], trait_id=score(slug), value=value)
+    _origins(registry, fifth.id, ida["id"], "Fighter", "Acolyte", "Human")
+    got = _finish(server, owner, ida["id"]).json()["pregen"]
+    assert got["abilities"] == rolled and got["hp"] == 13 and got["written"] == 2 + 2 + 3
+    live = [rows.DB.deleted_at.is_(None)]
+    held = {str(row.trait_id): row.value for row in rows.list(filters=live, person_id=ida["id"])}
+    assert held[score("strength")] == 17, "its own score kept"
+
+    # Only a class chosen: the rest is reported, nothing written.
+    half = _create(server, owner, "person", name="Half", kind="pc", campaign_id=tavern["id"])
+    _origins(registry, fifth.id, half["id"], "Fighter")
+    open_one = _finish(server, owner, half["id"]).json()["pregen"]
+    assert not open_one["built"] and open_one["written"] == 0 and open_one["granted"] == []
+    assert {"background", "species"} <= {gap["what"] for gap in open_one["gaps"]}
+    assert len(list(rows.list(filters=live, person_id=half["id"]))) == 1

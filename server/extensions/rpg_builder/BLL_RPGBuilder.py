@@ -18,7 +18,7 @@ from pydantic import Field
 from zephyrex.extensions.genealogy.BLL_Genealogy import PersonModel
 from zephyrex.extensions.rpg_builder.Abilities import AbilityError, check_scores
 from zephyrex.extensions.rpg_builder.Npcs import pick
-from zephyrex.extensions.rpg_builder.Pregen import Document, Gap, name_key, parse_line, plan
+from zephyrex.extensions.rpg_builder.Pregen import EDITIONS, Document, Gap, PregenLine, name_key, parse_line, plan
 from zephyrex.extensions.rpg_dice.BLL_RPGDice import CampaignManager, DiceManager, stat_name  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_dice.D20 import proficiency_bonus  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_dice.Items import item_named  # type: ignore[import-not-found]
@@ -245,6 +245,15 @@ class PregenRequest(PlainModel):
 
 class PregenEnvelope(PlainModel):
     pregen: PregenRequest
+
+
+class FinishRequest(PlainModel):
+    person_id: str
+    dry_run: bool = Field(False, description="Report what would be added and what stays open; write nothing")
+
+
+class FinishEnvelope(PlainModel):
+    finish: FinishRequest
 
 
 class LevelsRequest(PlainModel):
@@ -829,6 +838,82 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
             granted = self._grant_kit(person, campaign, result, str(self.requester.id), dry_run=True)
         return self._pregen_out(person, pack, line, result, feature_ids, existing, result.buildable, written, system_level, adopted, granted)
 
+    def finish_build_for(self, body: FinishRequest) -> PregenOut:
+        """A character made step by step (builder_choices, choose) finished by the SRD's creation
+        rules, as build_pregen finishes a pregen from its line (Zephyrex RPG, 2026-12-08: Garrow Venn
+        had a class, background and species and nothing else, so he fought at no hit points with no
+        weapon): its chosen class, background and species are its line, at its campaign's starting
+        level. The standard array as the SRD places it for the class, unless it has scores of its own
+        (rolled or bought: those are kept, and its hit points follow them); the skills and features
+        granted outright; Hit Points, Proficiency Bonus and Level; and the starting kit through the
+        wiki's give_item. Only what it doesn't hold is added, so a second call adds nothing; every
+        choice the rules leave open is a gap. The campaign's GM or the character's player."""
+        dice = self._dice()
+        person, campaign, _ = dice._character(body.person_id)
+        system_id = dice.system_id_of(campaign)
+        system = None if system_id is None else self._trusted(GameSystemManager).get(id=system_id)
+        pack = None if system is None or not system.slug else load_pack(system.slug)
+        if pack is None:
+            raise _refuse("This character's campaign has no game system with a rules pack")
+        catalog = self._catalog(str(system.id))
+        named = {kind: (found[0][1].name or "") if found else "" for kind in ("class", "background", "species") for found in [self._chosen(person.id, kind)]}
+        line = PregenLine(1, named["species"], named["class"], named["background"], EDITIONS[-1])
+        by_slug = {
+            (trait.kind, trait.slug): trait.id
+            for trait in self._trusted(TraitManager).list(game_system_id=system.id)
+            if trait.campaign_id is None and trait.kind in ("characteristic", "skill", "resource") and trait.slug
+        }
+        rows = self._trusted(PersonTraitManager)
+        existing = list(rows.list(filters=[rows.DB.deleted_at.is_(None)], person_id=person.id))
+        held = {str(row.trait_id): row for row in existing}
+        slugs = {str(trait_id): slug for (kind, slug), trait_id in by_slug.items() if kind == "characteristic"}
+        own = {slugs[trait_id]: int(row.value) for trait_id, row in held.items() if trait_id in slugs and row.value is not None}
+        text = " ".join(str(getattr(person, name, None) or "") for name in ("description", "summary", "entry"))
+        result = plan(line, catalog, pack, level=getattr(campaign, "starting_level", None), text=text, scores=own or None)
+
+        records = self._trusted(ModuleRecordManager)
+        traits = self._trusted(TraitManager)
+        feature_ids: list[tuple[str, str]] = []
+        for source_id in result.features:
+            record = next((row for row in records.list(source_id=source_id, entity_type="trait") if row.entity_id), None)
+            trait = None if record is None else next(iter(traits.list(id=record.entity_id)), None)
+            if trait is None:
+                result.gaps.append(Gap("feature", f"{source_id} isn't a trait in the module"))
+                continue
+            feature_ids.append((trait.id, trait.name or ""))
+
+        wanted: list[dict[str, Any]] = [{"trait_id": trait_id} for trait_id in result.origins.values()]
+        wanted += [{"trait_id": trait_id} for trait_id, _ in feature_ids]
+        if not own:
+            wanted += [
+                {"trait_id": by_slug[("characteristic", slug)], "value": float(score)}
+                for slug, score in result.abilities.items()
+                if ("characteristic", slug) in by_slug
+            ]
+        wanted += [{"trait_id": by_slug[("skill", slug)], "rank": 1} for slug in result.skills if ("skill", slug) in by_slug]
+        resources = {
+            "hit-points": result.hp,
+            "proficiency-bonus": proficiency_bonus(pack, result.level) if pack.get("proficiency") else None,
+            "level": result.level,
+        }
+        wanted += [
+            {"trait_id": by_slug[("resource", slug)], "value": float(value)}
+            for slug, value in resources.items()
+            if value is not None and ("resource", slug) in by_slug
+        ]
+        missing = [row for row in {str(row["trait_id"]): row for row in wanted}.values() if str(row["trait_id"]) not in held]
+        writer = str(self.requester.id)
+        if result.buildable and missing and not body.dry_run:
+            mine = PersonTraitManager(requester_id=writer, model_registry=self.model_registry)
+            for row in missing:
+                mine.create(person_id=person.id, **row)
+        # The kit is the campaign's items, which its GM reads and a player may not: given as the GM.
+        gm_id = str(getattr(campaign, "user_id", None) or getattr(campaign, "created_by_user_id", None) or writer)
+        granted = self._grant_kit(person, campaign, result, gm_id, dry_run=body.dry_run) if result.buildable else []
+        return self._pregen_out(
+            person, pack, line, result, feature_ids, existing, result.buildable, len(missing) if result.buildable else 0, False, 0, granted
+        )
+
     def _fill(
         self, person: Any, campaign: Any, pack: dict[str, Any], line: Any, result: Any, feature_ids: list[tuple[str, str]],
         existing: list[Any], by_slug: dict[tuple[str, str], str], system_level: bool, dry_run: bool,
@@ -971,6 +1056,20 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
     async def pregen_route(self, body: PregenEnvelope) -> PregenResultEnvelope:
         builder = BuilderManager(requester_id=str(self.requester.id), model_registry=self.model_registry)
         return PregenResultEnvelope(pregen=builder.build_pregen_for(body.pregen))
+
+    @custom_route(
+        method="POST",
+        path="/finish",
+        input_model=FinishEnvelope,
+        output_model=PregenResultEnvelope,
+        authentication_type="jwt",
+        expose_in=(ExposeIn.REST,),
+        openapi_tags=("Builder",),
+        summary="A character made step by step finished from its chosen class, background and species by the SRD's rules (its GM or player)",
+    )
+    async def finish_route(self, body: FinishEnvelope) -> PregenResultEnvelope:
+        builder = BuilderManager(requester_id=str(self.requester.id), model_registry=self.model_registry)
+        return PregenResultEnvelope(pregen=builder.finish_build_for(body.finish))
 
     @custom_route(
         method="POST",

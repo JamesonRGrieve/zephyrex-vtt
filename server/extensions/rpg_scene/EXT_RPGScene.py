@@ -196,7 +196,7 @@ class RPGSceneExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("scene_scope")
-    async def scene_scope(cls, requester_id: str, campaign_id: str, location_id: Optional[str] = None) -> dict[str, Any]:
+    async def scene_scope(cls, requester_id: str, campaign_id: str, location_id: Optional[str] = None, as_player: bool = False) -> dict[str, Any]:
         """The map at a place's scope (a building, its town, the region): {campaign_id, location,
         scope (its kind), parent (scope out to it; none at the top), path (top down), background
         {url, scene_id, label}, markers [{location_id, name, kind, picture, x, y (0 to 1 across
@@ -204,8 +204,10 @@ class RPGSceneExtension(AbstractStaticExtension):
         it that NPCs are in, however deep, as one group), parties [{location_id, x, y, people}]
         (the player characters, their own group where they are), here [NPCs at the place itself]}.
         No location: the current scene's place, else the party's. The campaign's GM and players;
-        GM-only records are the GM's alone."""
-        return cls.scenes(requester_id).scope_for(ScopeRequest(campaign_id=campaign_id, location_id=location_id)).model_dump()
+        GM-only records are the GM's alone. ``as_player``: as the party knows it, whoever asks (the
+        GM at a PC's seat)."""
+        body = ScopeRequest(campaign_id=campaign_id, location_id=location_id, as_player=as_player)
+        return cls.scenes(requester_id).scope_for(body).model_dump()
 
     @classmethod
     @ability("place_on_scope")

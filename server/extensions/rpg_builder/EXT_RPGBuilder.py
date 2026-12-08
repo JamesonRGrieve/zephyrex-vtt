@@ -9,6 +9,7 @@ from zephyrex.extensions.rpg_builder.BLL_RPGBuilder import (
     ApplyRequest,
     BuilderManager,
     ChooseRequest,
+    FinishRequest,
     LevelsRequest,
     NpcOptionsRequest,
     NpcSheetRequest,
@@ -159,6 +160,21 @@ class RPGBuilderExtension(AbstractStaticExtension):
         the features, subclass, ability increases and spells it brings are granted or reported open."""
         body = PregenRequest(person_id=person_id, replace=replace, dry_run=dry_run, level=level, fill=fill)
         return {"pregen": cls.builder(requester_id).build_pregen_for(body).model_dump()}
+
+    @classmethod
+    @ability("finish_build")
+    async def finish_build(cls, requester_id: str, person_id: str, dry_run: bool = False) -> dict[str, Any]:
+        """Finish a character made step by step (builder_choices, choose) by the SRD's creation rules,
+        from its chosen class, background and species at its campaign's starting level: the standard
+        array as the SRD places it for the class (or the scores it already has, kept), the skills and
+        features granted outright, Hit Points, Proficiency Bonus and Level, and the starting kit (option A,
+        through the wiki's give_item). Adds only what it doesn't hold, so calling it again adds nothing.
+        Every choice the rules leave open is a gap, reported and not guessed. Returns build_pregen's
+        report: {pregen: {built, written, abilities, skills, features, hp, gaps: [{what, detail}],
+        granted, coins, ...}}; nothing is written unless class, background and species are all
+        chosen. ``dry_run`` writes nothing. The campaign's GM or the character's player."""
+        body = FinishRequest(person_id=person_id, dry_run=dry_run)
+        return {"pregen": cls.builder(requester_id).finish_build_for(body).model_dump()}
 
     @classmethod
     @ability("npc_sheet_options")

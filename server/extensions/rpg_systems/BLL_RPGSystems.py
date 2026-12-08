@@ -56,6 +56,8 @@ class GameSystemModel(
     metaclass=ModelMeta,
 ):
     Manager: ClassVar[Type["GameSystemManager"]] = None
+    # Every account reads the rows SYSTEM wrote: the seeded game systems (rpg_systems 003, 005) are SYSTEM's (server-framework 2bbeafdf).
+    shared_when_system: ClassVar[bool] = True
     slug: Optional[str] = Field(None, description="Stable name (srd-5e); from the name when not given")
     setting_id: Optional[str] = Field(None, description="The wiki's setting it belongs to (a reference, no FK)")
     table_comment: ClassVar[str] = (

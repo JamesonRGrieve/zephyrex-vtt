@@ -124,6 +124,22 @@ def test_the_gms_view_is_everything_hidden_flagged(server: TestClient, room: dic
     assert through["viewer"] == room["orc"]["id"]
 
 
+def test_the_gm_at_a_pcs_seat_sees_as_that_player(server: TestClient, room: dict[str, Any]) -> None:
+    """Zephyrex RPG, 2026-12-08: the account that starts a game is its GM, and at a PC's seat it saw
+    (and could move) everything. as_player gives it a player's view from that PC's token: what Ada
+    sees, never the hidden assassin, only the door she sees."""
+    body = {"view": {"token_id": room["viewer"]["id"], "as_player": True}}
+    response = server.post(f"/v1/scene/{room['scene']['id']}/view", json=body, headers=_headers(room["gm"]))
+    assert response.status_code == 200, response.text
+    view = response.json()["view"]
+    assert view["gm"] is False and view["viewer"] == room["viewer"]["id"]
+    assert {one["name"] for one in view["tokens"]} == {"Ada", "Orc"}, "not the goblin behind the wall, never the hidden assassin"
+    assert [wall["id"] for wall in view["walls"]] == [room["door"]["id"]]
+    # A player's own as_player is just their view.
+    mine = server.post(f"/v1/scene/{room['scene']['id']}/view", json=body, headers=_headers(room["player"])).json()["view"]
+    assert {one["name"] for one in mine["tokens"]} == {"Ada", "Orc"}
+
+
 def test_no_one_else_sees_the_scene(server: TestClient, room: dict[str, Any]) -> None:
     assert _view(server, create_user(server), room["scene"]["id"]).status_code == 404
     assert _view(server, room["player"], room["scene"]["id"], room["orc"]["id"]).status_code == 404

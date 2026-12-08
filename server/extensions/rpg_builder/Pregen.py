@@ -191,10 +191,12 @@ def plan(
     pack: Mapping[str, Any],
     level: Optional[int] = None,
     text: str = "",
+    scores: Optional[Mapping[str, int]] = None,
 ) -> Plan:
     """The pregen's sheet: ``catalog`` is kind (class, background, species) → name_key → document.
     ``level`` advances the level-1 base build to that level (a campaign's starting level); none
-    keeps the line's own."""
+    keeps the line's own. ``scores`` are ability scores the character already has (a player's,
+    rolled or bought): they stand in place of the standard array, and the hit points follow them."""
     result = Plan(line=line)
     stated = stated_equipment(text)
     if line is None:
@@ -237,7 +239,9 @@ def plan(
     abilities = {one["short"].lower(): one["slug"] for one in pack["characteristics"]}
     skills = {one["key"]: one["slug"] for one in pack["skills"] if one.get("key")}
     klass = chosen.get("class")
-    if klass is not None:
+    if scores:
+        result.abilities = {slug: int(score) for slug, score in scores.items()}
+    elif klass is not None:
         placed = (pack.get("ability_methods", {}).get("standard_array_by_class") or {}).get(klass.source_id)
         if placed is None:
             result.gaps.append(Gap("abilities", f"The SRD's Standard Array by Class has no row for {klass.name}"))
@@ -325,8 +329,10 @@ def plan(
     result.features = list(dict.fromkeys(result.features))
     if klass is not None and result.abilities:
         die = str(((klass.data or {}).get("hd") or {}).get("denomination") or "")
-        if die.startswith("d") and die[1:].isdigit():
-            con = _modifier(result.abilities.get("constitution", 10))
+        if "constitution" not in result.abilities:
+            result.gaps.append(Gap("hp", "No Constitution score: the hit points are open"))
+        elif die.startswith("d") and die[1:].isdigit():
+            con = _modifier(result.abilities["constitution"])
             result.hp = int(die[1:]) + con
             if target > 1:
                 fixed = (leveling.get("fixed_hit_points") or {}).get(klass.name)

@@ -56,6 +56,8 @@ class TraitModel(
     metaclass=ModelMeta,
 ):
     Manager: ClassVar[Type["TraitManager"]] = None
+    # Every account reads the rows SYSTEM wrote: the SRD trait templates seeded as SYSTEM (rpg_traits 005-007) (server-framework 2bbeafdf).
+    shared_when_system: ClassVar[bool] = True
     # Conventional `kind` values (free-form so systems may extend):
     #   attribute  — STR, DEX, CHA, ...
     #   skill      — Stealth, Persuasion, Athletics, ...
