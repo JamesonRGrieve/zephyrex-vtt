@@ -948,6 +948,39 @@ class SceneTokensOut(PlainModel):
     scene_tokens: list[SceneTokenOut]
 
 
+class StampStateOut(PlainModel):
+    id: str
+    key: Optional[str] = None
+    name: Optional[str] = None
+    state: Optional[str] = Field(None, description="Its state now; none is as placed")
+    states: list[str] = Field(default_factory=list, description="The states its art names (overturned, broken…)")
+    gone: bool = Field(False, description="Its state's art is none: not drawn on the map")
+    is_hidden: bool = False
+
+
+class StampsEnvelope(PlainModel):
+    stamps: list[StampStateOut]
+
+
+class StampsRequestEnvelope(PlainModel):
+    # Nothing to say beyond the scene in the path; a POST's typed body all the same.
+    stamps: dict[str, Any] = Field(default_factory=dict)
+
+
+class StampChange(PlainModel):
+    stamp: str = Field(description="Its id, its features id, or its name when only one stamp has it")
+    state: Optional[str] = Field(None, description='One of its states, or "" for as placed; none leaves it')
+    is_hidden: Optional[bool] = None
+
+
+class StampChangeEnvelope(PlainModel):
+    stamp: StampChange
+
+
+class StampChangedEnvelope(PlainModel):
+    stamp: StampStateOut
+
+
 class ActivateEnvelope(PlainModel):
     # Nothing to say beyond the scene in the path; a POST's typed body all the same.
     activate: dict[str, Any] = Field(default_factory=dict)
@@ -1641,6 +1674,29 @@ class SceneManager(AbstractBLLManager, RouterMixin):
                     self._trusted(SceneTileManager).delete(id=row.id)
                     removed += 1
         return {"scene_id": scene.id, "made": len(made), "updated": moved, "removed": removed}
+
+    def stamps_for(self, scene_id: str) -> list[StampStateOut]:
+        """Every stamp on a scene with its state, the states its art names, and whether it's hidden or
+        gone (its state's art is none): the GM's list to change them by, gone ones included, which the
+        drawn view leaves out. The campaign's GM only."""
+        scene = self._get(SceneManager, scene_id)
+        campaign = None if scene is None or scene.campaign_id is None else self._get(CampaignManager, scene.campaign_id)
+        if scene is None or str(self.requester.id) not in self._gms_of(campaign):
+            raise _not_found("SceneModel")
+        found = []
+        for row in self._trusted(SceneTileManager).list(scene_id=scene.id):
+            try:
+                states = json.loads(row.states) if row.states else {}
+            except ValueError:
+                states = {}
+            found.append(
+                StampStateOut(
+                    id=row.id, key=row.key, name=row.name, state=row.state or None, states=sorted(states),
+                    gone=bool(row.state) and row.state in states and not states[row.state], is_hidden=bool(row.is_hidden),
+                )
+            )
+        found.sort(key=lambda one: ((one.name or "").casefold(), one.id))
+        return found
 
     def set_stamp_for(
         self,
@@ -3128,6 +3184,33 @@ class SceneManager(AbstractBLLManager, RouterMixin):
     )
     async def view_route(self, scene_id: str, body: ViewEnvelope) -> ViewResultEnvelope:
         return ViewResultEnvelope(view=self.view_for(scene_id, body.view))
+
+    @custom_route(
+        method="POST",
+        path="/{scene_id}/stamps",
+        input_model=StampsRequestEnvelope,
+        output_model=StampsEnvelope,
+        authentication_type="jwt",
+        expose_in=(ExposeIn.REST,),
+        openapi_tags=("Scenes",),
+        summary="A scene's stamps with their states, hidden or gone ones too (the campaign's GM)",
+    )
+    async def stamps_route(self, scene_id: str, body: StampsRequestEnvelope) -> StampsEnvelope:
+        return StampsEnvelope(stamps=self.stamps_for(scene_id))
+
+    @custom_route(
+        method="POST",
+        path="/{scene_id}/stamp",
+        input_model=StampChangeEnvelope,
+        output_model=StampChangedEnvelope,
+        authentication_type="jwt",
+        expose_in=(ExposeIn.REST,),
+        openapi_tags=("Scenes",),
+        summary="Change one stamp in play: its state, or hidden or shown (the campaign's GM; set_stamp's route)",
+    )
+    async def stamp_route(self, scene_id: str, body: StampChangeEnvelope) -> StampChangedEnvelope:
+        changed = self.set_stamp_for(scene_id, body.stamp.stamp, body.stamp.state, body.stamp.is_hidden)
+        return StampChangedEnvelope(stamp=next(one for one in self.stamps_for(scene_id) if one.id == changed["id"]))
 
     @custom_route(
         method="POST",

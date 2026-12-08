@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * A scene in play (@zephyrex/vtt-play's SceneView): the map the server lets this person see, the
- * move and measure tools, and for the GM the map controls and door taps. The view is the story's own.
+ * move and measure tools, and for the GM the map controls, the stamps' states and door taps. The view
+ * is the story's own.
  */
 import type { Meta, StoryObj } from '@storybook/nextjs';
 import { useState } from 'react';
@@ -73,6 +74,7 @@ const GM: Routes = {
   'POST /v1/scene/s1/view': view(true),
   'POST /v1/scene/s1/place': { token_id: 't-wren' },
   'POST /v1/scene/s1/activate': { scene: {} },
+  'POST /v1/scene/s1/stamps': { stamps: [] },
   'GET /v1/scene?campaign_id=c1': {
     scenes: [
       { id: 's1', name: 'The Ford', is_active: false },
@@ -119,6 +121,37 @@ export const GameMastersView: Story = {
     await expect(await canvas.findByRole('region', { name: 'Map controls' })).toBeInTheDocument();
     await expect(await canvas.findByRole('button', { name: 'Place Wren on the map' })).toBeInTheDocument();
     await expect(canvas.queryByRole('button', { name: 'Place Brann on the map' })).toBeNull();
+  },
+};
+
+const STAMPS = {
+  stamps: [
+    { id: 'cart', name: 'Hay Cart', state: null, states: ['overturned', 'burnt'], gone: false, is_hidden: false },
+    { id: 'boat', name: 'Rowing Boat', state: 'sunk', states: ['sunk'], gone: true, is_hidden: false },
+    { id: 'chest', name: 'Smuggler’s Chest', state: null, states: [], gone: false, is_hidden: true },
+  ],
+};
+
+/** The GM's stamp states: the hay cart can be overturned or burnt, the sunk boat is gone from the
+ * map, and the smuggler's chest is hidden from the players. */
+export const StampStates: Story = {
+  args: {
+    routes: {
+      ...GM,
+      'POST /v1/scene/s1/stamps': STAMPS,
+      'POST /v1/scene/s1/stamp': (body: unknown) => ({ stamp: (body as { stamp: unknown }).stamp }),
+    },
+    campaignId: 'c1',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const panel = within(await canvas.findByRole('region', { name: 'Stamps' }));
+    const cart = await panel.findByRole('combobox', { name: 'Hay Cart: state' });
+    await expect(cart).toHaveValue('');
+    await expect(panel.getByText(/gone from the map/)).toBeInTheDocument();
+    await expect(panel.getByRole('button', { name: 'Show Smuggler’s Chest' })).toBeInTheDocument();
+    await userEvent.selectOptions(cart, 'overturned');
+    await expect(canvas.queryByRole('alert')).toBeNull();
   },
 };
 

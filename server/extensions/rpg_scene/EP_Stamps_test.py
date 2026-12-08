@@ -132,3 +132,34 @@ def test_a_maps_stamps_are_live_and_tableware_is_set_out_on_its_tables(server: T
     with pytest.raises(HTTPException) as climbing:
         asyncio.run(RPGSceneExtension.set_stamps(str(gm.id), scene["id"], [{**_stamps()[0], "path": "../secrets.webp"}]))
     assert climbing.value.status_code == 422
+
+
+def test_the_gm_lists_a_scenes_stamps_with_their_states_and_changes_one_by_rest(server: TestClient) -> None:
+    """Stamp states in the GM's tools (card 256 backlog): POST /scene/{id}/stamps lists every stamp with
+    the states its art names, a gone one (its state's art is none) too, which the drawn view leaves
+    out; POST /scene/{id}/stamp changes one, as set_stamp does. The campaign's GM only."""
+    gm, player = create_user(server), create_user(server)
+    campaign = _create(server, gm, "campaign", name="The Tavern Start", user_id=gm.id)
+    scene = _create(server, gm, "scene", name="The Leaning Lantern", campaign_id=campaign["id"], width=2000, height=1500)
+    asyncio.run(RPGSceneExtension.set_stamps(str(gm.id), scene["id"], _stamps()))
+
+    def listed(user: Any) -> Any:
+        return server.post(f"/v1/scene/{scene['id']}/stamps", json={"stamps": {}}, headers=_headers(user))
+
+    def change(user: Any, **fields: Any) -> Any:
+        return server.post(f"/v1/scene/{scene['id']}/stamp", json={"stamp": fields}, headers=_headers(user))
+
+    stamps = {one["name"]: one for one in listed(gm).json()["stamps"]}
+    table = stamps["Round Tavern Table"]
+    assert (table["states"], table["state"], table["gone"], table["is_hidden"]) == (["burnt", "overturned"], None, False, False)
+    assert stamps["Round Stool (Central View)"]["states"] == []
+
+    burnt = change(gm, stamp=table["id"], state="burnt")
+    assert burnt.status_code == 200 and (burnt.json()["stamp"]["state"], burnt.json()["stamp"]["gone"]) == ("burnt", True)
+    assert "Round Tavern Table" not in {one["name"] for one in _view(server, gm, scene["id"])["tiles"]}, "gone from the map"
+    assert next(one for one in listed(gm).json()["stamps"] if one["id"] == table["id"])["gone"] is True, "but still in the GM's list"
+    back = change(gm, stamp=table["id"], state="", is_hidden=True).json()["stamp"]
+    assert (back["state"], back["gone"], back["is_hidden"]) == (None, False, True)
+
+    assert change(gm, stamp=table["id"], state="levitating").status_code == 422
+    assert listed(player).status_code == 404 and change(player, stamp=table["id"], state="burnt").status_code == 404, "the campaign's GM only"

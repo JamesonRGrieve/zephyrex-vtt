@@ -4,7 +4,8 @@
  * A scene to play on: the map the server lets this person see (the GM's whole scene; a player's
  * token's sight) on SceneCanvas (pan, pinch and wheel zoom, dragging tokens). Above it, the tools:
  * move tokens, or measure. The GM taps a door to open or close it and, given the campaign, has the
- * map controls (the scene to show, the cast to place). Under it, the tokens as a list with step
+ * map controls (the scene to show, the cast to place) and the stamps' states (a table overturned,
+ * hidden or shown). Under it, the tokens as a list with step
  * buttons, for keyboards, screen readers and small screens.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -14,6 +15,7 @@ import { ChoiceChip } from 'zephyrex/ui/choice-chip';
 import { LoadProblem } from 'zephyrex/ui/load-problem';
 import { SkeletonRows } from 'zephyrex/ui/skeleton';
 import { MapControls } from './MapControls';
+import { StampControls } from './StampControls';
 import { movable, SceneCanvas, type ContextAction, type SceneTarget } from './SceneCanvas';
 import type { SceneViewData, ViewToken } from './schemas';
 import { useSceneView } from './useSceneView';
@@ -148,6 +150,7 @@ export function SceneView({
     // Filling its host, the map takes the height the toolbar and notes leave.
     <section aria-label={view.name ?? 'Scene'} className={fill ? 'flex h-full flex-col gap-3' : 'space-y-3'}>
       {view.gm && campaignId && <MapControls campaignId={campaignId} view={view} onScene={onScene} />}
+      {view.gm && <StampControls view={view} />}
       <ToolBar tool={tool} onTool={setTool} />
       <div className={fill ? 'min-h-0 flex-1' : undefined}>
         <SceneCanvas
