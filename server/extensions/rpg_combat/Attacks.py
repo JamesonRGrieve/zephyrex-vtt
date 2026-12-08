@@ -16,6 +16,8 @@ from typing import Any, Callable, Optional
 from zephyrex.extensions.rpg_dice.D20 import proficiency_bonus  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_dice.Dice import roll  # type: ignore[import-not-found]
 
+from zephyrex.extensions.rpg_combat.Reach import reach_of
+
 Draw = Callable[[int], int]
 
 
@@ -34,6 +36,8 @@ class Attack:
     versatile: Optional[str] = None
     range: Optional[dict[str, Any]] = None
     steps: list[dict[str, Any]] = field(default_factory=list)
+    # Its melee reach in feet (Reach.reach_of), None for a ranged-only weapon or a pack without reach rules.
+    reach_ft: Optional[int] = None
 
     def summary(self) -> str:
         reach = f"range {self.range['normal']}/{self.range['long']} ft" if self.range else "melee"
@@ -83,6 +87,7 @@ def attacks_for(
     """Each weapon's attack. ``proficient`` adds the Proficiency Bonus (by ``level``, or a stat block's
     CR); a creature with no level adds none, and the steps say so."""
     bonus = proficiency_bonus(pack, max(1, int(level))) if proficient and level is not None else 0
+    reach_rule = pack["attack"].get("reach")
     found = []
     for index, weapon in enumerate(weapons):
         ability = _ability(pack, weapon, scores)
@@ -99,6 +104,7 @@ def attacks_for(
                 versatile=_signed(weapon["versatile"], mod) if weapon.get("versatile") else None,
                 range=weapon.get("range"),
                 steps=steps,
+                reach_ft=reach_of(reach_rule, weapon) if reach_rule else None,
             )
         )
     return found

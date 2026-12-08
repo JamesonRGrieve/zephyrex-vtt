@@ -26,6 +26,7 @@ from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
 from zephyrex.extensions.rpg_combat.Attacks import Attack, armor_class, attacks_for, resolve
 from zephyrex.extensions.rpg_combat.Spells import KnownSpell, SpellAction, resolve_damage, resolve_heal, resolve_save, slots_for, spell_actions
 from zephyrex.extensions.rpg_combat.Multiattack import plan_of, sequence, summary as multiattack_summary
+from zephyrex.extensions.rpg_combat.Reach import Reached, feet_between, spell_reaches, spot_of, weapon_reaches
 from zephyrex.extensions.rpg_combat.Stances import STANCES, Fighter, Stance, hostile_between, work_out
 from zephyrex.extensions.rpg_dice.BLL_RPGDice import DiceManager, InitiativeRequest, live_draw  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_dice.D20 import proficiency_bonus  # type: ignore[import-not-found]
@@ -300,9 +301,12 @@ class CombatActionOut(PlainModel):
     kind: Literal["attack", "spell", "other"]
     name: str
     needs_target: bool
-    targets: list[str] = Field(default_factory=list, description="The person ids it may target")
+    targets: list[str] = Field(default_factory=list, description="The person ids it may target (in reach or range, on a scene)")
     slot_levels: list[int] = Field(default_factory=list, description="A levelled spell's castable slot levels (cantrips need none; slots aren't tracked yet)")
     summary: str
+    disadvantage: dict[str, str] = Field(
+        default_factory=dict, description="Targets its attack roll has Disadvantage against, by person id, and why (beyond normal range; an enemy close by)"
+    )
 
 
 class CombatTargetOut(PlainModel):
@@ -310,6 +314,7 @@ class CombatTargetOut(PlainModel):
     name: str
     hostile: bool
     hp: Optional[int] = None
+    distance_ft: Optional[int] = Field(None, description="How far away, on the encounter's scene; none when either has no token there")
 
 
 class CombatOptionsOut(PlainModel):
@@ -320,7 +325,11 @@ class CombatOptionsOut(PlainModel):
     reaction: ReactionOut
     actions: list[CombatActionOut]
     targets: list[CombatTargetOut]
-    reach: Literal["unchecked"] = Field("unchecked", description="Distance isn't checked yet: every target is offered")
+    reach: Literal["checked", "unchecked"] = Field(
+        "unchecked",
+        description="checked: targets are those in reach or range on the encounter's scene (one without a token there is offered "
+        "unchecked); unchecked: no scene, no token for this combatant, or a pack without reach rules, so every target is offered",
+    )
     hp: Optional[int] = None
     hp_max: Optional[int] = None
 
@@ -866,12 +875,80 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             return None
         return f"{block['slug']}-multiattack", made, multiattack_summary(plan, made)  # type: ignore[index]
 
+    def _distances(self, encounter: Any, everyone: list[Any], person_id: str) -> Optional[dict[str, int]]:
+        """How far each other combatant is from this one on the encounter's scene, in feet, by person id;
+        None when the encounter has no scene or this combatant no token on it. A combatant without a
+        token there (or on another floor) is left out, so its distance isn't checked."""
+        scene = self._find(SceneManager, encounter.scene_id) if encounter.scene_id else None
+        if scene is None:
+            return None
+        tokens = list(self._trusted(SceneTokenManager).list(scene_id=scene.id))
+        by_id = {token.id: token for token in tokens}
+
+        def token_of(one: Any) -> Any:
+            if getattr(one, "scene_token_id", None) and one.scene_token_id in by_id:
+                return by_id[one.scene_token_id]
+            return next((token for token in tokens if token.person_id == one.person_id), None)
+
+        grid_size = float(scene.grid_size or 0) or 100.0
+        grid_distance = float(scene.grid_distance or 0) or 5.0
+        mine = next((token_of(one) for one in everyone if one.person_id == person_id), None)
+        if mine is None:
+            return None
+        found: dict[str, int] = {}
+        for one in everyone:
+            token = token_of(one) if one.person_id and one.person_id != person_id else None
+            if token is None or getattr(token, "scene_level_id", None) != getattr(mine, "scene_level_id", None):
+                continue
+            found[one.person_id] = feet_between(spot_of(mine, grid_size), spot_of(token, grid_size), grid_distance)
+        return found
+
+    def _reach_reading(
+        self, encounter: Any, pack: dict[str, Any], everyone: list[Any], person_id: str
+    ) -> tuple[Optional[dict[str, Any]], Optional[dict[str, int]], bool]:
+        """The pack's reach rule, the distances from this combatant (None: unchecked), and whether a
+        standing enemy of theirs is close enough to hamper a ranged attack."""
+        rule = (pack.get("attack") or {}).get("reach")
+        feet = self._distances(encounter, everyone, person_id) if rule else None
+        if rule is None or feet is None:
+            return None, None, False
+        own = {one.person_id: _hostile_of(one) for one in everyone if one.person_id}
+        close = any(
+            not one.is_defeated and one.person_id in feet and feet[one.person_id] <= int(rule["close_combat"])
+            and hostile_between(own, person_id, one.person_id)
+            for one in everyone
+        )
+        return rule, feet, close
+
+    @staticmethod
+    def _weapon_reach(rule: Optional[dict[str, Any]], feet: Optional[dict[str, int]], close: bool, attack: Attack, target_id: str) -> Reached:
+        if rule is None or feet is None or target_id not in feet:
+            return Reached(True)
+        return weapon_reaches(rule, attack.reach_ft, attack.range, feet[target_id], close)
+
+    @staticmethod
+    def _spell_reach(rule: Optional[dict[str, Any]], feet: Optional[dict[str, int]], close: bool, spell: SpellAction, target_id: str) -> Reached:
+        if rule is None or feet is None or target_id not in feet:
+            return Reached(True)
+        return spell_reaches(rule, spell.range_ft, spell.kind == "attack", feet[target_id], close)
+
+    @staticmethod
+    def _with_disadvantage(pack: dict[str, Any], reason: Optional[str]) -> tuple[Optional[int], Optional[dict[str, Any]]]:
+        """The d20 for an attack roll with Disadvantage (the pack's dice, the lower kept) and its step;
+        none without a reason."""
+        if not reason:
+            return None, None
+        die = int(pack["test"].get("die", 20))
+        rolls = [live_draw(die) for _ in range(int((pack["test"].get("advantage") or {}).get("dice", 2)))]
+        return min(rolls), {"step": "disadvantage", "reason": reason, "rolls": rolls}
+
     def combat_options_for(self, encounter_id: str, body: CombatOptionsRequest) -> CombatOptionsOut:
         """A combatant's legal choices now, from its sheet and the system pack: whether it's its turn
         and its action is free, its reaction, its weapon attacks (and its stat block's Multiattack), and
-        the other combatants it may target (distance isn't checked yet). The campaign's GM only."""
+        the other combatants it may target: on the encounter's scene, those in each action's reach or
+        range (Reach.py), with the ones its roll has Disadvantage against. The campaign's GM only."""
         encounter, campaign = self._gm_encounter(encounter_id)
-        combatant, person, _, attacks, _, cantrips = self._fighter(encounter, campaign, body.person_id)
+        combatant, person, pack, attacks, _, cantrips = self._fighter(encounter, campaign, body.person_id)
         multiattack = self._multiattack(attacks)
         round_now = int(encounter.round or 0)
         everyone = self._trusted(CombatantManager).list(encounter_id=encounter.id)
@@ -887,30 +964,52 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             targets.append(CombatTargetOut(person_id=who.id, name=other.name or who.name or "", hostile=hostile, hp=other.hp))
         turn = encounter.status == "running" and encounter.current_combatant_id == combatant.id
         ids = [one.person_id for one in targets]
+        rule, feet, close = self._reach_reading(encounter, pack, everyone, body.person_id)
+        for one in targets:
+            one.distance_ft = (feet or {}).get(one.person_id)
+
+        def weapon_out(attack: Attack) -> CombatActionOut:
+            reached = {target: self._weapon_reach(rule, feet, close, attack, target) for target in ids}
+            return CombatActionOut(
+                id=attack.id, kind="attack", name=attack.name, needs_target=True, summary=attack.summary(),
+                targets=[target for target in ids if reached[target].allowed],
+                disadvantage={target: str(one.disadvantage) for target, one in reached.items() if one.allowed and one.disadvantage},
+            )
+
+        def spell_out(spell: SpellAction) -> CombatActionOut:
+            # Healing goes to an ally or themselves (one at 0 hit points too), never only to others.
+            offered = (
+                [body.person_id] + [other.person_id for other in everyone if other.person_id and other.id != combatant.id]
+                if spell.kind == "heal"
+                else ids
+            )
+            reached = {target: self._spell_reach(rule, feet, close, spell, target) for target in offered}
+            return CombatActionOut(
+                id=spell.id, kind="spell", name=spell.name, needs_target=True, summary=spell.summary(), slot_levels=spell.slot_levels,
+                targets=[target for target in offered if reached[target].allowed],
+                disadvantage={target: str(one.disadvantage) for target, one in reached.items() if one.allowed and one.disadvantage},
+            )
+
+        weapons = [weapon_out(one) for one in attacks]
+        multi: list[CombatActionOut] = []
+        if multiattack is not None:
+            # Every attack it makes must reach the target.
+            named = [next(out for out, one in zip(weapons, attacks) if one.name == name) for name in multiattack[1]]
+            multi = [
+                CombatActionOut(
+                    id=multiattack[0], kind="attack", name="Multiattack", needs_target=True, summary=multiattack[2],
+                    targets=[target for target in ids if all(target in out.targets for out in named)],
+                )
+            ]
         return CombatOptionsOut(
             encounter_id=encounter.id,
             person_id=body.person_id,
             turn=turn,
             action_available=turn and combatant.action_round != round_now,
             reaction=ReactionOut(available=encounter.status == "running" and combatant.reaction_round != round_now),
-            actions=(
-                [CombatActionOut(id=multiattack[0], kind="attack", name="Multiattack", needs_target=True, targets=ids, summary=multiattack[2])]
-                if multiattack is not None
-                else []
-            )
-            + [
-                CombatActionOut(id=one.id, kind="attack", name=one.name, needs_target=True, targets=ids, summary=one.summary())
-                for one in attacks
-            ]
-            + [
-                CombatActionOut(
-                    id=one.id, kind="spell", name=one.name, needs_target=True, summary=one.summary(), slot_levels=one.slot_levels,
-                    # Healing goes to an ally or themselves (one at 0 hit points too), never only to others.
-                    targets=([body.person_id] + [other.person_id for other in everyone if other.person_id and other.id != combatant.id]) if one.kind == "heal" else ids,
-                )
-                for one in cantrips
-            ],
+            actions=multi + weapons + [spell_out(one) for one in cantrips],
             targets=targets,
+            reach="checked" if feet is not None else "unchecked",
             hp=combatant.hp,
             hp_max=combatant.hp_max,
         )
@@ -970,8 +1069,13 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         elif multiattack is not None and body.action_id == multiattack[0]:
             # Its Multiattack: each attack in turn against the one target, until it falls.
             left = target.hp
+            rule, feet, close = self._reach_reading(encounter, pack, self._trusted(CombatantManager).list(encounter_id=encounter.id), body.person_id)
             for name in multiattack[1]:
-                struck = resolve(pack, next(one for one in attacks if one.name == name), target_ac, live_draw)
+                made = next(one for one in attacks if one.name == name)
+                face, hampered = self._with_disadvantage(pack, self._weapon_reach(rule, feet, close, made, body.target_ids[0]).disadvantage)
+                struck = resolve(pack, made, target_ac, live_draw, natural=face)
+                if hampered is not None:
+                    struck.steps.insert(0, hampered)
                 outcome = outcome or struck
                 strikes.append({"name": name, **{key: value for key, value in struck.as_dict().items() if key not in ("attack", "target_ac")}})
                 if left is not None and left - sum(one["damage"] for one in strikes) <= 0:
@@ -980,7 +1084,10 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             attack = spell.attack if spell is not None and spell.attack is not None else next(one for one in attacks if one.id == body.action_id)
             if spell is not None and slot is not None:
                 attack = Attack(**{**vars(attack), "damage": spell.at(slot)})
-            outcome = resolve(pack, attack, target_ac, live_draw)
+            face, hampered = self._with_disadvantage(pack, action.disadvantage.get(body.target_ids[0]))
+            outcome = resolve(pack, attack, target_ac, live_draw, natural=face)
+            if hampered is not None:
+                outcome.steps.insert(0, hampered)
         if dealt is not None:
             hit, damage = dealt > 0, dealt
         elif strikes:

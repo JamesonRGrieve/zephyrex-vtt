@@ -309,7 +309,7 @@ def _natural(document: dict[str, Any]) -> Optional[dict[str, Any]]:
     kind = (((attack.get("attack") or {}).get("type")) or {}).get("value") or ""
     distance = system.get("range") or {}
     melee = kind == "melee" or (kind != "ranged" and not distance.get("long"))
-    return {
+    found = {
         "name": document["name"],
         "category": "natural",
         "melee": melee,
@@ -320,6 +320,10 @@ def _natural(document: dict[str, Any]) -> Optional[dict[str, Any]]:
         "range": None if melee else {"normal": distance.get("value"), "long": distance.get("long")},
         "ability": ((attack.get("attack") or {}).get("ability")) or None,
     }
+    # A melee attack's reach in feet when its block states one ("Reach 10 ft."); none is a creature's own.
+    if melee and distance.get("reach"):
+        found["reach"] = int(distance["reach"])
+    return found
 
 
 def _armor_class(document: dict[str, Any]) -> Optional[int]:
@@ -709,6 +713,19 @@ def test_pack(root: Path) -> dict[str, Any]:
     natural = find(d20, r"If you roll a (\d+) on the d20 \(called a “natural \1”\) for an attack roll, the attack hits regardless", "a natural 20's hit")
     miss = find(d20, r"If you roll a (\d+) on the d20 \(a “natural \1”\) for an attack roll, the attack misses regardless", "a natural 1's miss")
     twice = find(damage_page, r"When you score a Critical Hit, you deal extra damage\. Roll the attack’s damage dice (twice)", "a Critical Hit's damage")
+    # Who an attack can reach (rpg_combat: the targets combat_options offers on a scene's grid).
+    references = page("content24/appendices/appendix-d-rule-references.yml")
+    disadvantage = r"(?:&Reference\[)?Disadvantage\]?"
+    reach = find(references, r"A creature has a (\d+)-foot reach and can thus attack targets within \1 feet when making a melee attack", "a creature's reach")
+    longer = find(equipment, r"A Reach weapon adds (\d+) feet to your reach when you attack with it", "the Reach property")
+    find(references, r"Your attack roll has " + disadvantage + r" when your target is beyond normal range, and you can’t attack a target beyond long range", "range")
+    find(references, r"If a ranged attack, such as one made with a spell, has a single range, you can’t attack a target beyond this range", "a single range")
+    close = find(
+        references,
+        r"When you make a ranged attack roll with a weapon, a spell, or some other means, you have " + disadvantage
+        + r" on the roll if you are within (\d+) feet of an enemy who can see you",
+        "ranged attacks in close combat",
+    )
     base_ac = find(
         creation, r"Without armor or a shield, your base Armor Class is (\d+) plus your (\w+) modifier", "the base Armor Class"
     )
@@ -878,6 +895,15 @@ def test_pack(root: Path) -> dict[str, Any]:
             "damage_adds_modifier": True,
             "critical": {"natural": int(natural.group(1)), "dice": {"twice": 2}[twice.group(1)]},
             "miss": int(miss.group(1)),
+            # Reach in feet; a Reach weapon's more; beyond normal range (to the long range) and a ranged
+            # attack with an enemy this close both have Disadvantage. A single range is the limit.
+            "reach": {
+                "melee": int(reach.group(1)),
+                "reach_property": int(longer.group(1)),
+                "beyond_normal_range": "disadvantage",
+                "close_combat": int(close.group(1)),
+                "cite": "Rule References › Reach; Range; Ranged Attacks in Close Combat; Equipment › Weapon Properties › Reach",
+            },
             "cite": "Creating a Character › Step 5; Equipment › Weapon Properties; Damage and Healing; D20 Tests › Rolling 20 or 1",
         },
         # The SRD's simple and martial weapons, for a character's attacks (rpg_combat).
