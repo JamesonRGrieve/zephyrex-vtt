@@ -2,7 +2,7 @@
 """Cantrips as fight actions, from the module's spell documents (rpg_combat.Spells)."""
 
 from zephyrex.extensions.rpg_combat.Attacks import resolve
-from zephyrex.extensions.rpg_combat.Spells import KnownSpell, resolve_heal, resolve_save, slots_for, spell_actions, tier
+from zephyrex.extensions.rpg_combat.Spells import KnownSpell, resolve_damage, resolve_heal, resolve_save, slots_for, spell_actions, strikes_of, tier
 from zephyrex.extensions.rpg_systems.Packs import load_pack  # type: ignore[import-not-found]
 
 PACK = load_pack("srd-5e")
@@ -79,7 +79,7 @@ def test_a_levelled_spell_is_offered_while_a_slot_is_left_and_grows_when_cast_hi
     spells = [BURNING_HANDS, HEALING_WORD, MAGIC_MISSILE_DARTS, FIRE_BOLT]
     assert [one.name for one in spell_actions(PACK, spells, "int", SCORES, 2, 3, {})] == ["Fire Bolt"], "no slot left: cantrips only"
     found = {one.name: one for one in spell_actions(PACK, spells, "int", SCORES, 2, 3, {1: 1, 2: 1})}
-    assert "Magic Missile" not in found, "its darts are in its text, not its data: not offered"
+    assert "Magic Missile" not in found, "its darts are in its text, and this copy has none: not offered"
     hands, word = found["Burning Hands"], found["Healing Word"]
     assert (hands.slot_levels, hands.at(1), hands.at(2), hands.on_save) == ([1, 2], "3d6", "4d6", "half")
     assert hands.summary() == "dexterity save DC 13, 3d6 fire, half on a success; self (level 1, slot 1/2)"
@@ -88,3 +88,29 @@ def test_a_levelled_spell_is_offered_while_a_slot_is_left_and_grows_when_cast_hi
     made = resolve_save(PACK, hands, {"dexterity": 18}, lambda sides: 15 if sides == 20 else 4, 2)
     assert (made.saved, made.damage) == (True, 8), "half of 4d6 at 4 each"
 
+
+
+# Dev's module record (Zephyrex RPG, 2026-12-08): one dart in its data, three in its text.
+MAGIC_MISSILE_TEXT = (
+    "<p>You create three glowing darts of magical force. Each dart strikes a creature of your choice that you can see within range. "
+    "A dart deals 1d4 + 1 Force damage to its target. The darts all strike simultaneously, and you can direct them to hit one "
+    "creature or several.</p><p><strong>Using a Higher-Level Spell Slot.</strong> The spell creates one more dart for each spell "
+    "slot level above 1.</p><p>[[2 + @item.level]]{Level [[lookup @item.level]] darts}</p>"
+)
+MAGIC_MISSILE_WORDED = KnownSpell("magic-missile", "Magic Missile", {
+    "level": 1, "range": {"units": "ft", "value": "120"}, "description": {"value": MAGIC_MISSILE_TEXT},
+    "activities": {"a": {"type": "damage", "damage": {"parts": [
+        {"custom": {"enabled": False, "formula": ""}, "number": 1, "denomination": 4, "bonus": "1", "types": ["force"], "scaling": {"mode": "", "number": 1}},
+    ]}}},
+})
+
+
+def test_a_spell_that_never_misses_strikes_as_often_as_its_text_says() -> None:
+    assert strikes_of(MAGIC_MISSILE_WORDED.data) == (3, 1, 1)
+    assert strikes_of(MAGIC_MISSILE_DARTS.data) is None, "no text: nothing counted"
+    smite = {"level": 1, "description": {"value": "<p>The target takes an extra 2d8 Radiant damage from the attack.</p>"}}
+    assert strikes_of(smite) is None, "damage added to another hit isn't a strike"
+    (darts,) = spell_actions(PACK, [MAGIC_MISSILE_WORDED], "int", SCORES, 2, 3, {1: 1, 2: 1})
+    assert (darts.kind, darts.slot_levels, darts.at(1), darts.at(2), darts.damage_type) == ("damage", [1, 2], "3d4+3", "4d4+4", "force")
+    assert darts.summary() == "never misses, 3d4+3 force; range 120 ft (level 1, slot 1/2)"
+    assert resolve_damage(darts, lambda sides: 1, 2)[0] == 8, "four darts of 1 + 1"

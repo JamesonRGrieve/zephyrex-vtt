@@ -26,6 +26,12 @@ KINDS = {
     "fields": {"feat": {"path": ["type", "value"], "map": {"class": "class-feature", "race": "species-trait", "feat": "feat"}, "default": "feat"}},
 }
 WIZARD = "Compendium.dnd5e.classes24.Item.phbwzdWizard0000"
+MAGIC_MISSILE_TEXT = (
+    "<p>You create three glowing darts of magical force. Each dart strikes a creature of your choice that you can see within range. "
+    "A dart deals 1d4 + 1 Force damage to its target. The darts all strike simultaneously, and you can direct them to hit one "
+    "creature or several.</p><p><strong>Using a Higher-Level Spell Slot.</strong> The spell creates one more dart for each spell "
+    "slot level above 1.</p><p>[[2 + @item.level]]{Level [[lookup @item.level]] darts}</p>"
+)
 
 
 @pytest.fixture(scope="module")
@@ -84,9 +90,12 @@ def _bundle() -> dict[str, Any]:
                 "type": "heal", "healing": {"number": 2, "denomination": 4, "bonus": "@mod", "types": ["healing"], "scaling": {"mode": "whole", "number": 2}},
             }},
         }, pack="spells24"),
+        # As dev's module record holds it (Zephyrex RPG, 2026-12-08): the darts are counted in its text only.
         _document("Compendium.dnd5e.spells24.Item.phbsplMagicMissi", "Magic Missile", "spell", {
-            "level": 1, "range": {"units": "ft", "value": "120"}, "activities": {"a1": {
-                "type": "damage", "damage": {"parts": [{"number": 1, "denomination": 4, "bonus": "1", "types": ["force"]}]},
+            "level": 1, "range": {"units": "ft", "value": "120"},
+            "description": {"value": MAGIC_MISSILE_TEXT},
+            "activities": {"a1": {
+                "type": "damage", "damage": {"parts": [{"number": 1, "denomination": 4, "bonus": "1", "types": ["force"], "scaling": {"mode": "", "number": 1}}]},
             }},
         }, pack="spells24"),
     ]
@@ -201,7 +210,7 @@ def test_levelled_spells_spend_slots_heal_and_come_back_on_a_long_rest(server: T
             _run(RPGCombatExtension.next_turn(gm, encounter))
 
     offered = options()
-    assert "Magic Missile" not in offered, "built from its data alone it would be one dart: not offered"
+    assert offered["Magic Missile"]["summary"] == "never misses, 3d4+3 force; range 120 ft (level 1, slot 1)", "three darts, by its text"
     hands, word = offered["Burning Hands"], offered["Healing Word"]
     assert (hands["slot_levels"], word["slot_levels"]) == ([1], [1])
     assert corin["id"] in word["targets"], "healing may be cast on oneself"
@@ -215,13 +224,18 @@ def test_levelled_spells_spend_slots_heal_and_come_back_on_a_long_rest(server: T
     assert healed["target_hp"] == _run(RPGCombatExtension.combat_options(gm, encounter, corin["id"]))["hp_max"], "never above the maximum"
     corins_turn()
     spent = options()
-    assert "Burning Hands" not in spent and "Healing Word" not in spent and "Fire Bolt" in spent, "both slots spent: cantrips only"
+    assert not {"Burning Hands", "Healing Word", "Magic Missile"} & set(spent) and "Fire Bolt" in spent, "both slots spent: cantrips only"
     with pytest.raises(HTTPException) as refused:
         _run(RPGCombatExtension.take_combat_action(gm, encounter, corin["id"], hands["id"], target_ids=[guard["id"]]))
     assert refused.value.status_code == 422
     _run(RPGCombatExtension.end_encounter(gm, encounter))
     _run(RPGCombatExtension.rest(gm, campaign["id"], [corin["id"]], "long"))
     again = _run(RPGCombatExtension.start_encounter(gm, campaign["id"], person_ids=[corin["id"], guard["id"]]))["id"]
-    back = {one["name"] for one in _run(RPGCombatExtension.combat_options(gm, again, corin["id"]))["actions"]}
-    assert {"Burning Hands", "Healing Word"} <= back, "a Long Rest restores the slots"
+    back = {one["name"]: one for one in _run(RPGCombatExtension.combat_options(gm, again, corin["id"]))["actions"]}
+    assert {"Burning Hands", "Healing Word"} <= set(back), "a Long Rest restores the slots"
+    # Magic Missile never misses: three darts of 1d4 + 1, no attack roll and no save.
+    while not _run(RPGCombatExtension.combat_options(gm, again, corin["id"]))["action_available"]:
+        _run(RPGCombatExtension.next_turn(gm, again))
+    darts = _run(RPGCombatExtension.take_combat_action(gm, again, corin["id"], back["Magic Missile"]["id"], target_ids=[guard["id"]]))
+    assert (darts["hit"], darts["slot_level"], darts["damage"], darts["saved"], darts["save_dc"]) == (True, 1, 9, None, None), "3 × (2 + 1)"
 

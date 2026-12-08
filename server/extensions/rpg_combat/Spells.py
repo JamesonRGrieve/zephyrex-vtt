@@ -16,13 +16,18 @@ A levelled spell spends a slot of its level or higher (the pack's ``spellcasting
 half or third caster's slots by caster level; Pact Magic's, all of one level); cast with a higher
 slot, a spell whose damage or healing scales (``scaling.mode: whole``) adds its ``scaling.number``
 dice per level above its own. A healing spell (activity ``heal``) restores its dice plus the casting
-modifier where it says ``@mod``. A spell whose activity only deals damage (Magic Missile's darts are
-counted in its text, not its data) isn't offered: built from the data alone it would be wrong.
+modifier where it says ``@mod``. A spell whose activity only deals damage and never misses (Magic
+Missile) counts its strikes in its own text, not its data ("You create three glowing darts … one more
+dart for each spell slot level above 1"): the count, and one more per slot level above, are read from
+that text (``strikes_of``), every strike's damage rolled; when the text doesn't say them, it isn't
+offered (built from the data alone it would be one dart).
 Pure: the draw is passed in, so tests fix the dice.
 """
 
 from __future__ import annotations
 
+import html
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal, Optional
@@ -40,11 +45,54 @@ class KnownSpell:
     data: Mapping[str, Any]
 
 
+_NUMBERS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+_COUNT = r"(\d+|one|two|three|four|five|six|seven|eight|nine|ten)"
+
+
+def _plain(text: str) -> str:
+    """A document's description as words: tags and Foundry's enrichers ([[/damage 1d4 + 1]], @UUID[…]{Name}) taken out."""
+    text = re.sub(r"@\w+\[[^\]]*\]\{([^}]*)\}", r"\1", text or "")
+    text = re.sub(r"\[\[/?\w*\s*([^\]]*)\]\]", r"\1", text)
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", text)).split())
+
+
+def strikes_of(data: Mapping[str, Any]) -> Optional[tuple[int, int, int]]:
+    """How many times a spell that never misses strikes, by its own text: (the count, more per slot
+    level above, that level). "Each dart strikes …" names the strike; "You create three glowing darts"
+    counts it; "one more dart for each spell slot level above 1" adds to it. None when the text doesn't
+    say both what strikes and how many."""
+    text = _plain(str(((data.get("description") or {}).get("value")) or ""))
+    each = re.search(r"\b(?:Each|A|An) (\w+?) (?:strikes|hits|deals)\b", text)
+    if each is None:
+        return None
+    noun = re.escape(each.group(1))
+    counted = re.search(rf"\b{_COUNT}\b(?: [\w-]+){{0,3}} {noun}s\b", text, re.IGNORECASE)
+    if counted is None:
+        return None
+    count = _NUMBERS.get(counted.group(1).lower()) or int(counted.group(1))
+    more = re.search(rf"\b{_COUNT} more {noun}s? for each (?:spell )?slot level above (\d+)", text, re.IGNORECASE)
+    if more is None:
+        return count, 0, int(data.get("level") or 0)
+    return count, _NUMBERS.get(more.group(1).lower()) or int(more.group(1)), int(more.group(2))
+
+
+def _times(formula: str, count: int) -> str:
+    """A strike's damage ``count`` times over: 1d4+1 three times is 3d4+3."""
+    terms = re.findall(r"[+-]?[^+-]+", formula.replace(" ", ""))
+    out = []
+    for term in terms:
+        sign = term[0] if term[0] in "+-" else ""
+        body = term.lstrip("+-")
+        dice = re.fullmatch(r"(\d*)d(\d+)", body)
+        out.append(f"{sign}{int(dice.group(1) or 1) * count}d{dice.group(2)}" if dice else f"{sign}{int(body) * count}")
+    return "".join(out).lstrip("+")
+
+
 @dataclass
 class SpellAction:
     id: str
     name: str
-    kind: Literal["attack", "save", "heal"]
+    kind: Literal["attack", "save", "heal", "damage"]
     damage: str
     damage_type: Optional[str]
     range_ft: Optional[int]
@@ -72,6 +120,8 @@ class SpellAction:
             return f"spell attack {self.attack.to_hit:+d}, {self.damage}{kind}; {reach}{slots}"
         if self.kind == "heal":
             return f"heals {self.damage}; {reach}{slots}"
+        if self.kind == "damage":
+            return f"never misses, {self.damage}{kind}; {reach}{slots}"
         half = ", half on a success" if self.on_save == "half" else ""
         return f"{self.save_ability} save DC {self.dc}, {self.damage}{kind}{half}; {reach}{slots}"
 
@@ -188,14 +238,24 @@ def spell_actions(
             parts = [activity.get("healing")] if kind == "heal" and activity.get("healing") else ((activity.get("damage") or {}).get("parts")) or []
             lowest = usable[0] if usable else None
             damage, damage_type = _damage(parts, level, spell_level, lowest, mod)
-            if kind not in ("attack", "save", "heal") or not damage:
+            by_slot = {at: _damage(parts, level, spell_level, at, mod)[0] for at in usable}
+            if kind == "damage" and damage:
+                # Never misses: its strikes counted from its own text, each one's damage rolled.
+                strikes = strikes_of(data)
+                if strikes is None:
+                    continue
+                count, more, above = strikes
+                one, damage_type = _damage(parts, level, spell_level, None, mod)
+                by_slot = {at: _times(one, count + more * max(0, at - above)) for at in usable}
+                damage = by_slot[lowest] if lowest is not None else _times(one, count)
+            if kind not in ("attack", "save", "heal", "damage") or not damage:
                 continue
             steps = [{"step": "casting_ability", "ability": ability, "value": mod}, {"step": "proficiency", "value": proficiency}]
             if spell_level == 0 and level >= 5:
                 steps.append({"step": "cantrip_scaling", "level": level, "dice": tier(level)})
             action = SpellAction(
                 id=f"spell:{spell.slug}", name=spell.name, kind=kind, damage=damage, damage_type=damage_type, range_ft=_range(data), steps=steps,
-                level=spell_level, slot_levels=usable, by_slot={at: _damage(parts, level, spell_level, at, mod)[0] for at in usable},
+                level=spell_level, slot_levels=usable, by_slot=by_slot,
                 reach_word=str((data.get("range") or {}).get("units") or "touch") if not _range(data) else "touch",
             )
             if kind == "attack":
@@ -240,6 +300,12 @@ def resolve_save(
         amount //= 2
         steps.append({"step": "half_on_save", "value": amount})
     return SaveResult(face, total, saved, amount, damage.as_dict(), steps)
+
+
+def resolve_damage(action: SpellAction, draw: Draw, slot: Optional[int] = None) -> tuple[int, dict[str, Any]]:
+    """A spell that never misses: every strike's damage, at the slot it was cast with, and the roll."""
+    dealt = roll(action.at(slot), draw)
+    return max(0, dealt.total), dealt.as_dict()
 
 
 def resolve_heal(action: SpellAction, draw: Draw, slot: Optional[int] = None) -> tuple[int, dict[str, Any]]:

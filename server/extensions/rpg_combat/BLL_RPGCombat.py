@@ -24,7 +24,7 @@ from zephyrex.extensions.genealogy.BLL_Genealogy import PersonManager, PersonMod
 from zephyrex.extensions.rpg_core.BLL_RPGCore import CampaignManager, CampaignModel  # type: ignore[import-not-found]
 from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
 from zephyrex.extensions.rpg_combat.Attacks import Attack, armor_class, attacks_for, resolve
-from zephyrex.extensions.rpg_combat.Spells import KnownSpell, SpellAction, resolve_heal, resolve_save, slots_for, spell_actions
+from zephyrex.extensions.rpg_combat.Spells import KnownSpell, SpellAction, resolve_damage, resolve_heal, resolve_save, slots_for, spell_actions
 from zephyrex.extensions.rpg_combat.Stances import STANCES, Fighter, Stance, hostile_between, work_out
 from zephyrex.extensions.rpg_dice.BLL_RPGDice import DiceManager, InitiativeRequest, live_draw  # type: ignore[import-not-found]
 from zephyrex.extensions.rpg_dice.D20 import proficiency_bonus  # type: ignore[import-not-found]
@@ -870,8 +870,13 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         outcome = None
         healed: Optional[int] = None
         heal_roll: Optional[dict[str, Any]] = None
+        dealt: Optional[int] = None
+        dealt_roll: Optional[dict[str, Any]] = None
         if spell is not None and spell.kind == "heal":
             healed, heal_roll = resolve_heal(spell, live_draw, slot)
+        elif spell is not None and spell.kind == "damage":
+            # Never misses (Magic Missile): every strike's damage, no attack roll and no save.
+            dealt, dealt_roll = resolve_damage(spell, live_draw, slot)
         elif spell is not None and spell.kind == "save":
             # The target's saving throw against the caster's DC: their ability scores off their sheet.
             target_scores, _, _ = self._sheet(target_person, str(DiceManager.trusted(self.model_registry).system_id_of(campaign)))
@@ -881,8 +886,11 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             if spell is not None and slot is not None:
                 attack = Attack(**{**vars(attack), "damage": spell.at(slot)})
             outcome = resolve(pack, attack, target_ac, live_draw)
-        hit = (healed or 0) > 0 if healed is not None else (save.damage > 0 if save is not None else bool(outcome and outcome.hit))
-        damage = 0 if healed is not None else (save.damage if save is not None else (outcome.damage if outcome else 0))
+        if dealt is not None:
+            hit, damage = dealt > 0, dealt
+        else:
+            hit = (healed or 0) > 0 if healed is not None else (save.damage > 0 if save is not None else bool(outcome and outcome.hit))
+            damage = 0 if healed is not None else (save.damage if save is not None else (outcome.damage if outcome else 0))
         round_now = int(encounter.round or 0)
         combatants = self._trusted(CombatantManager)
         combatants.update_trusted(id=combatant.id, **({"reaction_round": round_now} if body.use_reaction else {"action_round": round_now}))
@@ -931,7 +939,9 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             total=save.total if save is not None else (outcome.total if outcome is not None else 0),
             target_ac=target_ac,
             damage=damage,
-            damage_roll=heal_roll if healed is not None else (save.damage_roll if save is not None else outcome.damage_roll),  # type: ignore[union-attr]
+            damage_roll=heal_roll if healed is not None else (
+                dealt_roll if dealt is not None else (save.damage_roll if save is not None else outcome.damage_roll)  # type: ignore[union-attr]
+            ),
             slot_level=slot,
             healed=healed,
             save_ability=spell.save_ability if save is not None and spell is not None else None,
@@ -941,7 +951,11 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             target_defeated=defeated,
             dropped=dropped,
             encounter_ended=ended,
-            steps=spell.steps if healed is not None and spell is not None else (save.steps if save is not None else outcome.steps),  # type: ignore[union-attr]
+            steps=(
+                spell.steps
+                if (healed is not None or dealt is not None) and spell is not None
+                else (save.steps if save is not None else outcome.steps)  # type: ignore[union-attr]
+            ),
         )
 
     @custom_route(
