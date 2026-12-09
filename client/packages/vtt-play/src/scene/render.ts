@@ -5,6 +5,7 @@
  * (the view arrived, the camera moved, a token is being dragged), never in a loop, so a settled
  * scene costs no frames. Colours come from the theme tokens, so it follows light and dark.
  */
+import { fogCells, type Explored } from './fog';
 import { spreadDiscs, toScreen, type Camera, type Disc } from './geometry';
 import type { SceneViewData, ViewItem, ViewTile, ViewToken } from './schemas';
 
@@ -286,6 +287,45 @@ export function clearBand(
   );
 }
 
+/** Fog's darkness: the same in light and dark themes, as the dark it stands for is. */
+export const FOG_FILL = '#09090b';
+export const FOG_UNSEEN_ALPHA = 0.94;
+export const FOG_REMEMBERED_ALPHA = 0.5;
+
+/** Fog memory (#202) over a player's view: cells never seen near black, cells seen before but not now
+ * dimmed, the cells in sight clear. Only the cells on screen are drawn, one path per shade. */
+export function drawFog(
+  context: CanvasRenderingContext2D,
+  explored: Explored,
+  grid: number,
+  camera: Camera,
+  size: [number, number],
+): void {
+  const cell = grid * camera.zoom;
+  if (cell <= 0) return;
+  const [left, top] = toScreen(camera, 0, 0);
+  const first = Math.floor(-left / cell);
+  const last = Math.floor((size[0] - left) / cell);
+  const upper = Math.floor(-top / cell);
+  const lower = Math.floor((size[1] - top) / cell);
+  const { unseen, remembered } = fogCells(explored, first, last, upper, lower);
+  context.fillStyle = FOG_FILL;
+  for (const [cells, alpha] of [
+    [unseen, FOG_UNSEEN_ALPHA],
+    [remembered, FOG_REMEMBERED_ALPHA],
+  ] as const) {
+    if (cells.length === 0) continue;
+    context.globalAlpha = alpha;
+    context.beginPath();
+    // A hair over a cell, so neighbours meet with no seam between them.
+    for (const [column, row] of cells) {
+      context.rect(left + column * cell - 0.25, top + row * cell - 0.25, cell + 0.5, cell + 0.5);
+    }
+    context.fill();
+  }
+  context.globalAlpha = 1;
+}
+
 export function drawScene(
   context: CanvasRenderingContext2D,
   view: SceneViewData,
@@ -339,6 +379,7 @@ export function drawScene(
     context.stroke();
     context.globalAlpha = 1;
   }
+  if (view.explored) drawFog(context, view.explored, grid, camera, size);
 
   // Each name chip drawn so far, so the next steps aside rather than covering one (left, top, right, bottom).
   const chips: [number, number, number, number][] = [];

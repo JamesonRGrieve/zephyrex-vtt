@@ -86,6 +86,16 @@ export const viewSchema = z.object({
         }),
       )
       .default([]),
+    // A player's view only: fog memory (#202), every cell the character has seen here and those it
+    // sees now, as bitsets over the grid (./fog.ts). None for the GM's whole view.
+    explored: z
+      .object({
+        columns: z.number(),
+        rows: z.number(),
+        cells: z.string(),
+        visible: z.string().default(''),
+      })
+      .nullish(),
   }),
 });
 export type SceneViewData = z.infer<typeof viewSchema>['view'];

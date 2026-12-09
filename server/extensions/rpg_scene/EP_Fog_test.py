@@ -97,6 +97,9 @@ def test_a_players_view_remembers_what_their_character_has_seen(server: TestClie
     _move(server, gm, hall["ada"]["id"], 300)
     moved = _view(server, player, scene["id"])
     assert _remembered(moved) == _columns(0, 1, 2, 3, 4), "what was seen before stays, past the wall is added"
+    assert _remembered({"explored": {**moved["explored"], "cells": moved["explored"]["visible"]}}) == _columns(2, 3, 4), (
+        "only what Ada sees now is visible: the rest is drawn dimmed"
+    )
     assert _view(server, gm, scene["id"])["explored"] is None, "the GM's whole view has no fog"
 
 

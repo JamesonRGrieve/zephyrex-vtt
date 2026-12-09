@@ -966,6 +966,7 @@ class ExploredOut(PlainModel):
     columns: int
     rows: int
     cells: str = Field(description="A row-major bitset in base64: cell (c, r) is bit r*columns+c, byte bit//8, bit bit%8 from the lowest")
+    visible: str = Field("", description="The cells the token sees now, the same way: those remembered and not here are drawn dimmed")
 
 
 class ViewOut(PlainModel):
@@ -1624,7 +1625,8 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         )
         same = row is not None and row.grid_columns == columns and row.grid_rows == rows
         before = Fog.loaded(row.cells if same else None, columns, rows)
-        now = Fog.marked(bytearray(before), columns, explored(sight, _token(viewer), [_wall(one) for one in walls], lights, columns, rows))
+        seeing = explored(sight, _token(viewer), [_wall(one) for one in walls], lights, columns, rows)
+        now = Fog.marked(bytearray(before), columns, seeing)
         if row is None:
             memories.create(
                 scene_id=scene.id, scene_level_id=level, person_id=viewer.person_id,
@@ -1632,7 +1634,9 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             )
         elif now != before or not same:
             memories.update(id=row.id, grid_columns=columns, grid_rows=rows, cells=Fog.stored(now))
-        return ExploredOut(columns=columns, rows=rows, cells=Fog.wire(now))
+        return ExploredOut(
+            columns=columns, rows=rows, cells=Fog.wire(now), visible=Fog.wire(Fog.marked(Fog.empty(columns, rows), columns, seeing))
+        )
 
     def _forget(self, scene_id: str, person_id: Optional[str] = None) -> int:
         """Soft-delete a scene's fog memory (one character's, or everyone's), one statement; how many."""
