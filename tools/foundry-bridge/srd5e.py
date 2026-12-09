@@ -215,6 +215,17 @@ WEAPON_PROPERTIES = {
     "rch": "reach", "thr": "thrown", "two": "two-handed", "ver": "versatile",
 }
 WEAPON_CATEGORIES = {"simpleM": ("simple", True), "martialM": ("martial", True), "simpleR": ("simple", False), "martialR": ("martial", False)}
+ARMOR_CATEGORIES = {"light": "light", "medium": "medium", "heavy": "heavy", "shield": "shield"}
+# The system's proficiency keys, as the pack names them: a weapon category, or an armor category.
+PROFICIENCY_KEYS = {"weapon:sim": "simple", "weapon:mar": "martial", "armor:lgt": "light", "armor:med": "medium", "armor:hvy": "heavy", "armor:shl": "shield"}
+
+
+def _price(system: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """An item's price as its document states it: {value, denomination}; None when it has none."""
+    price = system.get("price") or {}
+    if not price.get("value"):
+        return None
+    return {"value": price["value"], "denomination": str(price.get("denomination") or "gp")}
 
 
 def _dice(part: dict[str, Any]) -> Optional[str]:
@@ -248,6 +259,9 @@ def _weapon(document: dict[str, Any]) -> Optional[dict[str, Any]]:
         # The attack's ability when its document names one; none is the rules' default
         # (Strength in melee, Dexterity at range, either for a finesse weapon).
         "ability": ability,
+        # What it is for a proficiency that names it ("weapon:mar:rapier"), and what it costs.
+        "base_item": ((system.get("type") or {}).get("baseItem")) or None,
+        "price": _price(system),
     }
 
 
@@ -292,6 +306,33 @@ def weapons(root: Path) -> list[dict[str, Any]]:
             found.append({"slug": path.stem, **weapon, "uuid": f"Compendium.dnd5e.equipment24.Item.{document['_id']}"})
     if not found:
         raise RulesTextError("the equipment pack no longer holds the SRD's weapons")
+    return found
+
+
+def armor(root: Path) -> list[dict[str, Any]]:
+    """The SRD's armor and shield (the 2024 equipment pack, its non-magical ones): category, base
+    Armor Class and price, for what a character's starting gold buys (rpg_builder)."""
+    found = []
+    for path in sorted((root / "packs" / "_source" / "equipment24" / "armor").rglob("*.yml")):
+        if path.name == "_folder.yml" or "magical" in path.relative_to(root / "packs" / "_source" / "equipment24" / "armor").parts:
+            continue
+        document = yaml.safe_load(path.read_text(encoding="utf-8"))
+        system = (document or {}).get("system") or {}
+        category = ARMOR_CATEGORIES.get(((system.get("type") or {}).get("value")) or "")
+        if not document or category is None or "mgc" in (system.get("properties") or []):
+            continue
+        found.append(
+            {
+                "slug": path.stem,
+                "name": document["name"],
+                "category": category,
+                "ac": int((system.get("armor") or {}).get("value") or 0),
+                "price": _price(system),
+                "uuid": f"Compendium.dnd5e.equipment24.Item.{document['_id']}",
+            }
+        )
+    if not found:
+        raise RulesTextError("the equipment pack no longer holds the SRD's armor")
     return found
 
 
@@ -568,7 +609,42 @@ def starting_equipment(root: Path) -> dict[str, Any]:
             walk(root_entry)
         if system.get("wealth"):
             out["passed_over"].append(f"{system['wealth']} GP instead")
+
+        # Every option, for a builder that lets the player choose (Zephyrex RPG, 2026-12-09): each kit
+        # the top-level OR offers (one when there is none), then the gold instead, labelled A, B, C…
+        roots = children.get("", [])
+        kits = children.get(str(roots[0].get("_id")), []) if len(roots) == 1 and roots[0].get("type") == "OR" else [None]
+        options: list[dict[str, Any]] = []
+        for kit in kits:
+            saved = {key: out[key] for key in ("items", "coins", "choices", "passed_over")}
+            out.update(items=[], coins={}, choices=[], passed_over=[])
+            for entry in [kit] if kit is not None else roots:
+                walk(entry)
+            options.append({"items": out["items"], "coins": out["coins"], "choices": out["choices"]})
+            out.update(saved)
+        if system.get("wealth"):
+            options.append({"items": [], "coins": {"gp": int(system["wealth"])}, "choices": [], "gold": True})
+        out["options"] = [{"label": chr(ord("A") + index), **option} for index, option in enumerate(options)]
         return out
+
+    def proficient(document: dict[str, Any]) -> list[str]:
+        """The weapons and armor a class's first level makes its own (the primary class's, as a
+        character starts): categories, and a martial weapon named on its own ("martial:rapier")."""
+        advancement = (document.get("system") or {}).get("advancement") or []
+        if isinstance(advancement, dict):
+            advancement = list(advancement.values())
+        found: list[str] = []
+        for one in advancement:
+            if not isinstance(one, dict) or one.get("type") != "Trait" or one.get("level") != 1:
+                continue
+            configuration = one.get("configuration") or {}
+            if configuration.get("mode") not in (None, "default") or one.get("classRestriction") not in (None, "primary"):
+                continue
+            for key in configuration.get("grants") or []:
+                parts = str(key).split(":")
+                if ":".join(parts[:2]) in PROFICIENCY_KEYS:
+                    found.append(":".join([PROFICIENCY_KEYS[":".join(parts[:2])], *parts[2:]]))
+        return sorted(dict.fromkeys(found))
 
     found: dict[str, Any] = {"classes": {}, "backgrounds": {}}
     for pack, kind, key in (("classes24", "class", "classes"), ("origins24", "background", "backgrounds")):
@@ -577,6 +653,8 @@ def starting_equipment(root: Path) -> dict[str, Any]:
                 continue
             resolved = resolve(document)
             if resolved is not None:
+                if kind == "class":
+                    resolved["proficient"] = proficient(document)
                 found[key][document["name"]] = resolved
     if not found["classes"] or not found["backgrounds"]:
         raise RulesTextError("the classes and backgrounds no longer state their starting equipment")
@@ -906,8 +984,11 @@ def test_pack(root: Path) -> dict[str, Any]:
             },
             "cite": "Creating a Character › Step 5; Equipment › Weapon Properties; Damage and Healing; D20 Tests › Rolling 20 or 1",
         },
-        # The SRD's simple and martial weapons, for a character's attacks (rpg_combat).
+        # The SRD's simple and martial weapons, for a character's attacks (rpg_combat) and what its
+        # starting gold buys (rpg_builder).
         "weapons": weapons(root),
+        # The SRD's armor and shield, with their prices (rpg_builder: what starting gold buys).
+        "armor": armor(root),
         # The Unarmed Strike any creature can make, beside whatever it carries (rpg_combat).
         "unarmed_strike": unarmed_strike(root),
         # A caster's spell slots by level, and Pact Magic's (rpg_combat: levelled spells spend them).

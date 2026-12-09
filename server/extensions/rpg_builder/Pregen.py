@@ -16,6 +16,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from zephyrex.extensions.rpg_builder.Kits import KitError, has_gold, option_named
+from zephyrex.extensions.rpg_builder.Kits import buy as buy_with
+
 # The SRD editions the srd5e module's documents follow (its 2024 packs).
 EDITIONS = ("5.2", "5.2.1")
 # A pregen's first line: its level, species, class and background, and the SRD it follows.
@@ -192,13 +195,19 @@ def plan(
     level: Optional[int] = None,
     text: str = "",
     scores: Optional[Mapping[str, int]] = None,
+    kits: Optional[Mapping[str, str]] = None,
+    buy: Sequence[str] = (),
 ) -> Plan:
     """The pregen's sheet: ``catalog`` is kind (class, background, species) → name_key → document.
     ``level`` advances the level-1 base build to that level (a campaign's starting level); none
     keeps the line's own. ``scores`` are ability scores the character already has (a player's,
-    rolled or bought): they stand in place of the standard array, and the hit points follow them."""
+    rolled or bought): they stand in place of the standard array, and the hit points follow them.
+    ``kits`` are the starting-equipment options chosen ({"class": "B"}: Kits.py), the rest option A;
+    ``buy`` what a gold option's coins buy, in turn. Either one sets aside a note's Equipment: line.
+    A choice the kit hasn't, or a purchase the rules don't allow, raises Kits.KitError."""
     result = Plan(line=line)
-    stated = stated_equipment(text)
+    kits = dict(kits or {})
+    stated = stated_equipment(text) if not kits and not buy else None
     if line is None:
         result.gaps.append(Gap("line", "No 'Level N <species> <class>, <background> background (SRD x)' line to build from"))
         return result
@@ -310,13 +319,15 @@ def plan(
                 if system.get("startingEquipment"):
                     result.gaps.append(Gap("equipment", f"{document.name}'s starting equipment: not in the rules pack, choose it"))
             else:
-                # Option A, as fixed hit points over rolling: what the player could take instead stays open.
-                result.equipment.extend((str(one["name"]), int(one["count"])) for one in kit.get("items") or [])
-                for currency, count in (kit.get("coins") or {}).items():
+                # Option A, as fixed hit points over rolling, unless the player chose: what they could
+                # take instead stays open only when nobody chose.
+                picked = option_named(kit, kits[kind], document.name) if kind in kits else kit
+                result.equipment.extend((str(one["name"]), int(one["count"])) for one in picked.get("items") or [])
+                for currency, count in (picked.get("coins") or {}).items():
                     result.coins[currency] = result.coins.get(currency, 0) + int(count)
-                for choice in kit.get("choices") or []:
+                for choice in picked.get("choices") or []:
                     result.gaps.append(Gap("equipment", f"{document.name}'s starting equipment: choose {choice}"))
-                if kit.get("passed_over"):
+                if kind not in kits and kit.get("passed_over"):
                     result.gaps.append(
                         Gap("equipment", f"{document.name}'s starting equipment: option A given; instead, {' or '.join(kit['passed_over'])}")
                     )
@@ -324,6 +335,12 @@ def plan(
     if stated is not None:
         # The note's own loadout in place of option A: nothing chosen for the player, nothing left open.
         result.equipment, result.coins = stated
+    elif buy:
+        names = {kind: document.name for kind, document in chosen.items() if kind in ("class", "background")}
+        if "class" not in names or not has_gold(pack, kits, names):
+            raise KitError("Nothing to buy with: no starting-equipment option chosen is gold")
+        bought, result.coins = buy_with(pack, names["class"], result.coins, buy)
+        result.equipment.extend(bought)
     result.saves = list(dict.fromkeys(result.saves))
     result.skills = list(dict.fromkeys(result.skills))
     result.features = list(dict.fromkeys(result.features))

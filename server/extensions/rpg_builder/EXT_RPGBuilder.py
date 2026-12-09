@@ -104,10 +104,24 @@ class RPGBuilderExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("builder_choices")
-    async def builder_choices(cls, requester_id: str, person_id: str) -> dict[str, Any]:
+    async def builder_choices(
+        cls,
+        requester_id: str,
+        person_id: str,
+        equipment: bool = False,
+        kits: Optional[dict[str, str]] = None,
+        buy: Optional[list[str]] = None,
+    ) -> dict[str, Any]:
         """A character's creation steps under the pack (the 5e SRD: class; origin's background and
-        species; ability scores…), each choice's options and what the character has chosen."""
-        return cls.builder(requester_id).choices_for(person_id).model_dump()
+        species; ability scores…), each choice's options and what the character has chosen.
+        ``equipment`` adds the starting equipment once a class or background is chosen: beside each, a
+        "kit:class" / "kit:background" choice whose options have a ``key`` (A, B…; the last the gold
+        instead), chosen as ``kits`` says ({"class": "B"}); and when a chosen kit is gold, a "buy"
+        choice: the weapons and armor the class is proficient with that the gold left after ``buy``
+        affords, each ``key`` an item's name, and "done"; its ``note`` the gold left. Pick one at a
+        time and ask again with it added to ``buy``. Nothing is stored: pass the same ``kits`` and
+        ``buy`` to finish_build."""
+        return cls.builder(requester_id).choices_for(person_id, equipment=equipment, kits=kits, buy=buy).model_dump()
 
     @classmethod
     @ability("choose")
@@ -163,7 +177,14 @@ class RPGBuilderExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("finish_build")
-    async def finish_build(cls, requester_id: str, person_id: str, dry_run: bool = False) -> dict[str, Any]:
+    async def finish_build(
+        cls,
+        requester_id: str,
+        person_id: str,
+        dry_run: bool = False,
+        kits: Optional[dict[str, str]] = None,
+        buy: Optional[list[str]] = None,
+    ) -> dict[str, Any]:
         """Finish a character made step by step (builder_choices, choose) by the SRD's creation rules,
         from its chosen class, background and species at its campaign's starting level: the standard
         array as the SRD places it for the class (or the scores it already has, kept), the skills and
@@ -172,8 +193,11 @@ class RPGBuilderExtension(AbstractStaticExtension):
         Every choice the rules leave open is a gap, reported and not guessed. Returns build_pregen's
         report: {pregen: {built, written, abilities, skills, features, hp, gaps: [{what, detail}],
         granted, coins, ...}}; nothing is written unless class, background and species are all
-        chosen. ``dry_run`` writes nothing. The campaign's GM or the character's player."""
-        body = FinishRequest(person_id=person_id, dry_run=dry_run)
+        chosen. ``dry_run`` writes nothing. ``kits`` ({"class": "B", "background": "A"}) and ``buy``
+        (["Longsword"]) are the starting-equipment picks builder_choices(equipment=True) offered: the
+        kits chosen in place of option A, and what a gold one buys, the rest of the gold kept as
+        coins; a pick the rules don't allow is refused (422). The campaign's GM or the character's player."""
+        body = FinishRequest(person_id=person_id, dry_run=dry_run, kits=dict(kits or {}), buy=list(buy or []))
         return {"pregen": cls.builder(requester_id).finish_build_for(body).model_dump()}
 
     @classmethod

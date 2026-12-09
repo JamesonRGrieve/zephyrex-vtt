@@ -482,3 +482,50 @@ def test_finishing_keeps_a_characters_own_scores_and_builds_nothing_half_chosen(
     assert not open_one["built"] and open_one["written"] == 0 and open_one["granted"] == []
     assert {"background", "species"} <= {gap["what"] for gap in open_one["gaps"]}
     assert len(list(rows.list(filters=live, person_id=half["id"]))) == 1
+
+
+def test_a_kit_or_its_gold_is_chosen_and_the_gold_buys_a_proficient_weapon(server: TestClient, world: dict[str, Any]) -> None:
+    """Zephyrex RPG, 2026-12-09: a described sellsword who "carries a longsword" came out with the
+    class's option A and no longsword. builder_choices(equipment=True) offers each kit's options and,
+    once one is gold, what it buys (the class's weapons and armor, the gold left narrowing them);
+    finish_build gives the picks."""
+    import asyncio
+
+    from zephyrex.extensions.rpg_builder.EXT_RPGBuilder import RPGBuilderExtension
+
+    owner, registry = world["owner"], world["registry"]
+    fifth = next(one for one in GameSystemManager(requester_id=env("ROOT_ID"), model_registry=registry).list(slug="srd-5e"))
+    road = _create(server, owner, "campaign", name="The Road", user_id=owner.id, game_system_id=fifth.id)
+    _create(server, owner, "item", name="Longsword", campaign_id=road["id"])
+    sell = _create(server, owner, "person", name="Sellsword", kind="pc", campaign_id=road["id"])
+    _origins(registry, fifth.id, sell["id"], "Fighter", "Acolyte", "Human")
+
+    def choices(**picks: Any) -> dict[str, Any]:
+        out = asyncio.run(RPGBuilderExtension.builder_choices(str(owner.id), sell["id"], equipment=True, **picks))
+        return {choice["kind"]: choice for step in out["steps"] for choice in step["choices"]}
+
+    first = choices()
+    assert [one["key"] for one in first["kit:class"]["options"]] == ["A", "B", "C"], "two kits, then the gold"
+    assert first["kit:class"]["options"][2]["name"] == "Option C: 155 GP" and first["kit:class"]["chosen"] is None
+    assert [one["key"] for one in first["kit:background"]["options"]] == ["A", "B"]
+    assert "buy" not in first, "nothing to buy until a gold option is chosen"
+    plain = asyncio.run(RPGBuilderExtension.builder_choices(str(owner.id), sell["id"]))
+    assert {choice["kind"] for step in plain["steps"] for choice in step["choices"]} == {"class", "background", "species"}, "opt-in"
+
+    gold = choices(kits={"class": "C"})
+    assert gold["kit:class"]["chosen"]["key"] == "C" and gold["buy"]["note"] == "155 GP left"
+    offered = [one["key"] for one in gold["buy"]["options"]]
+    assert "Longsword" in offered and "Chain Mail" in offered and offered[-1] == "done"
+    assert "Plate Armor" not in offered, "1,500 GP: past the gold"
+    after = choices(kits={"class": "C"}, buy=["Longsword", "Chain Mail"])
+    assert after["buy"]["note"] == "65 GP left"
+
+    got = _finish(server, owner, sell["id"], kits={"class": "C"}, buy=["Longsword"])
+    assert got.status_code == 200, got.text
+    built = got.json()["pregen"]
+    assert built["granted"] == ["Longsword"] and built["coins"] == {"gp": 140}
+    assert not any("option A given" in gap["detail"] and "Fighter" in gap["detail"] for gap in built["gaps"])
+
+    for picks in ({"kits": {"class": "Z"}}, {"buy": ["Longsword"]}, {"kits": {"class": "C"}, "buy": ["Plate Armor"]}, {"kits": {"species": "A"}}):
+        refused = _finish(server, owner, sell["id"], dry_run=True, **picks)
+        assert refused.status_code == 422, (picks, refused.text)

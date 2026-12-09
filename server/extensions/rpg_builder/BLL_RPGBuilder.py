@@ -17,6 +17,10 @@ from pydantic import BaseModel as PlainModel
 from pydantic import Field
 from zephyrex.extensions.genealogy.BLL_Genealogy import PersonModel
 from zephyrex.extensions.rpg_builder.Abilities import AbilityError, check_scores
+from zephyrex.extensions.rpg_builder.Kits import (
+    BUY_KIND, DONE, KIT_KINDS, KitError, coins_text, from_cp, has_gold, kit_of, option_named, option_text, options_of, shop, to_cp,
+)
+from zephyrex.extensions.rpg_builder.Kits import buy as buy_with
 from zephyrex.extensions.rpg_builder.Npcs import pick
 from zephyrex.extensions.rpg_builder.Pregen import EDITIONS, Document, Gap, PregenLine, name_key, parse_line, plan
 from zephyrex.extensions.rpg_dice.BLL_RPGDice import CampaignManager, DiceManager, stat_name  # type: ignore[import-not-found]
@@ -142,7 +146,8 @@ class ChooseEnvelope(PlainModel):
 
 
 class ChoiceOptionOut(PlainModel):
-    trait_id: str
+    trait_id: Optional[str] = Field(None, description="The trait chosen (class, background, species); none for a kit or a purchase")
+    key: Optional[str] = Field(None, description="A kit option's label (A, B…) or what to buy (an item's name, or 'done')")
     name: str
     description: Optional[str] = None
 
@@ -151,6 +156,7 @@ class ChoiceOut(PlainModel):
     kind: str
     chosen: Optional[ChoiceOptionOut]
     options: list[ChoiceOptionOut]
+    note: Optional[str] = Field(None, description="The buy step's gold left")
 
 
 class StepOut(PlainModel):
@@ -250,6 +256,10 @@ class PregenEnvelope(PlainModel):
 class FinishRequest(PlainModel):
     person_id: str
     dry_run: bool = Field(False, description="Report what would be added and what stays open; write nothing")
+    kits: dict[str, str] = Field(
+        default_factory=dict, description="Starting-equipment options chosen by kind (class, background): {'class': 'B'}; the rest option A"
+    )
+    buy: list[str] = Field(default_factory=list, description="What a gold option's coins buy, in turn (builder_choices' buy step)")
 
 
 class FinishEnvelope(PlainModel):
@@ -482,8 +492,12 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
             raise _refuse(f"{pack['system']}'s pack has no creation steps yet")
         return list(creation["steps"])
 
-    def choices_for(self, person_id: str) -> ChoicesOut:
-        """The pack's creation steps with each choice's options and what the character has chosen."""
+    def choices_for(
+        self, person_id: str, equipment: bool = False, kits: Optional[dict[str, str]] = None, buy: Optional[list[str]] = None
+    ) -> ChoicesOut:
+        """The pack's creation steps with each choice's options and what the character has chosen.
+        ``equipment`` adds the starting-equipment choices (_equipment_choices) after the picks
+        ``kits`` and ``buy`` so far."""
         dice = self._dice()
         person, campaign, gm = dice._character(person_id)
         pack = dice._pack_for(campaign)
@@ -504,7 +518,54 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
                     )
                 )
             steps.append(StepOut(step=int(step["step"]), name=step["name"], choices=choices))
+        if equipment:
+            try:
+                self._equipment_choices(person.id, pack, steps, dict(kits or {}), list(buy or []))
+            except KitError as error:
+                raise _refuse(str(error)) from error
         return ChoicesOut(person_id=person.id, system=pack["system"], gm=gm, steps=steps)
+
+    def _equipment_choices(self, person_id: str, pack: dict[str, Any], steps: list[StepOut], kits: dict[str, str], buy: list[str]) -> None:
+        """The starting equipment as choices (Kits.py; Zephyrex RPG, 2026-12-09): beside the chosen class
+        and background, its kit ("kit:class", "kit:background": option A, B… or the gold instead), and
+        when a gold option is chosen a "buy" step: the weapons and armor the class is proficient with
+        that the gold left after ``buy`` affords, cheapest first, and "done". Nothing is stored: the
+        picks are passed back here to narrow the list, and to finish_build to give them."""
+        unknown = set(kits) - set(KIT_KINDS)
+        if unknown:
+            raise KitError(f"No starting-equipment choice for {', '.join(sorted(unknown))}: only class and background")
+        names = {kind: str(found[0][1].name or "") for kind in KIT_KINDS for found in [self._chosen(person_id, kind)] if found}
+        where = {choice.kind: step for step in steps for choice in step.choices}
+        coins: dict[str, int] = {}
+        for kind, name in names.items():
+            kit = kit_of(pack, kind, name)
+            if not options_of(kit):
+                continue
+            picked = option_named(kit, kits[kind], name) if kind in kits else None
+            for currency, count in ((picked or options_of(kit)[0]).get("coins") or {}).items():
+                coins[currency] = coins.get(currency, 0) + int(count)
+            (where.get(kind) or steps[-1]).choices.append(
+                ChoiceOut(
+                    kind=KIT_KINDS[kind],
+                    chosen=None if picked is None else ChoiceOptionOut(key=str(picked["label"]), name=option_text(picked)),
+                    options=[ChoiceOptionOut(key=str(one["label"]), name=option_text(one)) for one in options_of(kit)],
+                )
+            )
+        if "class" not in names or not has_gold(pack, kits, names):
+            if buy:
+                raise KitError("Nothing to buy with: no starting-equipment option chosen is gold")
+            return
+        _, left = buy_with(pack, names["class"], coins, buy)
+        affordable = [(name, cost) for name, cost in shop(pack, names["class"]) if cost <= to_cp(left)]
+        (where.get("class") or steps[-1]).choices.append(
+            ChoiceOut(
+                kind=BUY_KIND,
+                chosen=None,
+                options=[ChoiceOptionOut(key=name, name=f"{name} ({coins_text(from_cp(cost))})") for name, cost in affordable]
+                + [ChoiceOptionOut(key=DONE, name="Done buying")],
+                note=f"{coins_text(left)} left",
+            )
+        )
 
     def choose_for(self, body: ChooseRequest) -> ChoicesOut:
         """Record a creation choice (a class, background or species): one per kind; a player chooses
@@ -873,7 +934,16 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         slugs = {str(trait_id): slug for (kind, slug), trait_id in by_slug.items() if kind == "characteristic"}
         own = {slugs[trait_id]: int(row.value) for trait_id, row in held.items() if trait_id in slugs and row.value is not None}
         text = " ".join(str(getattr(person, name, None) or "") for name in ("description", "summary", "entry"))
-        result = plan(line, catalog, pack, level=getattr(campaign, "starting_level", None), text=text, scores=own or None)
+        unknown = set(body.kits) - set(KIT_KINDS)
+        if unknown:
+            raise _refuse(f"No starting-equipment choice for {', '.join(sorted(unknown))}: only class and background")
+        try:
+            result = plan(
+                line, catalog, pack, level=getattr(campaign, "starting_level", None), text=text, scores=own or None,
+                kits=body.kits, buy=body.buy,
+            )
+        except KitError as error:
+            raise _refuse(str(error)) from error
 
         records = self._trusted(ModuleRecordManager)
         traits = self._trusted(TraitManager)
