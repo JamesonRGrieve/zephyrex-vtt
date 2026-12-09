@@ -259,9 +259,6 @@ def _weapon(document: dict[str, Any]) -> Optional[dict[str, Any]]:
         # The attack's ability when its document names one; none is the rules' default
         # (Strength in melee, Dexterity at range, either for a finesse weapon).
         "ability": ability,
-        # What it is for a proficiency that names it ("weapon:mar:rapier"), and what it costs.
-        "base_item": ((system.get("type") or {}).get("baseItem")) or None,
-        "price": _price(system),
     }
 
 
@@ -303,7 +300,16 @@ def weapons(root: Path) -> list[dict[str, Any]]:
             continue
         weapon = _weapon(document)
         if weapon is not None:
-            found.append({"slug": path.stem, **weapon, "uuid": f"Compendium.dnd5e.equipment24.Item.{document['_id']}"})
+            system = document.get("system") or {}
+            found.append({
+                "slug": path.stem,
+                **weapon,
+                # What it is for a proficiency that names it ("weapon:mar:rapier"), and what it costs
+                # (the pack's weapons only; a stat block's attacks carry neither).
+                "base_item": ((system.get("type") or {}).get("baseItem")) or None,
+                "price": _price(system),
+                "uuid": f"Compendium.dnd5e.equipment24.Item.{document['_id']}",
+            })
     if not found:
         raise RulesTextError("the equipment pack no longer holds the SRD's weapons")
     return found
