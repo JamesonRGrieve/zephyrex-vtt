@@ -13472,6 +13472,45 @@
         "choices": [],
         "passed_over": [
           "75 GP instead"
+        ],
+        "options": [
+          {
+            "label": "A",
+            "items": [
+              {
+                "name": "Explorer's Pack",
+                "count": 1
+              },
+              {
+                "name": "Handaxe",
+                "count": 4
+              },
+              {
+                "name": "Greataxe",
+                "count": 1
+              }
+            ],
+            "coins": {
+              "gp": 15
+            },
+            "choices": []
+          },
+          {
+            "label": "B",
+            "items": [],
+            "coins": {
+              "gp": 75
+            },
+            "choices": [],
+            "gold": true
+          }
+        ],
+        "proficient": [
+          "light",
+          "martial",
+          "medium",
+          "shield",
+          "simple"
         ]
       },
       "Bard": {
@@ -13497,6 +13536,44 @@
         ],
         "passed_over": [
           "90 GP instead"
+        ],
+        "options": [
+          {
+            "label": "A",
+            "items": [
+              {
+                "name": "Leather Armor",
+                "count": 1
+              },
+              {
+                "name": "Dagger",
+                "count": 2
+              },
+              {
+                "name": "Entertainer's Pack",
+                "count": 1
+              }
+            ],
+            "coins": {
+              "gp": 19
+            },
+            "choices": [
+              "music tool"
+            ]
+          },
+          {
+            "label": "B",
+            "items": [],
+            "coins": {
+              "gp": 90
+            },
+            "choices": [],
+            "gold": true
+          }
+        ],
+        "proficient": [
+          "light",
+          "simple"
         ]
       },
       "Cleric": {
@@ -13526,6 +13603,50 @@
         ],
         "passed_over": [
           "110 GP instead"
+        ],
+        "options": [
+          {
+            "label": "A",
+            "items": [
+              {
+                "name": "Chain Shirt",
+                "count": 1
+              },
+              {
+                "name": "Shield",
+                "count": 1
+              },
+              {
+                "name": "Mace",
+                "count": 1
+              },
+              {
+                "name": "Priest's Pack",
+                "count": 1
+              }
+            ],
+            "coins": {
+              "gp": 7
+            },
+            "choices": [
+              "holy focus"
+            ]
+          },
+          {
+            "label": "B",
+            "items": [],
+            "coins": {
+              "gp": 110
+            },
+            "choices": [],
+            "gold": true
+          }
+        ],
+        "proficient": [
+          "light",
+          "medium",
+          "shield",
+          "simple"
         ]
       },
       "Druid": {
@@ -13561,6 +13682,55 @@
         "choices": [],
         "passed_over": [
           "50 GP instead"
+        ],
+        "options": [
+          {
+            "label": "A",
+            "items": [
+              {
+                "name": "Leather Armor",
+                "count": 1
+              },
+              {
+                "name": "Shield",
+                "count": 1
+              },
+              {
+                "name": "Sickle",
+                "count": 1
+              },
+              {
+                "name": "Staff",
+                "count": 1
+              },
+              {
+                "name": "Explorer's Pack",
+                "count": 1
+              },
+              {
+                "name": "Herbalism Kit",
+                "count": 1
+              }
+            ],
+            "coins": {
+              "gp": 9
+            },
+            "choices": []
+          },
+          {
+            "label": "B",
+            "items": [],
+            "coins": {
+              "gp": 50
+            },
+            "choices": [],
+            "gold": true
+          }
+        ],
+        "proficient": [
+          "light",
+          "shield",
+          "simple"
         ]
       },
       "Fighter": {
@@ -13593,6 +13763,91 @@
         "passed_over": [
           "1 other option",
           "155 GP instead"
+        ],
+        "options": [
+          {
+            "label": "A",
+            "items": [
+              {
+                "name": "Chain Mail",
+                "count": 1
+              },
+              {
+                "name": "Greatsword",
+                "count": 1
+              },
+              {
+                "name": "Flail",
+                "count": 1
+              },
+              {
+                "name": "Javelin",
+                "count": 8
+              },
+              {
+                "name": "Dungeoneer's Pack",
+                "count": 1
+              }
+            ],
+            "coins": {
+              "gp": 4
+            },
+            "choices": []
+          },
+          {
+            "label": "B",
+            "items": [
+              {
+                "name": "Studded Leather Armor",
+                "count": 1
+              },
+              {
+                "name": "Scimitar",
+                "count": 1
+              },
+              {
+                "name": "Shortsword",
+                "count": 1
+              },
+              {
+                "name": "Longbow",
+                "count": 1
+              },
+              {
+                "name": "Arrows",
+                "count": 20
+              },
+              {
+                "name": "Quiver",
+                "count": 1
+              },
+              {
+                "name": "Dungeoneer's Pack",
+                "count": 1
+              }
+            ],
+            "coins": {
+              "gp": 11
+            },
+            "choices": []
+          },
+          {
+            "label": "C",
+            "items": [],
+            "coins": {
+              "gp": 155
+            },
+            "choices": [],
+            "gold": true
+          }
+        ],
+        "proficient": [
+          "heavy",
+          "light",
+          "martial",
+          "medium",
+          "shield",
+          "simple"
         ]
       },
       "Monk": {
@@ -13619,6 +13874,46 @@
         "passed_over": [
           "1 other option",
           "50 GP instead"
+        ],
+        "options": [
+          {
+            "label": "A",
+            "items": [
+              {
+                "name": "Spear",
+                "count": 1
+              },
+              {
+                "name": "Dagger",
+                "count": 5
+              },
+              {
+                "name": "Explorer's Pack",
+                "count": 1
+              }
+            ],
+            "coins": {
+              "gp": 11
+            },
+            "choices": [
+              "art tool"
+            ]
+          },
+          {
+            "label": "B",
+            "items": [],
+            "coins": {
+              "gp": 50
+            },
+            "choices": [],
+            "gold": true
+          }
+        ],
+        "proficient": [
+          "martial:handcrossbow",
+          "martial:scimitar",
+          "martial:shortsword",
+          "simple"
         ]
       },
       "Paladin": {
@@ -13652,6 +13947,56 @@
         ],
         "passed_over": [
           "150 GP instead"
+        ],
+        "options": [
+          {
+            "label": "A",
+            "items": [
+              {
+                "name": "Chain Mail",
+                "count": 1
+              },
+              {
+                "name": "Shield",
+                "count": 1
+              },
+              {
+                "name": "Longsword",
+                "count": 1
+              },
+              {
+                "name": "Javelin",
+                "count": 6
+              },
+              {
+                "name": "Priest's Pack",
+                "count": 1
+              }
+            ],
+            "coins": {
+              "gp": 9
+            },
+            "choices": [
+              "holy focus"
+            ]
+          },
+          {
+            "label": "B",
+            "items": [],
+            "coins": {
+              "gp": 150
+            },
+            "choices": [],
+            "gold": true
+          }
+        ],
+        "proficient": [
+          "heavy",
+          "light",
+          "martial",
+          "medium",
+          "shield",
+          "simple"
         ]
       },
       "Ranger": {
@@ -13693,6 +14038,63 @@
         ],
         "passed_over": [
           "150 GP instead"
+        ],
+        "options": [
+          {
+            "label": "A",
+            "items": [
+              {
+                "name": "Studded Leather Armor",
+                "count": 1
+              },
+              {
+                "name": "Scimitar",
+                "count": 1
+              },
+              {
+                "name": "Shortsword",
+                "count": 1
+              },
+              {
+                "name": "Longbow",
+                "count": 1
+              },
+              {
+                "name": "Arrows",
+                "count": 20
+              },
+              {
+                "name": "Quiver",
+                "count": 1
+              },
+              {
+                "name": "Explorer's Pack",
+                "count": 1
+              }
+            ],
+            "coins": {
+              "gp": 7
+            },
+            "choices": [
+              "druidic focus"
+            ]
+          },
+          {
+            "label": "B",
+            "items": [],
+            "coins": {
+              "gp": 150
+            },
+            "choices": [],
+            "gold": true
+          }
+        ],
+        "proficient": [
+          "light",
+          "martial",
+          "medium",
+          "shield",
+          "simple"
         ]
       },
       "Rogue": {
@@ -13736,6 +14138,67 @@
         "choices": [],
         "passed_over": [
           "100 GP instead"
+        ],
+        "options": [
+          {
+            "label": "A",
+            "items": [
+              {
+                "name": "Leather Armor",
+                "count": 1
+              },
+              {
+                "name": "Dagger",
+                "count": 2
+              },
+              {
+                "name": "Shortsword",
+                "count": 1
+              },
+              {
+                "name": "Shortbow",
+                "count": 1
+              },
+              {
+                "name": "Arrows",
+                "count": 20
+              },
+              {
+                "name": "Quiver",
+                "count": 1
+              },
+              {
+                "name": "Thieves' Tools",
+                "count": 1
+              },
+              {
+                "name": "Burglar's Pack",
+                "count": 1
+              }
+            ],
+            "coins": {
+              "gp": 8
+            },
+            "choices": []
+          },
+          {
+            "label": "B",
+            "items": [],
+            "coins": {
+              "gp": 100
+            },
+            "choices": [],
+            "gold": true
+          }
+        ],
+        "proficient": [
+          "light",
+          "martial:handcrossbow",
+          "martial:rapier",
+          "martial:scimitar",
+          "martial:shortsword",
+          "martial:whip",
+          "simple"
         ]
       },
       "Sorcerer": {
@@ -13763,6 +14226,45 @@
         "choices": [],
         "passed_over": [
           "50 GP instead"
+        ],
+        "options": [
+          {
+            "label": "A",
+            "items": [
+              {
+                "name": "Spear",
+                "count": 1
+              },
+              {
+                "name": "Dagger",
+                "count": 2
+              },
+              {
+                "name": "Crystal",
+                "count": 1
+              },
+              {
+                "name": "Dungeoneer's Pack",
+                "count": 1
+              }
+            ],
+            "coins": {
+              "gp": 28
+            },
+            "choices": []
+          },
+          {
+            "label": "B",
+            "items": [],
+            "coins": {
+              "gp": 50
+            },
+            "choices": [],
+            "gold": true
+          }
+        ],
+        "proficient": [
+          "simple"
         ]
       },
       "Warlock": {
@@ -13798,6 +14300,54 @@
         "choices": [],
         "passed_over": [
           "100 GP instead"
+        ],
+        "options": [
+          {
+            "label": "A",
+            "items": [
+              {
+                "name": "Leather Armor",
+                "count": 1
+              },
+              {
+                "name": "Sickle",
+                "count": 1
+              },
+              {
+                "name": "Dagger",
+                "count": 2
+              },
+              {
+                "name": "Orb",
+                "count": 1
+              },
+              {
+                "name": "Book",
+                "count": 1
+              },
+              {
+                "name": "Scholar's Pack",
+                "count": 1
+              }
+            ],
+            "coins": {
+              "gp": 15
+            },
+            "choices": []
+          },
+          {
+            "label": "B",
+            "items": [],
+            "coins": {
+              "gp": 100
+            },
+            "choices": [],
+            "gold": true
+          }
+        ],
+        "proficient": [
+          "light",
+          "simple"
         ]
       },
       "Wizard": {
@@ -13825,6 +14375,45 @@
         "choices": [],
         "passed_over": [
           "55 GP instead"
+        ],
+        "options": [
+          {
+            "label": "A",
+            "items": [
+              {
+                "name": "Dagger",
+                "count": 2
+              },
+              {
+                "name": "Staff",
+                "count": 1
+              },
+              {
+                "name": "Robe",
+                "count": 1
+              },
+              {
+                "name": "Scholar's Pack",
+                "count": 1
+              }
+            ],
+            "coins": {
+              "gp": 5
+            },
+            "choices": []
+          },
+          {
+            "label": "B",
+            "items": [],
+            "coins": {
+              "gp": 55
+            },
+            "choices": [],
+            "gold": true
+          }
+        ],
+        "proficient": [
+          "simple"
         ]
       }
     },
@@ -13854,6 +14443,42 @@
         ],
         "passed_over": [
           "50 GP instead"
+        ],
+        "options": [
+          {
+            "label": "A",
+            "items": [
+              {
+                "name": "Calligrapher's Supplies",
+                "count": 1
+              },
+              {
+                "name": "Book",
+                "count": 1
+              },
+              {
+                "name": "Parchment",
+                "count": 10
+              },
+              {
+                "name": "Robe",
+                "count": 1
+              }
+            ],
+            "coins": {},
+            "choices": [
+              "holy focus"
+            ]
+          },
+          {
+            "label": "B",
+            "items": [],
+            "coins": {
+              "gp": 50
+            },
+            "choices": [],
+            "gold": true
+          }
         ]
       },
       "Criminal": {
@@ -13883,6 +14508,44 @@
         "choices": [],
         "passed_over": [
           "50 GP instead"
+        ],
+        "options": [
+          {
+            "label": "A",
+            "items": [
+              {
+                "name": "Dagger",
+                "count": 2
+              },
+              {
+                "name": "Thieves' Tools",
+                "count": 1
+              },
+              {
+                "name": "Crowbar",
+                "count": 1
+              },
+              {
+                "name": "Pouch",
+                "count": 2
+              },
+              {
+                "name": "Clothes, Traveler's",
+                "count": 1
+              }
+            ],
+            "coins": {},
+            "choices": []
+          },
+          {
+            "label": "B",
+            "items": [],
+            "coins": {
+              "gp": 50
+            },
+            "choices": [],
+            "gold": true
+          }
         ]
       },
       "Sage": {
@@ -13912,6 +14575,44 @@
         "choices": [],
         "passed_over": [
           "50 GP instead"
+        ],
+        "options": [
+          {
+            "label": "A",
+            "items": [
+              {
+                "name": "Quarterstaff",
+                "count": 1
+              },
+              {
+                "name": "Calligrapher's Supplies",
+                "count": 1
+              },
+              {
+                "name": "Book",
+                "count": 1
+              },
+              {
+                "name": "Parchment",
+                "count": 8
+              },
+              {
+                "name": "Robe",
+                "count": 1
+              }
+            ],
+            "coins": {},
+            "choices": []
+          },
+          {
+            "label": "B",
+            "items": [],
+            "coins": {
+              "gp": 50
+            },
+            "choices": [],
+            "gold": true
+          }
         ]
       },
       "Soldier": {
@@ -13944,6 +14645,47 @@
         ],
         "passed_over": [
           "50 GP instead"
+        ],
+        "options": [
+          {
+            "label": "A",
+            "items": [
+              {
+                "name": "Spear",
+                "count": 1
+              },
+              {
+                "name": "Shortbow",
+                "count": 1
+              },
+              {
+                "name": "Arrows",
+                "count": 20
+              },
+              {
+                "name": "Healer's Kit",
+                "count": 1
+              },
+              {
+                "name": "Quiver",
+                "count": 1
+              }
+            ],
+            "coins": {},
+            "choices": [
+              "game tool",
+              "an item the equipment pack doesn't hold (Compendium.dnd5e.items.Item.SsAmWV6YBqeOFihT)"
+            ]
+          },
+          {
+            "label": "B",
+            "items": [],
+            "coins": {
+              "gp": 50
+            },
+            "choices": [],
+            "gold": true
+          }
         ]
       }
     },
@@ -15325,6 +16067,11 @@
       ],
       "range": null,
       "ability": null,
+      "base_item": "battleaxe",
+      "price": {
+        "value": 10,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepBattleaxe0"
     },
     {
@@ -15338,6 +16085,11 @@
       "properties": [],
       "range": null,
       "ability": null,
+      "base_item": "flail",
+      "price": {
+        "value": 10,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepFlail00000"
     },
     {
@@ -15355,6 +16107,11 @@
       ],
       "range": null,
       "ability": null,
+      "base_item": "glaive",
+      "price": {
+        "value": 20,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepGlaive0000"
     },
     {
@@ -15371,6 +16128,11 @@
       ],
       "range": null,
       "ability": null,
+      "base_item": "greataxe",
+      "price": {
+        "value": 30,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepGreataxe00"
     },
     {
@@ -15387,6 +16149,11 @@
       ],
       "range": null,
       "ability": null,
+      "base_item": "greatsword",
+      "price": {
+        "value": 50,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepGreatsword"
     },
     {
@@ -15404,6 +16171,11 @@
       ],
       "range": null,
       "ability": null,
+      "base_item": "halberd",
+      "price": {
+        "value": 20,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepHalberd000"
     },
     {
@@ -15421,6 +16193,11 @@
       ],
       "range": null,
       "ability": null,
+      "base_item": "lance",
+      "price": {
+        "value": 10,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepLance00000"
     },
     {
@@ -15436,6 +16213,11 @@
       ],
       "range": null,
       "ability": null,
+      "base_item": "longsword",
+      "price": {
+        "value": 15,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepLongsword0"
     },
     {
@@ -15452,6 +16234,11 @@
       ],
       "range": null,
       "ability": null,
+      "base_item": "maul",
+      "price": {
+        "value": 10,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepMaul000000"
     },
     {
@@ -15465,6 +16252,11 @@
       "properties": [],
       "range": null,
       "ability": null,
+      "base_item": "morningstar",
+      "price": {
+        "value": 15,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepMorningsta"
     },
     {
@@ -15482,6 +16274,11 @@
       ],
       "range": null,
       "ability": null,
+      "base_item": "pike",
+      "price": {
+        "value": 5,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepPike000000"
     },
     {
@@ -15497,6 +16294,11 @@
       ],
       "range": null,
       "ability": null,
+      "base_item": "rapier",
+      "price": {
+        "value": 25,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepRapier0000"
     },
     {
@@ -15513,6 +16315,11 @@
       ],
       "range": null,
       "ability": null,
+      "base_item": "scimitar",
+      "price": {
+        "value": 25,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepScimitar00"
     },
     {
@@ -15529,6 +16336,11 @@
       ],
       "range": null,
       "ability": null,
+      "base_item": "shortsword",
+      "price": {
+        "value": 10,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepShortsword"
     },
     {
@@ -15548,6 +16360,11 @@
         "long": 60
       },
       "ability": null,
+      "base_item": "trident",
+      "price": {
+        "value": 5,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepTrident000"
     },
     {
@@ -15563,6 +16380,11 @@
       ],
       "range": null,
       "ability": null,
+      "base_item": "warpick",
+      "price": {
+        "value": 5,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepWarPick000"
     },
     {
@@ -15578,6 +16400,11 @@
       ],
       "range": null,
       "ability": null,
+      "base_item": "warhammer",
+      "price": {
+        "value": 15,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepWarhammer0"
     },
     {
@@ -15594,6 +16421,11 @@
       ],
       "range": null,
       "ability": null,
+      "base_item": "whip",
+      "price": {
+        "value": 2,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepWhip000000"
     },
     {
@@ -15614,6 +16446,11 @@
         "long": 120
       },
       "ability": null,
+      "base_item": "handcrossbow",
+      "price": {
+        "value": 75,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepHandCrossb"
     },
     {
@@ -15635,6 +16472,11 @@
         "long": 400
       },
       "ability": null,
+      "base_item": "heavycrossbow",
+      "price": {
+        "value": 50,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepHeavyCross"
     },
     {
@@ -15655,6 +16497,11 @@
         "long": 600
       },
       "ability": null,
+      "base_item": "longbow",
+      "price": {
+        "value": 50,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepLongbow000"
     },
     {
@@ -15675,6 +16522,11 @@
         "long": 120
       },
       "ability": null,
+      "base_item": "musket",
+      "price": {
+        "value": 500,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepMusket0000"
     },
     {
@@ -15694,6 +16546,11 @@
         "long": 90
       },
       "ability": null,
+      "base_item": "pistol",
+      "price": {
+        "value": 250,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepPistol0000"
     },
     {
@@ -15709,6 +16566,11 @@
       ],
       "range": null,
       "ability": null,
+      "base_item": "club",
+      "price": {
+        "value": 1,
+        "denomination": "sp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepClub000000"
     },
     {
@@ -15729,6 +16591,11 @@
         "long": 60
       },
       "ability": null,
+      "base_item": "dagger",
+      "price": {
+        "value": 2,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepDagger0000"
     },
     {
@@ -15744,6 +16611,11 @@
       ],
       "range": null,
       "ability": null,
+      "base_item": "greatclub",
+      "price": {
+        "value": 2,
+        "denomination": "sp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepGreatclub0"
     },
     {
@@ -15763,6 +16635,11 @@
         "long": 60
       },
       "ability": null,
+      "base_item": "handaxe",
+      "price": {
+        "value": 5,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepHandaxe000"
     },
     {
@@ -15781,6 +16658,11 @@
         "long": 120
       },
       "ability": null,
+      "base_item": "javelin",
+      "price": {
+        "value": 5,
+        "denomination": "sp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepJavelin000"
     },
     {
@@ -15800,6 +16682,11 @@
         "long": 60
       },
       "ability": null,
+      "base_item": "lighthammer",
+      "price": {
+        "value": 2,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepLightHamme"
     },
     {
@@ -15813,6 +16700,11 @@
       "properties": [],
       "range": null,
       "ability": null,
+      "base_item": "mace",
+      "price": {
+        "value": 5,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepMace000000"
     },
     {
@@ -15828,6 +16720,11 @@
       ],
       "range": null,
       "ability": null,
+      "base_item": "quarterstaff",
+      "price": {
+        "value": 2,
+        "denomination": "sp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepQuartersta"
     },
     {
@@ -15843,6 +16740,11 @@
       ],
       "range": null,
       "ability": null,
+      "base_item": "sickle",
+      "price": {
+        "value": 1,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepSickle0000"
     },
     {
@@ -15862,6 +16764,11 @@
         "long": 60
       },
       "ability": null,
+      "base_item": "spear",
+      "price": {
+        "value": 1,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepSpear00000"
     },
     {
@@ -15881,6 +16788,11 @@
         "long": 60
       },
       "ability": null,
+      "base_item": "dart",
+      "price": {
+        "value": 5,
+        "denomination": "cp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepDart000000"
     },
     {
@@ -15901,6 +16813,11 @@
         "long": 320
       },
       "ability": null,
+      "base_item": "lightcrossbow",
+      "price": {
+        "value": 25,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepLightCross"
     },
     {
@@ -15920,6 +16837,11 @@
         "long": 320
       },
       "ability": null,
+      "base_item": "shortbow",
+      "price": {
+        "value": 25,
+        "denomination": "gp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepShortbow00"
     },
     {
@@ -15938,7 +16860,157 @@
         "long": 120
       },
       "ability": null,
+      "base_item": "sling",
+      "price": {
+        "value": 1,
+        "denomination": "sp"
+      },
       "uuid": "Compendium.dnd5e.equipment24.Item.phbwepSling00000"
+    }
+  ],
+  "armor": [
+    {
+      "slug": "chain-mail",
+      "name": "Chain Mail",
+      "category": "heavy",
+      "ac": 16,
+      "price": {
+        "value": 75,
+        "denomination": "gp"
+      },
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbarmChainMail0"
+    },
+    {
+      "slug": "plate-armor",
+      "name": "Plate Armor",
+      "category": "heavy",
+      "ac": 18,
+      "price": {
+        "value": 1500,
+        "denomination": "gp"
+      },
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbarmPlateArmor"
+    },
+    {
+      "slug": "ring-mail",
+      "name": "Ring Mail",
+      "category": "heavy",
+      "ac": 14,
+      "price": {
+        "value": 30,
+        "denomination": "gp"
+      },
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbarmRingMail00"
+    },
+    {
+      "slug": "splint-armor",
+      "name": "Splint Armor",
+      "category": "heavy",
+      "ac": 17,
+      "price": {
+        "value": 200,
+        "denomination": "gp"
+      },
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbarmSplintArmo"
+    },
+    {
+      "slug": "leather-armor",
+      "name": "Leather Armor",
+      "category": "light",
+      "ac": 11,
+      "price": {
+        "value": 10,
+        "denomination": "gp"
+      },
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbarmLeatherArm"
+    },
+    {
+      "slug": "padded-armor",
+      "name": "Padded Armor",
+      "category": "light",
+      "ac": 11,
+      "price": {
+        "value": 5,
+        "denomination": "gp"
+      },
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbarmPaddedArmo"
+    },
+    {
+      "slug": "studded-leather-armor",
+      "name": "Studded Leather Armor",
+      "category": "light",
+      "ac": 12,
+      "price": {
+        "value": 45,
+        "denomination": "gp"
+      },
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbarmStuddedLea"
+    },
+    {
+      "slug": "breastplate",
+      "name": "Breastplate",
+      "category": "medium",
+      "ac": 14,
+      "price": {
+        "value": 400,
+        "denomination": "gp"
+      },
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbarmBreastplat"
+    },
+    {
+      "slug": "chain-shirt",
+      "name": "Chain Shirt",
+      "category": "medium",
+      "ac": 13,
+      "price": {
+        "value": 50,
+        "denomination": "gp"
+      },
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbarmChainShirt"
+    },
+    {
+      "slug": "half-plate-armor",
+      "name": "Half Plate Armor",
+      "category": "medium",
+      "ac": 15,
+      "price": {
+        "value": 750,
+        "denomination": "gp"
+      },
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbarmHalfPlateA"
+    },
+    {
+      "slug": "hide-armor",
+      "name": "Hide Armor",
+      "category": "medium",
+      "ac": 12,
+      "price": {
+        "value": 10,
+        "denomination": "gp"
+      },
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbarmHideArmor0"
+    },
+    {
+      "slug": "scale-mail",
+      "name": "Scale Mail",
+      "category": "medium",
+      "ac": 14,
+      "price": {
+        "value": 50,
+        "denomination": "gp"
+      },
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbarmScaleMail0"
+    },
+    {
+      "slug": "shield",
+      "name": "Shield",
+      "category": "shield",
+      "ac": 2,
+      "price": {
+        "value": 10,
+        "denomination": "gp"
+      },
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbarmShield0000"
     }
   ],
   "unarmed_strike": {
