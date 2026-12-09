@@ -280,10 +280,15 @@ def test_a_campaign_without_a_system_uses_its_settings_packed_system(server: Tes
     system = percentile_system(server)
     systems = GameSystemManager(requester_id=env("ROOT_ID"), model_registry=server.app.state.model_registry)
     systems.update(id=system["id"], setting_id=setting["id"])
-    campaign = _create(server, gm, "campaign", name="Imported", user_id=gm.id, setting_id=setting["id"])
-    villager = _create(server, gm, "person", name="Villager", kind="npc", campaign_id=campaign["id"])
-    options = asyncio.run(RPGDiceExtension.test_options(str(gm.id), villager["id"]))
-    assert options["system"] == "percentile-test" and len(options["skills"]) == 4
+    try:
+        campaign = _create(server, gm, "campaign", name="Imported", user_id=gm.id, setting_id=setting["id"])
+        villager = _create(server, gm, "person", name="Villager", kind="npc", campaign_id=campaign["id"])
+        options = asyncio.run(RPGDiceExtension.test_options(str(gm.id), villager["id"]))
+        assert options["system"] == "percentile-test" and len(options["skills"]) == 4
+    finally:
+        # The percentile system is shared by every module on this worker's database (rpg_combat reads
+        # its traits as another user): put it back as test_support made it.
+        systems.update(id=system["id"], setting_id=None)
 
 def test_the_gm_places_a_new_npc_beside_the_seats_character(server: TestClient) -> None:
     gm, player = create_user(server), create_user(server)
