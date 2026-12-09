@@ -1,5 +1,5 @@
 {
-  "$comment": "What a token perceives (server/extensions/rpg_scene/Vision.py, Vision_test.py). Pixels, y down; tokens' width and height in cells; sight_range in the scene's distance units. Every case's scene is grid_size 100, grid_distance 5 unless it says otherwise, and its viewer V sits at (0, 0), 1×1, so its centre is (50, 50); A is a 1×1 token at (300, 0), centre (350, 50), 15 units away.",
+  "$comment": "What a token perceives (server/extensions/rpg_scene/Vision.py, Vision_test.py). Pixels, y down; tokens' width and height in cells; sight_range in the scene's distance units. Every case's scene is grid_size 100, grid_distance 5 unless it says otherwise, and its viewer V sits at (0, 0), 1×1, so its centre is (50, 50); A is a 1×1 token at (300, 0), centre (350, 50), 15 units away. A light's x and y are its centre, its bright and dim radii in distance units.",
   "cases": [
     {
       "name": "an open room: the other token is seen, with its distance",
@@ -85,7 +85,7 @@
       "expect": { "viewer": "V", "lit": true, "seen": [], "doors": [] }
     },
     {
-      "name": "a dark scene shows nothing until lights exist",
+      "name": "a dark scene with no light in it shows nothing",
       "scene": { "global_illumination": false, "darkness_level": 1 },
       "viewer": { "id": "V", "x": 0, "y": 0 },
       "tokens": [{ "id": "A", "x": 300, "y": 0 }],
@@ -158,6 +158,107 @@
         ],
         "doors": []
       }
+    },
+    {
+      "name": "in a dark scene, a light on A shows it",
+      "scene": { "global_illumination": false, "darkness_level": 1 },
+      "viewer": { "id": "V", "x": 0, "y": 0 },
+      "tokens": [{ "id": "A", "x": 300, "y": 0 }],
+      "walls": [],
+      "lights": [{ "id": "L", "x": 350, "y": 50, "bright": 10 }],
+      "expect": { "viewer": "V", "lit": false, "seen": [{ "id": "A", "distance": 15.0 }], "doors": [] }
+    },
+    {
+      "name": "dim light is light enough to see by",
+      "scene": { "global_illumination": false, "darkness_level": 1 },
+      "viewer": { "id": "V", "x": 0, "y": 0 },
+      "tokens": [{ "id": "A", "x": 300, "y": 0 }],
+      "walls": [],
+      "lights": [{ "id": "L", "x": 350, "y": 50, "dim": 5 }],
+      "expect": { "viewer": "V", "lit": false, "seen": [{ "id": "A", "distance": 15.0 }], "doors": [] }
+    },
+    {
+      "name": "a light that falls short of A leaves it in the dark",
+      "scene": { "global_illumination": false, "darkness_level": 1 },
+      "viewer": { "id": "V", "x": 0, "y": 0 },
+      "tokens": [{ "id": "A", "x": 300, "y": 0 }],
+      "walls": [],
+      "lights": [{ "id": "L", "x": 50, "y": 50, "bright": 10 }],
+      "expect": { "viewer": "V", "lit": false, "seen": [], "doors": [] }
+    },
+    {
+      "name": "a wall stops a light",
+      "scene": { "global_illumination": false, "darkness_level": 1 },
+      "viewer": { "id": "V", "x": 0, "y": 0 },
+      "tokens": [{ "id": "A", "x": 300, "y": 0 }],
+      "walls": [{ "id": "w1", "points": [[450, -100], [450, 200]] }],
+      "lights": [{ "id": "L", "x": 550, "y": 50, "bright": 10 }],
+      "expect": { "viewer": "V", "lit": false, "seen": [], "doors": [] }
+    },
+    {
+      "name": "a light that walls don't stop reaches past them",
+      "scene": { "global_illumination": false, "darkness_level": 1 },
+      "viewer": { "id": "V", "x": 0, "y": 0 },
+      "tokens": [{ "id": "A", "x": 300, "y": 0 }],
+      "walls": [{ "id": "w1", "points": [[450, -100], [450, 200]] }],
+      "lights": [{ "id": "L", "x": 550, "y": 50, "bright": 10, "walls": false }],
+      "expect": { "viewer": "V", "lit": false, "seen": [{ "id": "A", "distance": 15.0 }], "doors": [] }
+    },
+    {
+      "name": "a switched-off light lights nothing",
+      "scene": { "global_illumination": false, "darkness_level": 1 },
+      "viewer": { "id": "V", "x": 0, "y": 0 },
+      "tokens": [{ "id": "A", "x": 300, "y": 0 }],
+      "walls": [],
+      "lights": [{ "id": "L", "x": 350, "y": 50, "bright": 10, "is_hidden": true }],
+      "expect": { "viewer": "V", "lit": false, "seen": [], "doors": [] }
+    },
+    {
+      "name": "a light's cone facing away leaves A dark",
+      "scene": { "global_illumination": false, "darkness_level": 1 },
+      "viewer": { "id": "V", "x": 0, "y": 0 },
+      "tokens": [{ "id": "A", "x": 300, "y": 0 }],
+      "walls": [],
+      "lights": [{ "id": "L", "x": 350, "y": 250, "bright": 15, "angle": 90 }],
+      "expect": { "viewer": "V", "lit": false, "seen": [], "doors": [] }
+    },
+    {
+      "name": "the same light turned to face A (180°) shows it",
+      "scene": { "global_illumination": false, "darkness_level": 1 },
+      "viewer": { "id": "V", "x": 0, "y": 0 },
+      "tokens": [{ "id": "A", "x": 300, "y": 0 }],
+      "walls": [],
+      "lights": [{ "id": "L", "x": 350, "y": 250, "bright": 15, "angle": 90, "rotation": 180 }],
+      "expect": { "viewer": "V", "lit": false, "seen": [{ "id": "A", "distance": 15.0 }], "doors": [] }
+    },
+    {
+      "name": "in a lit scene, a darkness source hides what is in it",
+      "viewer": { "id": "V", "x": 0, "y": 0 },
+      "tokens": [{ "id": "A", "x": 300, "y": 0 }],
+      "walls": [],
+      "lights": [{ "id": "X", "x": 350, "y": 50, "bright": 10, "darkness": true }],
+      "expect": { "viewer": "V", "lit": true, "seen": [], "doors": [] }
+    },
+    {
+      "name": "darkness puts out a light where both reach",
+      "scene": { "global_illumination": false, "darkness_level": 1 },
+      "viewer": { "id": "V", "x": 0, "y": 0 },
+      "tokens": [{ "id": "A", "x": 300, "y": 0 }],
+      "walls": [],
+      "lights": [
+        { "id": "L", "x": 350, "y": 50, "bright": 10 },
+        { "id": "X", "x": 350, "y": 50, "dim": 10, "darkness": true }
+      ],
+      "expect": { "viewer": "V", "lit": false, "seen": [], "doors": [] }
+    },
+    {
+      "name": "in the dark, a door is seen when a light reaches it",
+      "scene": { "global_illumination": false, "darkness_level": 1 },
+      "viewer": { "id": "V", "x": 0, "y": 0 },
+      "tokens": [{ "id": "A", "x": 300, "y": 0 }],
+      "walls": [{ "id": "d1", "points": [[200, 0], [200, 100]], "door_type": "door" }],
+      "lights": [{ "id": "L", "x": 150, "y": 50, "bright": 5 }],
+      "expect": { "viewer": "V", "lit": false, "seen": [], "doors": ["d1"] }
     }
   ]
 }

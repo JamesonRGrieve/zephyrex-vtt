@@ -17,9 +17,16 @@ range, inside the cone, and not cut off by a wall from the viewer's centre:
   drawn from point a to point b, a viewer v is on its left when (b − a) × (v − a) > 0;
 - a line only touching a wall's end, or running along it, isn't cut by it.
 
-A hidden token is never seen. A dark scene (no global illumination, darkness 0.5 or more) shows
-nothing beyond the viewer until lights (V11) are modelled. A door is seen when its wall's midpoint
-is (that wall aside); a secret door is never listed.
+A hidden token is never seen. A door is seen when its wall's midpoint is (that wall aside); a
+secret door is never listed.
+
+Light (V11, the sight half): a point must be lit to be seen. In a lit scene every point is, but one
+inside a darkness source's radius; in a dark scene (no global illumination, darkness 0.5 or more)
+only one a light reaches is, and a darkness source puts out any light there. A light (or darkness)
+reaches a point within its larger radius (bright or dim, in distance units) and its cone (``angle``
+and ``rotation`` as a token's), and, unless its ``walls`` is off, not cut off by a wall that blocks
+sight from its centre; a switched-off (hidden) one reaches nothing. Whether the light there is
+bright or dim, colour, darkvision and a token's own light aren't modelled yet.
 """
 
 from __future__ import annotations
@@ -60,6 +67,22 @@ class Wall:
     sight_restriction: str = "normal"
     direction: str = "both"
     move_restriction: str = "normal"
+
+
+@dataclass(frozen=True)
+class Light:
+    """A light, or a darkness source, at a point (pixels); its radii in the scene's distance units."""
+
+    id: str
+    x: float
+    y: float
+    bright: float = 0.0
+    dim: float = 0.0
+    angle: float = FULL_CIRCLE
+    rotation: float = 0.0
+    darkness: bool = False
+    walls: bool = True
+    is_hidden: bool = False
 
 
 @dataclass(frozen=True)
@@ -137,33 +160,58 @@ def _clear(viewer: Point, point: Point, walls: Iterable[Wall], skip: str | None 
     return True
 
 
-def _in_cone(viewer: Token, origin: Point, point: Point) -> bool:
-    if viewer.sight_angle >= FULL_CIRCLE:
+def _in_cone(rotation: float, angle: float, origin: Point, point: Point) -> bool:
+    if angle >= FULL_CIRCLE:
         return True
     dx, dy = point[0] - origin[0], point[1] - origin[1]
     if dx == 0 and dy == 0:
         return True
-    facing = math.radians(viewer.rotation)
+    facing = math.radians(rotation)
     fx, fy = -math.sin(facing), math.cos(facing)
     cosine = (dx * fx + dy * fy) / math.hypot(dx, dy)
-    return math.degrees(math.acos(max(-1.0, min(1.0, cosine)))) <= viewer.sight_angle / 2
+    return math.degrees(math.acos(max(-1.0, min(1.0, cosine)))) <= angle / 2
 
 
-def perceive(scene: Scene, viewer: Token, tokens: Iterable[Token], walls: Sequence[Wall]) -> Perception:
-    """What ``viewer`` sees: the other tokens (nearest first, with their distance) and the doors."""
+def _reaches(scene: Scene, light: Light, point: Point, walls: Sequence[Wall], skip: str | None) -> bool:
+    """Whether a light (or darkness source) reaches a point: its larger radius, its cone, its walls."""
+    if light.is_hidden:
+        return False
+    radius = max(light.bright, light.dim) / scene.grid_distance * scene.grid_size
+    origin = (light.x, light.y)
+    return (
+        radius > 0
+        and math.dist(origin, point) <= radius
+        and _in_cone(light.rotation, light.angle, origin, point)
+        and (not light.walls or _clear(origin, point, walls, skip))
+    )
+
+
+def perceive(
+    scene: Scene, viewer: Token, tokens: Iterable[Token], walls: Sequence[Wall], lights: Sequence[Light] = ()
+) -> Perception:
+    """What ``viewer`` sees: the other tokens (nearest first, with their distance) and the doors.
+    ``lit`` is the scene's own light, before any light source."""
     lit = scene.global_illumination or scene.darkness_level < DARK_FROM
     perception = Perception(viewer=viewer.id, lit=lit)
-    if not lit:
-        return perception
     grid = scene.grid_size
     origin = _center(viewer, grid)
     reach = math.inf if viewer.sight_range is None else viewer.sight_range / scene.grid_distance * grid
+    darks = [one for one in lights if one.darkness and not one.is_hidden]
+    glows = [one for one in lights if not one.darkness and not one.is_hidden]
+    if not lit and not glows:
+        return perception
+
+    def lighted(point: Point, skip: str | None) -> bool:
+        if any(_reaches(scene, one, point, walls, skip) for one in darks):
+            return False
+        return lit or any(_reaches(scene, one, point, walls, skip) for one in glows)
 
     def visible(point: Point, skip: str | None = None) -> bool:
         return (
             math.dist(origin, point) <= reach
-            and _in_cone(viewer, origin, point)
+            and _in_cone(viewer.rotation, viewer.sight_angle, origin, point)
             and _clear(origin, point, walls, skip)
+            and lighted(point, skip)
         )
 
     seen = []

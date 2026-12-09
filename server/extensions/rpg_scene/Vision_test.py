@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Vision.py against contract/vision-cases.json: what a token perceives (A23)."""
+"""Vision.py against contract/vision-cases.json: what a token perceives (A23), lights included (V11)."""
 
 import json
 from pathlib import Path
 from typing import Any
 
 import pytest
-from zephyrex.extensions.rpg_scene.Vision import Scene, Token, Wall, perceive
+from zephyrex.extensions.rpg_scene.Vision import Light, Scene, Token, Wall, perceive
 
 CASES = json.loads((Path(__file__).resolve().parents[3] / "contract" / "vision-cases.json").read_text())["cases"]
 
@@ -18,6 +18,7 @@ def test_vision_case(case: dict[str, Any]) -> None:
         Token(**case["viewer"]),
         [Token(**token) for token in case["tokens"]],
         [Wall(**wall) for wall in case["walls"]],
+        [Light(**light) for light in case.get("lights", [])],
     )
     assert seen.as_dict() == case["expect"]
 

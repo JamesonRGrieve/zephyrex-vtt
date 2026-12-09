@@ -197,3 +197,38 @@ def test_a_player_moves_their_own_token_but_not_through_a_closed_door(server: Te
         headers={**_headers(gm), "If-Match": current.headers["ETag"]},
     )
     assert move(player, ada, 100, 400).status_code == 200, "an open door lets them through"
+
+
+def test_in_a_dark_scene_a_player_sees_only_what_a_light_reaches(server: TestClient) -> None:
+    gm, player = create_user(server), create_user(server)
+    campaign = _create(server, gm, "campaign", name="The Vaults", user_id=gm.id)
+    hero = _create(server, gm, "person", name="Ada", campaign_id=campaign["id"], user_id=player.id, kind="pc")
+    scene = _create(
+        server, gm, "scene", name="Crypt", campaign_id=campaign["id"], global_illumination=False, darkness_level=1
+    )
+    ada = _create(server, gm, "scene_token", name="Ada", scene_id=scene["id"], person_id=hero["id"])
+    _create(server, gm, "scene_token", name="Ghoul", scene_id=scene["id"], x=300, y=0)
+
+    def seen() -> list[str]:
+        response = _snapshot(server, player, scene["id"], ada["id"])
+        assert response.status_code == 200, response.text
+        assert response.json()["snapshot"]["lit"] is False
+        return [one["name"] for one in response.json()["snapshot"]["seen"]]
+
+    def drawn() -> set[str]:
+        response = _view(server, player, scene["id"])
+        assert response.status_code == 200, response.text
+        return {one["name"] for one in response.json()["view"]["tokens"]}
+
+    assert seen() == [] and drawn() == {"Ada"}, "no light: the dark hides the ghoul"
+    # A brazier beside the ghoul (centre 350, 50), 10 feet of bright light.
+    brazier = _create(server, gm, "scene_light", scene_id=scene["id"], x=350, y=50, bright=10)
+    assert seen() == ["Ghoul"] and drawn() == {"Ada", "Ghoul"}
+    current = server.get(f"/v1/scene_light/{brazier['id']}", headers=_headers(gm))
+    out = server.put(
+        f"/v1/scene_light/{brazier['id']}",
+        json={"scene_light": {"is_hidden": True}},
+        headers={**_headers(gm), "If-Match": current.headers["ETag"]},
+    )
+    assert out.status_code == 200, out.text
+    assert seen() == [], "a switched-off light lights nothing"

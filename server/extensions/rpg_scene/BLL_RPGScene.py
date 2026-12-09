@@ -15,7 +15,8 @@ feature that made it, so editing a feature re-syncs only its own records (the mo
 rule). Hand-placed records have no feature. Art (a background, a tile's image, terrain masks) is the
 framework's attachments, not a column. Levels are modelled from the start; play uses one first.
 
-Not yet: fog memory, elevation in sight, and lights in what a token sees.
+Lights count in what a token sees (Vision.py): in a dark scene only what a light reaches is seen, and
+a darkness source hides what's in it. Not yet: fog memory, elevation in sight, darkvision.
 """
 
 from __future__ import annotations
@@ -36,7 +37,7 @@ from zephyrex.extensions.rpg_scene.Scopes import Place as ScopedPlace
 from zephyrex.extensions.rpg_scene.Scopes import party_spot, scope as scope_of
 from zephyrex.extensions.rpg_scene.Maps import MapError, decoded, picture, uvtt_picture, wall_cells
 from zephyrex.extensions.rpg_scene.Uvtt import UvttError, read as read_uvtt
-from zephyrex.extensions.rpg_scene.Vision import FULL_CIRCLE, Scene, Token, Wall, blocks_move, find_path, in_shape, perceive, shape_box
+from zephyrex.extensions.rpg_scene.Vision import FULL_CIRCLE, Light, Scene, Token, Wall, blocks_move, find_path, in_shape, perceive, shape_box
 from zephyrex.extensions.rpg_core.BLL_RPGCore import CampaignManager, CampaignModel  # type: ignore[import-not-found]
 from zephyrex.extensions.world_spatial.BLL_WorldSpatial import LocationManager, LocationModel  # type: ignore[import-not-found]
 from zephyrex.lib.ContentNegotiation import skip_negotiation
@@ -1329,6 +1330,21 @@ def _wall(row: Any) -> Wall:
     )
 
 
+def _light(row: Any) -> Light:
+    return Light(
+        id=row.id,
+        x=float(row.x or 0),
+        y=float(row.y or 0),
+        bright=float(row.bright or 0),
+        dim=float(row.dim or 0),
+        angle=float(row.angle if row.angle is not None else FULL_CIRCLE),
+        rotation=float(row.rotation or 0),
+        darkness=bool(row.darkness),
+        walls=row.walls is not False,
+        is_hidden=bool(row.is_hidden),
+    )
+
+
 class SceneManager(AbstractBLLManager, RouterMixin):
     """Scenes, and what a token perceives in one."""
 
@@ -1343,6 +1359,12 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             return self._trusted(manager).get(id=record_id)
         except HTTPException:
             return None
+
+    def _lights_for(self, scene: Any, viewer: Any) -> list[Light]:
+        """The scene's lights on the viewer's level (or on none), as perceive takes them."""
+        level = getattr(viewer, "scene_level_id", None)
+        rows = self._trusted(SceneLightManager).list(scene_id=scene.id)
+        return [_light(row) for row in rows if row.scene_level_id is None or row.scene_level_id == level]
 
     def snapshot_for(self, scene_id: str, body: SnapshotRequest) -> SnapshotOut:
         scene = self._get(SceneManager, scene_id)
@@ -1369,6 +1391,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             _token(viewer),
             [_token(row) for row in rows],
             [_wall(row) for row in walls],
+            self._lights_for(scene, viewer),
         )
         by_id = {row.id: row for row in rows}
         walls_by_id = {row.id: row for row in walls}
@@ -1478,6 +1501,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
                 _token(viewer),
                 [_token(row) for row in rows],
                 [_wall(row) for row in walls],
+                self._lights_for(scene, viewer),
             )
             lit = perceived.lit
             seen = {one["id"] for one in perceived.seen} | mine | {viewer.id}
