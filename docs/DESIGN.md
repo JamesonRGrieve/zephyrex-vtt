@@ -189,7 +189,7 @@ What vtt has today:
 | F5 | Grid: gridless, square, four hex layouts; size, offset, scale label, colour, opacity; alignment tool (`scenes`) | Partial: grid size, distance and units stored; no grid type, offset, alignment or drawing (V5) |
 | F6 | Padding, initial view, thumbnails, preload (`scenes`) | Planned (V9) |
 | F7 | Token-vision requirement, global illumination, darkness level and its threshold (`scenes`) | Partial: `token_vision`, `global_illumination`, `darkness_level` stored and used by `scene_snapshot`; no threshold, no rendering (V11) |
-| F8 | Fog of war per user, fog image and tints, reset fog (`scenes`, `lighting`) | Planned (V12); the maps plan stores explored areas per character |
+| F8 | Fog of war per user, fog image and tints, reset fog (`scenes`, `lighting`) | Partial: fog memory per character, scene and level (`scene_perceiveds`, the operator's ruling on #202, 2026-12-09): a player's view carries every cell seen there (`explored`), the GM resets it (`reset_fog`), importing the walls wipes it; no drawing, fog image or tints yet (V12) |
 | F9 | A scene's linked journal, playlist and weather (`scenes`) | Planned (V9, V13); journals are the Wiki's |
 | F10 | Walls restricting movement, light, sight and sound separately (`walls`) | Partial: walls restrict sight and movement, and `Vision.py` honours them; light and sound to come (V10) |
 | F11 | Limited, proximity and reverse-proximity restriction; threshold attenuation (`walls`) | Planned (V10) |

@@ -5,7 +5,7 @@
 from typing import Any, ClassVar, Optional
 
 from zephyrex.extensions.AbstractExtensionProvider import AbstractStaticExtension, ability, backend_selector, loaded_ability
-from zephyrex.extensions.rpg_scene.BLL_RPGScene import PlaceOnScopeRequest, SceneManager, ScopeRequest, SnapshotRequest, UvttRequest
+from zephyrex.extensions.rpg_scene.BLL_RPGScene import PlaceOnScopeRequest, ResetFogRequest, SceneManager, ScopeRequest, SnapshotRequest, UvttRequest
 from zephyrex.lib.Dependencies import Dependencies, EXT_Dependency
 
 
@@ -112,6 +112,13 @@ class RPGSceneExtension(AbstractStaticExtension):
         first. The art is the scene's background, set apart (set_scene_background). The campaign's
         GM only."""
         return cls.scenes(requester_id).import_uvtt_for(scene_id, UvttRequest(uvtt=uvtt, replace=replace)).model_dump()
+
+    @classmethod
+    @ability("reset_fog")
+    async def reset_fog(cls, requester_id: str, scene_id: str, person_id: Optional[str] = None) -> dict[str, Any]:
+        """Reset fog memory on a scene: what one character (person_id) has seen there, or every
+        character's: {scene_id, removed}. Importing a scene's walls resets it too. The campaign's GM only."""
+        return cls.scenes(requester_id).reset_fog_for(scene_id, ResetFogRequest(person_id=person_id)).model_dump()
 
     @classmethod
     @ability("map_location")

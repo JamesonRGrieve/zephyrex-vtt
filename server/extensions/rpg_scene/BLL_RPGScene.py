@@ -16,12 +16,15 @@ rule). Hand-placed records have no feature. Art (a background, a tile's image, t
 framework's attachments, not a column. Levels are modelled from the start; play uses one first.
 
 Lights count in what a token sees (Vision.py): in a dark scene only what a light reaches is seen, and
-a darkness source hides what's in it. Not yet: fog memory, elevation in sight, darkvision.
+a darkness source hides what's in it. Fog memory (#202): a player's view carries every grid cell
+their character has seen on the scene's level (ScenePerceived, server-only), which the GM resets and
+importing the scene's walls wipes. Not yet: elevation in sight, darkvision.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import re
 
 from typing import Any, ClassVar, Literal, Optional, Type
@@ -37,7 +40,8 @@ from zephyrex.extensions.rpg_scene.Scopes import Place as ScopedPlace
 from zephyrex.extensions.rpg_scene.Scopes import party_spot, scope as scope_of
 from zephyrex.extensions.rpg_scene.Maps import MapError, decoded, picture, uvtt_picture, wall_cells
 from zephyrex.extensions.rpg_scene.Uvtt import UvttError, read as read_uvtt
-from zephyrex.extensions.rpg_scene.Vision import FULL_CIRCLE, Light, Scene, Token, Wall, blocks_move, find_path, in_shape, perceive, shape_box
+import zephyrex.extensions.rpg_scene.Fog as Fog
+from zephyrex.extensions.rpg_scene.Vision import FULL_CIRCLE, Light, Scene, Token, Wall, blocks_move, explored, find_path, in_shape, perceive, shape_box
 from zephyrex.extensions.rpg_core.BLL_RPGCore import CampaignManager, CampaignModel  # type: ignore[import-not-found]
 from zephyrex.extensions.world_spatial.BLL_WorldSpatial import LocationManager, LocationModel  # type: ignore[import-not-found]
 from zephyrex.lib.ContentNegotiation import skip_negotiation
@@ -621,6 +625,39 @@ class SceneItemSpotModel(
         item_instance_id: Optional[StringSearchModel] = None
 
 
+class ScenePerceivedModel(
+    ApplicationModel.Optional,
+    UpdateMixinModel.Optional,
+    SceneModel.Reference.Optional,
+    SceneLevelModel.Reference.Optional,
+    PersonModel.Reference.Optional,
+    metaclass=ModelMeta,
+):
+    """Fog memory (#202, the operator's ruling 2026-12-09: "A: ScenePerceived table"): the cells a
+    character has seen on a scene's level, one row per (scene, level, person). Written by the server
+    as the character's view is drawn (the system's row: a player neither reads nor writes it
+    directly: it has no routes); the GM resets it, and re-importing the scene's walls wipes it."""
+
+    Manager: ClassVar[Type["ScenePerceivedManager"]] = None
+    grid_columns: Optional[int] = Field(None, description="The scene's grid columns when the cells were seen")
+    grid_rows: Optional[int] = Field(None, description="The scene's grid rows when the cells were seen")
+    cells: Optional[str] = Field(None, description="The seen cells: a row-major bitset, zlib, base64 (Fog.py)")
+    table_comment: ClassVar[str] = "Fog memory: the cells a character has seen on a scene's level"
+
+    class Create(BaseModel, SceneModel.Reference.ID, SceneLevelModel.Reference.ID.Optional, PersonModel.Reference.ID):
+        grid_columns: int = Field(..., ge=0)
+        grid_rows: int = Field(..., ge=0)
+        cells: str = ""
+
+    class Update(BaseModel):
+        grid_columns: Optional[int] = Field(None, ge=0)
+        grid_rows: Optional[int] = Field(None, ge=0)
+        cells: Optional[str] = None
+
+    class Search(ApplicationModel.Search, SceneModel.Reference.ID.Search, PersonModel.Reference.ID.Search):
+        pass
+
+
 class MoveRequest(PlainModel):
     x: float
     y: float
@@ -767,6 +804,12 @@ class SceneItemSpotManager(AbstractBLLManager, RouterMixin):
     _model = SceneItemSpotModel
 
 
+class ScenePerceivedManager(AbstractBLLManager):
+    """No routes of its own: only the server reads and writes fog memory (view_for, reset_fog_for)."""
+
+    _model = ScenePerceivedModel
+
+
 SceneTokenModel.Manager = SceneTokenManager
 SceneWallModel.Manager = SceneWallManager
 SceneLevelModel.Manager = SceneLevelManager
@@ -777,6 +820,7 @@ SceneNoteModel.Manager = SceneNoteManager
 SceneRegionModel.Manager = SceneRegionManager
 ScopePlaceModel.Manager = ScopePlaceManager
 SceneItemSpotModel.Manager = SceneItemSpotManager
+ScenePerceivedModel.Manager = ScenePerceivedManager
 
 ALL_MODELS: list[type] = [
     SceneModel,
@@ -790,6 +834,7 @@ ALL_MODELS: list[type] = [
     SceneRegionModel,
     ScopePlaceModel,
     SceneItemSpotModel,
+    ScenePerceivedModel,
 ]
 
 
@@ -915,6 +960,14 @@ class ViewItem(PlainModel):
     )
 
 
+class ExploredOut(PlainModel):
+    """Fog memory: every cell the viewing character has seen on this scene's level, now included."""
+
+    columns: int
+    rows: int
+    cells: str = Field(description="A row-major bitset in base64: cell (c, r) is bit r*columns+c, byte bit//8, bit bit%8 from the lowest")
+
+
 class ViewOut(PlainModel):
     scene_id: str
     name: Optional[str]
@@ -932,6 +985,22 @@ class ViewOut(PlainModel):
     background_url: Optional[str] = None
     items: list[ViewItem] = Field(default_factory=list, description="Things lying here, to pick up from the map")
     tiles: list[ViewTile] = Field(default_factory=list, description="The map's stamps, drawn over its base in sort order")
+    explored: Optional[ExploredOut] = Field(
+        None, description="A player's view only: what the character has seen here before (fog memory), drawn dimmed outside sight"
+    )
+
+
+class ResetFogRequest(PlainModel):
+    person_id: Optional[str] = Field(None, description="One character's memory; none for everyone's on the scene")
+
+
+class ResetFogEnvelope(PlainModel):
+    reset_fog: ResetFogRequest
+
+
+class ResetFogOut(PlainModel):
+    scene_id: str
+    removed: int
 
 
 class ViewResultEnvelope(PlainModel):
@@ -1488,22 +1557,21 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             return ViewWall(id=row.id, points=row.points or [], door_type=row.door_type, door_state=row.door_state)
 
         lit = True
+        memory: Optional[ExploredOut] = None
         if viewer is None:
             tokens, shown = [drawn(row) for row in rows], [wall(row) for row in walls]
         else:
-            perceived = perceive(
-                Scene(
-                    grid_size=float(scene.grid_size or DEFAULT_GRID_SIZE),
-                    grid_distance=float(scene.grid_distance or DEFAULT_GRID_DISTANCE),
-                    global_illumination=bool(scene.global_illumination),
-                    darkness_level=float(scene.darkness_level or 0),
-                ),
-                _token(viewer),
-                [_token(row) for row in rows],
-                [_wall(row) for row in walls],
-                self._lights_for(scene, viewer),
+            sight = Scene(
+                grid_size=float(scene.grid_size or DEFAULT_GRID_SIZE),
+                grid_distance=float(scene.grid_distance or DEFAULT_GRID_DISTANCE),
+                global_illumination=bool(scene.global_illumination),
+                darkness_level=float(scene.darkness_level or 0),
             )
+            lights = self._lights_for(scene, viewer)
+            perceived = perceive(sight, _token(viewer), [_token(row) for row in rows], [_wall(row) for row in walls], lights)
             lit = perceived.lit
+            if not gm:
+                memory = self._remember(scene, viewer, sight, walls, lights)
             seen = {one["id"] for one in perceived.seen} | mine | {viewer.id}
             hidden_ok = gm
             tokens = [drawn(row) for row in rows if row.id in seen and (hidden_ok or not row.is_hidden or row.id in mine)]
@@ -1529,7 +1597,81 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             background_url=self._drawn_background(scene),
             items=items,
             tiles=tiles,
+            explored=memory,
         )
+
+    def _grid_of(self, scene: Any) -> tuple[int, int]:
+        """A scene's grid in whole cells (columns, rows); (0, 0) for a scene with no size."""
+        grid = float(scene.grid_size or DEFAULT_GRID_SIZE)
+        if not scene.width or not scene.height or grid <= 0:
+            return (0, 0)
+        return (math.ceil(float(scene.width) / grid), math.ceil(float(scene.height) / grid))
+
+    def _remember(self, scene: Any, viewer: Any, sight: Scene, walls: list[Any], lights: list[Light]) -> Optional[ExploredOut]:
+        """Fog memory (#202): the cells the viewer's character sees now, added to what it has seen on
+        this scene's level before (its ScenePerceived row, written as the system), and the whole of it.
+        None for a token that stands for no character, or a scene with no size."""
+        if viewer.person_id is None:
+            return None
+        columns, rows = self._grid_of(scene)
+        if columns == 0 or rows == 0:
+            return None
+        level = getattr(viewer, "scene_level_id", None)
+        memories = self._trusted(ScenePerceivedManager)
+        row = next(
+            (one for one in memories.list(scene_id=scene.id, person_id=viewer.person_id) if one.scene_level_id == level),
+            None,
+        )
+        same = row is not None and row.grid_columns == columns and row.grid_rows == rows
+        before = Fog.loaded(row.cells if same else None, columns, rows)
+        now = Fog.marked(bytearray(before), columns, explored(sight, _token(viewer), [_wall(one) for one in walls], lights, columns, rows))
+        if row is None:
+            memories.create(
+                scene_id=scene.id, scene_level_id=level, person_id=viewer.person_id,
+                grid_columns=columns, grid_rows=rows, cells=Fog.stored(now),
+            )
+        elif now != before or not same:
+            memories.update(id=row.id, grid_columns=columns, grid_rows=rows, cells=Fog.stored(now))
+        return ExploredOut(columns=columns, rows=rows, cells=Fog.wire(now))
+
+    def _forget(self, scene_id: str, person_id: Optional[str] = None) -> int:
+        """Soft-delete a scene's fog memory (one character's, or everyone's), one statement; how many."""
+        from sqlalchemy import func, update
+
+        table = ScenePerceivedManager(requester_id=env("ROOT_ID"), model_registry=self.model_registry).DB.__table__
+        where = (table.c.scene_id == scene_id) & table.c.deleted_at.is_(None)
+        if person_id is not None:
+            where = where & (table.c.person_id == person_id)
+        session = self.model_registry.DB.session()
+        try:
+            result = session.execute(
+                update(table).where(where).values(deleted_at=func.now(), deleted_by_user_id=str(self.requester.id))
+            )
+            session.commit()
+            removed = int(result.rowcount or 0)
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
+        try:
+            from zephyrex.logic.AbstractLogicManager.manager import _cache_sync_run, get_entity_cache
+
+            cache = get_entity_cache()
+            if cache is not None:
+                _cache_sync_run(cache.invalidate_table(table.name))
+        except Exception:  # noqa: BLE001 - a stale cache entry expires; the rows are right
+            pass
+        return removed
+
+    def reset_fog_for(self, scene_id: str, body: ResetFogRequest) -> ResetFogOut:
+        """The GM resets fog memory on a scene: one character's, or everyone's. The campaign's GM only;
+        anyone else gets the same 404 as a scene that isn't there."""
+        scene = self._get(SceneManager, scene_id)
+        campaign = None if scene is None or scene.campaign_id is None else self._get(CampaignManager, scene.campaign_id)
+        if scene is None or str(self.requester.id) not in self._gms_of(campaign):
+            raise _not_found("SceneModel")
+        return ResetFogOut(scene_id=scene.id, removed=self._forget(scene.id, body.person_id))
 
     def _portraits(self, campaign: Any, person_ids: list[str]) -> dict[str, Optional[str]]:
         """Each person's portrait as the wiki gives it (world_entities_by_id: their picture link,
@@ -1607,6 +1749,8 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             # One statement per table (Zephyrex RPG's find on dev: a 1,551-part re-import deleted row by
             # row, a new manager each, and stalled the worker's event loop for seconds).
             removed = self._clear_unfeatured(scene.id, (SceneWallManager, SceneLightManager))
+        # New walls are a new map: what the characters remember of the old one goes (#202).
+        self._forget(scene.id)
         self._trusted(SceneManager).update(id=scene.id, width=found.width, height=found.height, grid_size=found.grid_size)
         made = [{"scene_id": scene.id, "points": points} for points in found.walls]
         made += [
@@ -3216,6 +3360,19 @@ class SceneManager(AbstractBLLManager, RouterMixin):
     )
     async def view_route(self, scene_id: str, body: ViewEnvelope) -> ViewResultEnvelope:
         return ViewResultEnvelope(view=self.view_for(scene_id, body.view))
+
+    @custom_route(
+        method="POST",
+        path="/{scene_id}/reset_fog",
+        input_model=ResetFogEnvelope,
+        output_model=ResetFogOut,
+        authentication_type="jwt",
+        expose_in=(ExposeIn.REST,),
+        openapi_tags=("Scenes",),
+        summary="Reset fog memory on a scene: one character's, or everyone's (the campaign's GM)",
+    )
+    async def reset_fog_route(self, scene_id: str, body: ResetFogEnvelope) -> ResetFogOut:
+        return self.reset_fog_for(scene_id, body.reset_fog)
 
     @custom_route(
         method="POST",

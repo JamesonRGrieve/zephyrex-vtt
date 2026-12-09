@@ -27,12 +27,15 @@ reaches a point within its larger radius (bright or dim, in distance units) and 
 and ``rotation`` as a token's), and, unless its ``walls`` is off, not cut off by a wall that blocks
 sight from its centre; a switched-off (hidden) one reaches nothing. Whether the light there is
 bright or dim, colour, darkvision and a token's own light aren't modelled yet.
+
+Fog memory: ``explored`` gives the grid cells whose centre the viewer sees now, by the same rules;
+the scene manager adds them to what the character has seen there before (Fog.py, ScenePerceived).
 """
 
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -186,20 +189,23 @@ def _reaches(scene: Scene, light: Light, point: Point, walls: Sequence[Wall], sk
     )
 
 
-def perceive(
-    scene: Scene, viewer: Token, tokens: Iterable[Token], walls: Sequence[Wall], lights: Sequence[Light] = ()
-) -> Perception:
-    """What ``viewer`` sees: the other tokens (nearest first, with their distance) and the doors.
-    ``lit`` is the scene's own light, before any light source."""
-    lit = scene.global_illumination or scene.darkness_level < DARK_FROM
-    perception = Perception(viewer=viewer.id, lit=lit)
+def _lit(scene: Scene) -> bool:
+    return scene.global_illumination or scene.darkness_level < DARK_FROM
+
+
+def _sight(
+    scene: Scene, viewer: Token, walls: Sequence[Wall], lights: Sequence[Light]
+) -> Callable[[Point, str | None], bool] | None:
+    """Whether ``viewer`` sees a point (range, cone, walls, light; ``skip`` a wall to leave out), or
+    None when nothing can be seen at all (a dark scene with no light in it)."""
+    lit = _lit(scene)
     grid = scene.grid_size
     origin = _center(viewer, grid)
     reach = math.inf if viewer.sight_range is None else viewer.sight_range / scene.grid_distance * grid
     darks = [one for one in lights if one.darkness and not one.is_hidden]
     glows = [one for one in lights if not one.darkness and not one.is_hidden]
     if not lit and not glows:
-        return perception
+        return None
 
     def lighted(point: Point, skip: str | None) -> bool:
         if any(_reaches(scene, one, point, walls, skip) for one in darks):
@@ -214,11 +220,49 @@ def perceive(
             and lighted(point, skip)
         )
 
+    return visible
+
+
+def explored(
+    scene: Scene, viewer: Token, walls: Sequence[Wall], lights: Sequence[Light], columns: int, rows: int
+) -> set[tuple[int, int]]:
+    """The grid cells (column, row) whose centre ``viewer`` sees now, on a scene ``columns`` by
+    ``rows`` cells: the ground fog memory adds (by the same rules as perceive)."""
+    visible = _sight(scene, viewer, walls, lights)
+    if visible is None or columns <= 0 or rows <= 0:
+        return set()
+    grid = scene.grid_size
+    origin = _center(viewer, grid)
+    first_column, last_column, first_row, last_row = 0, columns - 1, 0, rows - 1
+    if viewer.sight_range is not None:
+        reach = viewer.sight_range / scene.grid_distance * grid
+        first_column, last_column = max(0, int((origin[0] - reach) // grid)), min(columns - 1, int((origin[0] + reach) // grid))
+        first_row, last_row = max(0, int((origin[1] - reach) // grid)), min(rows - 1, int((origin[1] + reach) // grid))
+    return {
+        (column, row)
+        for column in range(first_column, last_column + 1)
+        for row in range(first_row, last_row + 1)
+        if visible(((column + 0.5) * grid, (row + 0.5) * grid), None)
+    }
+
+
+def perceive(
+    scene: Scene, viewer: Token, tokens: Iterable[Token], walls: Sequence[Wall], lights: Sequence[Light] = ()
+) -> Perception:
+    """What ``viewer`` sees: the other tokens (nearest first, with their distance) and the doors.
+    ``lit`` is the scene's own light, before any light source."""
+    perception = Perception(viewer=viewer.id, lit=_lit(scene))
+    grid = scene.grid_size
+    origin = _center(viewer, grid)
+    visible = _sight(scene, viewer, walls, lights)
+    if visible is None:
+        return perception
+
     seen = []
     for token in tokens:
         if token.id == viewer.id or token.is_hidden:
             continue
-        if any(visible(point) for point in _samples(token, grid)):
+        if any(visible(point, None) for point in _samples(token, grid)):
             distance = round(math.dist(origin, _center(token, grid)) / grid * scene.grid_distance, DISTANCE_PLACES)
             seen.append({"id": token.id, "distance": distance})
     perception.seen = sorted(seen, key=lambda one: (one["distance"], one["id"]))
@@ -229,7 +273,7 @@ def perceive(
         if not segments:
             continue
         a, b = segments[len(segments) // 2]
-        if visible(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), skip=wall.id):
+        if visible(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), wall.id):
             perception.doors.append(wall.id)
     perception.doors.sort()
     return perception
