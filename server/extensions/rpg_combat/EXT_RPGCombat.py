@@ -147,9 +147,10 @@ class RPGCombatExtension(AbstractStaticExtension):
     async def combat_options(cls, requester_id: str, encounter_id: str, person_id: str) -> dict[str, Any]:
         """A combatant's legal choices now, for a decision model to pick among: {turn, action_available,
         reaction: {available, trigger}, actions: [{id, kind, name, needs_target, targets, slot_levels,
-        summary}], targets: [{person_id, name, hostile, hp}], reach: "unchecked", hp, hp_max}. Its
-        weapon attacks come from its sheet and the system pack; distance isn't checked yet. The
-        campaign's GM only."""
+        summary, approach_targets}], targets: [{person_id, name, hostile, hp, distance_ft}], reach, hp,
+        hp_max}. Its weapon attacks come from its sheet and the system pack; on the encounter's scene an
+        action's targets are those in its reach or range, and a melee attack's approach_targets those a
+        move first brings closer (take_combat_action with approach=true). The campaign's GM only."""
         body = CombatOptionsRequest(person_id=person_id)
         return cls.encounters(requester_id).combat_options_for(encounter_id, body).model_dump()
 
@@ -164,14 +165,19 @@ class RPGCombatExtension(AbstractStaticExtension):
         target_ids: Optional[list[str]] = None,
         slot_level: Optional[int] = None,
         use_reaction: bool = False,
+        approach: bool = False,
     ) -> dict[str, Any]:
         """Take one of combat_options' actions, resolved on the server by the pack's rules (an attack:
         d20 + modifier + Proficiency Bonus against AC, a natural 20 a Critical Hit, the damage taken
         from the target's hit points). Anything combat_options doesn't offer now is refused. Returns
         {hit, critical, roll, total, target_ac, damage, damage_roll, target_hp, target_defeated, steps}.
-        The campaign's GM only."""
+        approach=true takes a melee attack at one of its approach_targets: the combatant moves toward the
+        target first (up to its Speed, never through a wall or another token) and attacks if it then
+        reaches; otherwise it takes the Dash toward it instead (name "Dash", no attack, the action spent).
+        Either way ``moved`` says where it went. The campaign's GM only."""
         body = CombatActionRequest(
-            person_id=person_id, action_id=action_id, target_ids=target_ids or [], slot_level=slot_level, use_reaction=use_reaction
+            person_id=person_id, action_id=action_id, target_ids=target_ids or [], slot_level=slot_level, use_reaction=use_reaction,
+            approach=approach,
         )
         return cls.encounters(requester_id).take_combat_action_for(encounter_id, body).model_dump()
 

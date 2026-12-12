@@ -14,6 +14,7 @@ through start, next and end, never through an update.
 from __future__ import annotations
 
 import json
+import math
 
 from typing import Any, ClassVar, Literal, Optional, Type
 
@@ -26,6 +27,7 @@ from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
 from zephyrex.extensions.rpg_combat.Attacks import Attack, armor_class, attacks_for, resolve
 from zephyrex.extensions.rpg_combat.Spells import KnownSpell, SpellAction, resolve_damage, resolve_heal, resolve_save, slots_for, spell_actions
 from zephyrex.extensions.rpg_combat.Multiattack import plan_of, sequence, summary as multiattack_summary
+from zephyrex.extensions.rpg_combat.Approach import Approach, approach, occupied_by
 from zephyrex.extensions.rpg_combat.Reach import Reached, feet_between, spell_reaches, spot_of, weapon_reaches
 from zephyrex.extensions.rpg_combat.Stances import STANCES, Fighter, Stance, hostile_between, work_out
 from zephyrex.extensions.rpg_dice.BLL_RPGDice import DiceManager, InitiativeRequest, live_draw  # type: ignore[import-not-found]
@@ -307,6 +309,11 @@ class CombatActionOut(PlainModel):
     disadvantage: dict[str, str] = Field(
         default_factory=dict, description="Targets its attack roll has Disadvantage against, by person id, and why (beyond normal range; an enemy close by)"
     )
+    approach_targets: list[str] = Field(
+        default_factory=list,
+        description="A melee attack's targets out of reach that moving first brings closer: take it with approach=true to move "
+        "(up to its Speed) and strike, or, still out of reach, to Dash toward them instead",
+    )
 
 
 class CombatTargetOut(PlainModel):
@@ -344,6 +351,24 @@ class CombatActionRequest(PlainModel):
     target_ids: list[str] = Field(default_factory=list, max_length=1)
     slot_level: Optional[int] = None
     use_reaction: bool = Field(False, description="Take it as the combatant's reaction, off its turn")
+    approach: bool = Field(
+        False,
+        description="A melee attack at one of its approach_targets: move toward the target first (up to the combatant's Speed) "
+        "and attack if it then reaches; otherwise take the Dash toward it (the action spent, no attack)",
+    )
+
+
+class MovedOut(PlainModel):
+    """An approach's move: the token's squares before and after (top-left, in grid squares), the
+    squares and feet moved, whether it took the Dash (no attack then), and how far the target then is."""
+
+    start: list[int]
+    end: list[int]
+    squares: int
+    feet: int
+    dashed: bool
+    distance_ft: int
+    reached: bool = Field(description="Whether the attack reaches the target from where it ended")
 
 
 class CombatActionEnvelope(PlainModel):
@@ -376,6 +401,7 @@ class CombatActionResultOut(PlainModel):
     save_dc: Optional[int] = Field(None, description="A saving-throw spell: the caster's spell save DC")
     saved: Optional[bool] = Field(None, description="A saving-throw spell: whether the target made the save")
     steps: list[dict[str, Any]] = Field(default_factory=list)
+    moved: Optional[MovedOut] = Field(None, description="An approach (approach=true): the move made first")
     strikes: list[dict[str, Any]] = Field(
         default_factory=list,
         description="A Multiattack: each attack it made, in order (name, hit, critical, roll, total, damage, damage_roll, steps); it stops once the target falls. hit, damage and critical are the whole action's; roll, total, damage_roll and steps its first attack's",
@@ -747,6 +773,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             raise _refuse(f"{pack['system']}'s pack has no attack rules yet")
         person = self._find(PersonManager, person_id)
         scores, resources, carried = self._sheet(person, str(dice.system_id_of(campaign)))
+        self._resources = resources  # its Speed, if the sheet states one (an approach's move)
         by_slug = {one["slug"]: one for one in pack.get("weapons") or []}
         # And the weapons they carry (the wiki's items_carried: a built pregen's kit), by the pack's
         # weapon names (Zephyrex RPG, 2026-11-29: a pregen with a greatsword in hand had no attack).
@@ -920,6 +947,92 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         )
         return rule, feet, close
 
+    def _ground(self, encounter: Any, everyone: list[Any], person_id: str) -> Optional[dict[str, Any]]:
+        """The encounter's scene as an approach moves on it: the mover's token and squares, the other
+        combatants' squares on its floor (by person id), every other token's squares there, the grid,
+        the scene's size in squares and its walls; None without a scene or a token for the mover."""
+        from zephyrex.extensions.rpg_scene.BLL_RPGScene import SceneWallManager, _wall  # type: ignore[import-not-found]
+
+        scene = self._find(SceneManager, encounter.scene_id) if encounter.scene_id else None
+        if scene is None:
+            return None
+        tokens = list(self._trusted(SceneTokenManager).list(scene_id=scene.id))
+        by_id = {token.id: token for token in tokens}
+
+        def token_of(one: Any) -> Any:
+            if getattr(one, "scene_token_id", None) and one.scene_token_id in by_id:
+                return by_id[one.scene_token_id]
+            return next((token for token in tokens if token.person_id == one.person_id), None)
+
+        grid_size = float(scene.grid_size or 0) or 100.0
+        mine = next((token_of(one) for one in everyone if one.person_id == person_id), None)
+        if mine is None:
+            return None
+        level = getattr(mine, "scene_level_id", None)
+        others = {}
+        for one in everyone:
+            token = token_of(one) if one.person_id and one.person_id != person_id else None
+            if token is not None and getattr(token, "scene_level_id", None) == level:
+                others[one.person_id] = spot_of(token, grid_size)
+        beside = [spot_of(token, grid_size) for token in tokens if token.id != mine.id and getattr(token, "scene_level_id", None) == level]
+        far = 10**6
+        return {
+            "scene": scene,
+            "token": mine,
+            "mover": spot_of(mine, grid_size),
+            "targets": others,
+            "occupied": occupied_by(beside),
+            "grid_size": grid_size,
+            "grid_distance": float(scene.grid_distance or 0) or 5.0,
+            "columns": math.ceil(float(scene.width) / grid_size) if scene.width else far,
+            "rows": math.ceil(float(scene.height) / grid_size) if scene.height else far,
+            "walls": [_wall(row) for row in self._trusted(SceneWallManager).list(scene_id=scene.id)],
+        }
+
+    def _speed(self, pack: dict[str, Any]) -> Optional[int]:
+        """The fighter last read's Speed in feet: its sheet's, else its stat block's walk speed, else the
+        pack's default; None for a pack without movement rules."""
+        movement = pack.get("movement")
+        if not movement:
+            return None
+        found = (getattr(self, "_resources", None) or {}).get("speed") or (getattr(self, "_block", None) or {}).get("speed")
+        try:
+            return int(found) if found is not None else int(movement["default_speed"])
+        except (TypeError, ValueError):
+            return int(movement["default_speed"])
+
+    @staticmethod
+    def _approach_on(ground: Optional[dict[str, Any]], speed: Optional[int], target_id: str, reach_ft: Optional[int]) -> Optional[Approach]:
+        """The move that brings this combatant's ``reach_ft`` to the target (Approach.py), or the Dash
+        toward it; None without a scene, a Speed, a melee reach or any move that gets closer."""
+        from zephyrex.extensions.rpg_scene.Vision import blocks_move  # type: ignore[import-not-found]
+
+        if ground is None or speed is None or reach_ft is None or target_id not in ground["targets"]:
+            return None
+        mover, grid = ground["mover"], ground["grid_size"]
+
+        def centre(cell: tuple[int, int]) -> tuple[float, float]:
+            return ((cell[0] + mover.width / 2) * grid, (cell[1] + mover.height / 2) * grid)
+
+        def blocked(here: tuple[int, int], there: tuple[int, int]) -> bool:
+            return blocks_move(centre(here), centre(there), ground["walls"]) is not None
+
+        squares = int(speed // ground["grid_distance"])
+        return approach(
+            mover, ground["targets"][target_id], int(reach_ft), squares, True, ground["occupied"],
+            int(ground["columns"]), int(ground["rows"]), ground["grid_distance"], blocked,
+        )
+
+    def _action_reach(self, attacks: list[Attack], action_id: str) -> Optional[int]:
+        """An action's melee reach in feet: its weapon's, or for a Multiattack the shortest of the
+        attacks it makes (all of them melee); None when it isn't (only) a melee attack."""
+        multiattack = self._multiattack(attacks)
+        if multiattack is not None and action_id == multiattack[0]:
+            reaches = [next(one for one in attacks if one.name == name).reach_ft for name in multiattack[1]]
+            return None if any(one is None for one in reaches) else min(int(one) for one in reaches)  # type: ignore[arg-type]
+        made = next((one for one in attacks if one.id == action_id), None)
+        return None if made is None else made.reach_ft
+
     @staticmethod
     def _weapon_reach(rule: Optional[dict[str, Any]], feet: Optional[dict[str, int]], close: bool, attack: Attack, target_id: str) -> Reached:
         if rule is None or feet is None or target_id not in feet:
@@ -1001,6 +1114,29 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                     targets=[target for target in ids if all(target in out.targets for out in named)],
                 )
             ]
+        # A melee attack's targets out of reach that a move first brings closer (Approach.py).
+        ground = self._ground(encounter, everyone, body.person_id) if feet is not None and pack.get("movement") else None
+        speed = self._speed(pack) if ground is not None else None
+        closer: dict[tuple[str, int], bool] = {}
+
+        def approachable(out: CombatActionOut, reach_ft: Optional[int]) -> list[str]:
+            if ground is None or reach_ft is None:
+                return []
+            found = []
+            for target in ids:
+                if target in out.targets or target not in ground["targets"]:
+                    continue
+                key = (target, int(reach_ft))
+                if key not in closer:
+                    closer[key] = self._approach_on(ground, speed, target, reach_ft) is not None
+                if closer[key]:
+                    found.append(target)
+            return found
+
+        for out, one in zip(weapons, attacks):
+            out.approach_targets = approachable(out, one.reach_ft)
+        for out in multi:
+            out.approach_targets = approachable(out, self._action_reach(attacks, out.id))
         return CombatOptionsOut(
             encounter_id=encounter.id,
             person_id=body.person_id,
@@ -1012,6 +1148,40 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             reach="checked" if feet is not None else "unchecked",
             hp=combatant.hp,
             hp_max=combatant.hp_max,
+        )
+
+    def _approach_move(
+        self, encounter: Any, campaign: Any, person_id: str, action_id: str, target_id: str
+    ) -> tuple[MovedOut, Optional[CombatActionResultOut]]:
+        """Move this combatant toward the target for an approach (Approach.py): its token moves, and its
+        place in the wiki follows. When the move reaches, the attack follows (the caller resolves it);
+        otherwise it took the Dash: its action is spent, the fight is still on, and the result says so."""
+        combatant, _, pack, attacks, _, _ = self._fighter(encounter, campaign, person_id)
+        everyone = self._trusted(CombatantManager).list(encounter_id=encounter.id)
+        ground = self._ground(encounter, everyone, person_id)
+        made = self._approach_on(ground, self._speed(pack), target_id, self._action_reach(attacks, action_id))
+        if ground is None or made is None:
+            raise _refuse("No move brings this combatant any closer to that target")
+        end = made.path[-1]
+        grid = ground["grid_size"]
+        token = self._trusted(SceneTokenManager).update(id=ground["token"].id, x=end[0] * grid, y=end[1] * grid)
+        SceneManager(requester_id=str(self.requester.id), model_registry=self.model_registry).sync_location(token, ground["scene"])
+        start = made.path[0]
+        moved = MovedOut(
+            start=[start[0], start[1]], end=[end[0], end[1]], squares=made.squares,
+            feet=int(round(made.squares * ground["grid_distance"])), dashed=made.dashed, distance_ft=made.distance_ft, reached=made.reached,
+        )
+        if not made.dashed:
+            return moved, None
+        round_now = int(encounter.round or 0)
+        self._trusted(CombatantManager).update_trusted(id=combatant.id, action_round=round_now)
+        self._trusted(EncounterManager).update_trusted(id=encounter.id, last_hostile_round=round_now)
+        target, _, _, _, target_ac, _ = self._fighter(encounter, campaign, target_id)
+        step = {"step": "dash", "squares": made.squares, "feet": moved.feet, "distance_ft": made.distance_ft, "reached": made.reached}
+        return moved, CombatActionResultOut(
+            encounter_id=encounter.id, person_id=person_id, action_id=action_id, name="Dash", target_id=target_id,
+            hit=False, critical=False, roll=0, total=0, target_ac=target_ac, damage=0, target_hp=target.hp,
+            target_defeated=bool(target.is_defeated), moved=moved, steps=[step],
         )
 
     def take_combat_action_for(self, encounter_id: str, body: CombatActionRequest) -> CombatActionResultOut:
@@ -1036,6 +1206,17 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             raise _refuse("A weapon attack or a cantrip takes no spell slot")
         else:
             slot = None
+        moved: Optional[MovedOut] = None
+        if body.approach and len(body.target_ids) == 1 and body.target_ids[0] not in action.targets:
+            if body.use_reaction:
+                raise _refuse("An approach moves on the combatant's own turn, not as a reaction")
+            if body.target_ids[0] not in action.approach_targets:
+                raise _refuse("That target isn't one of the action's approach_targets; combat_options lists them")
+            moved, dashed = self._approach_move(encounter, campaign, body.person_id, action.id, body.target_ids[0])
+            if dashed is not None:
+                return dashed
+            options = self.combat_options_for(encounter_id, CombatOptionsRequest(person_id=body.person_id))
+            action = next(one for one in options.actions if one.id == body.action_id)
         if len(body.target_ids) != 1 or body.target_ids[0] not in action.targets:
             raise _refuse("Name one target from the action's targets")
         combatant, _, pack, attacks, _, cantrips = self._fighter(encounter, campaign, body.person_id)
@@ -1156,6 +1337,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             target_defeated=defeated,
             dropped=dropped,
             encounter_ended=ended,
+            moved=moved,
             steps=(
                 spell.steps
                 if (healed is not None or dealt is not None) and spell is not None

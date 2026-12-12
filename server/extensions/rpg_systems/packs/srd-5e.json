@@ -138,6 +138,7 @@
         },
         "hp": 150,
         "ac": 17,
+        "speed": 10,
         "attacks": [
           {
             "name": "Tentacle",
@@ -180,6 +181,7 @@
         },
         "hp": 195,
         "ac": 19,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -220,6 +222,7 @@
         },
         "hp": 212,
         "ac": 19,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -262,6 +265,7 @@
         },
         "hp": 172,
         "ac": 18,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -302,6 +306,7 @@
         },
         "hp": 212,
         "ac": 18,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -343,6 +348,7 @@
         },
         "hp": 184,
         "ac": 18,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -385,6 +391,7 @@
         },
         "hp": 243,
         "ac": 19,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -427,6 +434,7 @@
         },
         "hp": 207,
         "ac": 19,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -466,6 +474,7 @@
         },
         "hp": 256,
         "ac": 19,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -507,6 +516,7 @@
         },
         "hp": 216,
         "ac": 19,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -546,6 +556,7 @@
         },
         "hp": 200,
         "ac": 18,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -583,6 +594,7 @@
         "skills": {},
         "hp": 90,
         "ac": 15,
+        "speed": 90,
         "attacks": [
           {
             "name": "Thunderous Slam",
@@ -619,6 +631,7 @@
         },
         "hp": 51,
         "ac": 13,
+        "speed": 60,
         "attacks": [
           {
             "name": "Bite",
@@ -666,6 +679,7 @@
         },
         "hp": 367,
         "ac": 22,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -705,6 +719,7 @@
         },
         "hp": 481,
         "ac": 22,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -747,6 +762,7 @@
         },
         "hp": 332,
         "ac": 20,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -788,6 +804,7 @@
         },
         "hp": 444,
         "ac": 22,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -829,6 +846,7 @@
         },
         "hp": 367,
         "ac": 21,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -871,6 +889,7 @@
         },
         "hp": 546,
         "ac": 22,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -909,6 +928,7 @@
         },
         "hp": 402,
         "ac": 21,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -948,6 +968,7 @@
         },
         "hp": 507,
         "ac": 22,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -989,6 +1010,7 @@
         },
         "hp": 468,
         "ac": 22,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -1029,6 +1051,7 @@
         },
         "hp": 333,
         "ac": 20,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -1066,6 +1089,7 @@
         "skills": {},
         "hp": 33,
         "ac": 18,
+        "speed": 25,
         "attacks": [
           {
             "name": "Slam",
@@ -1099,6 +1123,7 @@
         "skills": {},
         "hp": 14,
         "ac": 17,
+        "speed": 50,
         "attacks": [
           {
             "name": "Slash",
@@ -1135,6 +1160,7 @@
         "skills": {},
         "hp": 27,
         "ac": 12,
+        "speed": 10,
         "attacks": [
           {
             "name": "Smother",
@@ -1169,6 +1195,7 @@
         "skills": {},
         "hp": 45,
         "ac": 14,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bite",
@@ -1202,6 +1229,7 @@
         "skills": {},
         "hp": 68,
         "ac": 15,
+        "speed": 30,
         "attacks": [
           {
             "name": "Tail",
@@ -1241,6 +1269,7 @@
         },
         "hp": 19,
         "ac": 12,
+        "speed": 30,
         "attacks": [
           {
             "name": "Fist",
@@ -1291,6 +1320,7 @@
         },
         "hp": 90,
         "ac": 17,
+        "speed": 20,
         "attacks": [
           {
             "name": "Bite",
@@ -1328,6 +1358,7 @@
         },
         "hp": 170,
         "ac": 17,
+        "speed": 30,
         "attacks": [
           {
             "name": "Arcane Burst",
@@ -1369,6 +1400,7 @@
         },
         "hp": 97,
         "ac": 16,
+        "speed": 30,
         "attacks": [
           {
             "name": "Shortsword",
@@ -1426,6 +1458,7 @@
         "skills": {},
         "hp": 10,
         "ac": 9,
+        "speed": 20,
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -1447,6 +1480,7 @@
         "skills": {},
         "hp": 59,
         "ac": 13,
+        "speed": 20,
         "attacks": [
           {
             "name": "Slam",
@@ -1481,6 +1515,7 @@
         "skills": {},
         "hp": 19,
         "ac": 11,
+        "speed": 50,
         "attacks": [
           {
             "name": "Beak",
@@ -1514,6 +1549,7 @@
         "skills": {},
         "hp": 39,
         "ac": 17,
+        "speed": 30,
         "attacks": [
           {
             "name": "Burning Hammer",
@@ -1549,6 +1585,7 @@
         "skills": {},
         "hp": 3,
         "ac": 12,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bite",
@@ -1584,6 +1621,7 @@
         },
         "hp": 5,
         "ac": 11,
+        "speed": 20,
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -1607,6 +1645,7 @@
         },
         "hp": 287,
         "ac": 19,
+        "speed": 80,
         "attacks": [
           {
             "name": "Flame Whip",
@@ -1656,6 +1695,7 @@
         "skills": {},
         "hp": 11,
         "ac": 12,
+        "speed": 30,
         "attacks": [
           {
             "name": "Scimitar",
@@ -1713,6 +1753,7 @@
         },
         "hp": 52,
         "ac": 15,
+        "speed": 30,
         "attacks": [
           {
             "name": "Scimitar",
@@ -1774,6 +1815,7 @@
         },
         "hp": 110,
         "ac": 15,
+        "speed": 30,
         "attacks": [
           {
             "name": "Claws",
@@ -1824,6 +1866,7 @@
         "skills": {},
         "hp": 52,
         "ac": 15,
+        "speed": 20,
         "attacks": [
           {
             "name": "Bite",
@@ -1857,6 +1900,7 @@
         "skills": {},
         "hp": 1,
         "ac": 12,
+        "speed": 30,
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -1878,6 +1922,7 @@
         "skills": {},
         "hp": 58,
         "ac": 13,
+        "speed": 30,
         "attacks": [
           {
             "name": "Beard",
@@ -1933,6 +1978,7 @@
         },
         "hp": 168,
         "ac": 17,
+        "speed": 50,
         "attacks": [
           {
             "name": "Bite",
@@ -1967,6 +2013,7 @@
         "skills": {},
         "hp": 67,
         "ac": 13,
+        "speed": 30,
         "attacks": [
           {
             "name": "Greataxe",
@@ -2005,6 +2052,7 @@
         },
         "hp": 19,
         "ac": 11,
+        "speed": 30,
         "attacks": [
           {
             "name": "Rend",
@@ -2041,6 +2089,7 @@
         },
         "hp": 33,
         "ac": 17,
+        "speed": 60,
         "attacks": [
           {
             "name": "Rend",
@@ -2077,6 +2126,7 @@
         "skills": {},
         "hp": 68,
         "ac": 7,
+        "speed": 20,
         "attacks": [
           {
             "name": "Dissolving Pseudopod",
@@ -2114,6 +2164,7 @@
         },
         "hp": 22,
         "ac": 13,
+        "speed": 40,
         "attacks": [
           {
             "name": "Bite",
@@ -2149,6 +2200,7 @@
         },
         "hp": 7,
         "ac": 12,
+        "speed": 60,
         "attacks": [
           {
             "name": "Beak",
@@ -2185,6 +2237,7 @@
         },
         "hp": 65,
         "ac": 17,
+        "speed": 60,
         "attacks": [
           {
             "name": "Rend",
@@ -2221,6 +2274,7 @@
         "skills": {},
         "hp": 13,
         "ac": 11,
+        "speed": 40,
         "attacks": [
           {
             "name": "Gore",
@@ -2257,6 +2311,7 @@
         },
         "hp": 161,
         "ac": 16,
+        "speed": 40,
         "attacks": [
           {
             "name": "Claw",
@@ -2311,6 +2366,7 @@
         },
         "hp": 22,
         "ac": 15,
+        "speed": 60,
         "attacks": [
           {
             "name": "Rend",
@@ -2350,6 +2406,7 @@
         },
         "hp": 39,
         "ac": 15,
+        "speed": 60,
         "attacks": [
           {
             "name": "Rend",
@@ -2388,6 +2445,7 @@
         },
         "hp": 22,
         "ac": 11,
+        "speed": 40,
         "attacks": [
           {
             "name": "Bite",
@@ -2435,6 +2493,7 @@
         },
         "hp": 65,
         "ac": 15,
+        "speed": 30,
         "attacks": [
           {
             "name": "Javelin",
@@ -2490,6 +2549,7 @@
         },
         "hp": 33,
         "ac": 14,
+        "speed": 30,
         "attacks": [
           {
             "name": "Light Hammer",
@@ -2543,6 +2603,7 @@
         },
         "hp": 94,
         "ac": 17,
+        "speed": 40,
         "attacks": [
           {
             "name": "Bite",
@@ -2576,6 +2637,7 @@
         "skills": {},
         "hp": 17,
         "ac": 10,
+        "speed": 50,
         "attacks": [
           {
             "name": "Bite",
@@ -2614,6 +2676,7 @@
         },
         "hp": 2,
         "ac": 12,
+        "speed": 40,
         "attacks": [],
         "saves": [
           "dexterity"
@@ -2640,6 +2703,7 @@
         },
         "hp": 45,
         "ac": 16,
+        "speed": 50,
         "attacks": [
           {
             "name": "Pike",
@@ -2695,6 +2759,7 @@
         "skills": {},
         "hp": 85,
         "ac": 15,
+        "speed": 30,
         "attacks": [
           {
             "name": "Chain",
@@ -2733,6 +2798,7 @@
         },
         "hp": 114,
         "ac": 14,
+        "speed": 60,
         "attacks": [
           {
             "name": "Bite",
@@ -2791,6 +2857,7 @@
         },
         "hp": 76,
         "ac": 16,
+        "speed": 30,
         "attacks": [
           {
             "name": "Pincer",
@@ -2825,6 +2892,7 @@
         "skills": {},
         "hp": 123,
         "ac": 14,
+        "speed": 30,
         "attacks": [
           {
             "name": "Slam",
@@ -2860,6 +2928,7 @@
         },
         "hp": 91,
         "ac": 14,
+        "speed": 40,
         "attacks": [
           {
             "name": "Attach",
@@ -2909,6 +2978,7 @@
         },
         "hp": 200,
         "ac": 14,
+        "speed": 40,
         "attacks": [
           {
             "name": "Thunderous Mace",
@@ -2959,6 +3029,7 @@
         "skills": {},
         "hp": 22,
         "ac": 11,
+        "speed": 40,
         "attacks": [
           {
             "name": "Petrifying Bite",
@@ -2993,6 +3064,7 @@
         "skills": {},
         "hp": 4,
         "ac": 10,
+        "speed": 30,
         "attacks": [
           {
             "name": "Club",
@@ -3031,6 +3103,7 @@
         },
         "hp": 13,
         "ac": 13,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bite",
@@ -3067,6 +3140,7 @@
         },
         "hp": 22,
         "ac": 16,
+        "speed": 60,
         "attacks": [
           {
             "name": "Rend",
@@ -3103,6 +3177,7 @@
         "skills": {},
         "hp": 60,
         "ac": 19,
+        "speed": 90,
         "attacks": [
           {
             "name": "Bite",
@@ -3141,6 +3216,7 @@
         },
         "hp": 3,
         "ac": 11,
+        "speed": 20,
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -3164,6 +3240,7 @@
         },
         "hp": 13,
         "ac": 12,
+        "speed": 20,
         "attacks": [
           {
             "name": "Bite",
@@ -3202,6 +3279,7 @@
         },
         "hp": 9,
         "ac": 12,
+        "speed": 30,
         "attacks": [
           {
             "name": "Ritual Sickle",
@@ -3242,6 +3320,7 @@
         },
         "hp": 44,
         "ac": 13,
+        "speed": 30,
         "attacks": [
           {
             "name": "Pact Blade",
@@ -3281,6 +3360,7 @@
         },
         "hp": 22,
         "ac": 11,
+        "speed": 30,
         "attacks": [
           {
             "name": "Crush",
@@ -3318,6 +3398,7 @@
         },
         "hp": 39,
         "ac": 12,
+        "speed": 40,
         "attacks": [
           {
             "name": "Bite",
@@ -3353,6 +3434,7 @@
         },
         "hp": 4,
         "ac": 13,
+        "speed": 50,
         "attacks": [
           {
             "name": "Ram",
@@ -3390,6 +3472,7 @@
         },
         "hp": 229,
         "ac": 17,
+        "speed": 90,
         "attacks": [
           {
             "name": "Holy Mace",
@@ -3429,6 +3512,7 @@
         },
         "hp": 22,
         "ac": 14,
+        "speed": 50,
         "attacks": [
           {
             "name": "Bite",
@@ -3462,6 +3546,7 @@
         "skills": {},
         "hp": 218,
         "ac": 17,
+        "speed": 90,
         "attacks": [
           {
             "name": "Storm Blade",
@@ -3502,6 +3587,7 @@
         },
         "hp": 52,
         "ac": 14,
+        "speed": 30,
         "attacks": [
           {
             "name": "Slam",
@@ -3535,6 +3621,7 @@
         "skills": {},
         "hp": 15,
         "ac": 10,
+        "speed": 40,
         "attacks": [
           {
             "name": "Hooves",
@@ -3568,6 +3655,7 @@
         "skills": {},
         "hp": 356,
         "ac": 20,
+        "speed": 20,
         "attacks": [
           {
             "name": "Bite",
@@ -3616,6 +3704,7 @@
         "skills": {},
         "hp": 18,
         "ac": 11,
+        "speed": 20,
         "attacks": [
           {
             "name": "Rend",
@@ -3652,6 +3741,7 @@
         },
         "hp": 123,
         "ac": 19,
+        "speed": 30,
         "attacks": [
           {
             "name": "Foreleg",
@@ -3704,6 +3794,7 @@
         },
         "hp": 44,
         "ac": 13,
+        "speed": 30,
         "attacks": [
           {
             "name": "Vine Staff",
@@ -3741,6 +3832,7 @@
         },
         "hp": 22,
         "ac": 16,
+        "speed": 30,
         "attacks": [
           {
             "name": "Vine Lash",
@@ -3792,6 +3884,7 @@
         },
         "hp": 17,
         "ac": 12,
+        "speed": 30,
         "attacks": [
           {
             "name": "Claw",
@@ -3827,6 +3920,7 @@
         },
         "hp": 4,
         "ac": 12,
+        "speed": 60,
         "attacks": [
           {
             "name": "Talons",
@@ -3860,6 +3954,7 @@
         "skills": {},
         "hp": 147,
         "ac": 17,
+        "speed": 30,
         "attacks": [
           {
             "name": "Slam",
@@ -3908,6 +4003,7 @@
         "skills": {},
         "hp": 212,
         "ac": 17,
+        "speed": 60,
         "attacks": [
           {
             "name": "Heated Blade",
@@ -3945,6 +4041,7 @@
         "skills": {},
         "hp": 76,
         "ac": 12,
+        "speed": 40,
         "attacks": [
           {
             "name": "Gore",
@@ -3980,6 +4077,7 @@
         },
         "hp": 11,
         "ac": 11,
+        "speed": 50,
         "attacks": [
           {
             "name": "Ram",
@@ -4017,6 +4115,7 @@
         },
         "hp": 178,
         "ac": 18,
+        "speed": 60,
         "attacks": [
           {
             "name": "Withering Sword",
@@ -4060,6 +4159,7 @@
         },
         "hp": 44,
         "ac": 13,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bite",
@@ -4106,6 +4206,7 @@
         },
         "hp": 85,
         "ac": 12,
+        "speed": 40,
         "attacks": [
           {
             "name": "Battleaxe",
@@ -4152,6 +4253,7 @@
         "skills": {},
         "hp": 93,
         "ac": 13,
+        "speed": 50,
         "attacks": [
           {
             "name": "Burn",
@@ -4188,6 +4290,7 @@
         },
         "hp": 162,
         "ac": 18,
+        "speed": 30,
         "attacks": [
           {
             "name": "Flame Sword",
@@ -4242,6 +4345,7 @@
         "skills": {},
         "hp": 127,
         "ac": 9,
+        "speed": 30,
         "attacks": [
           {
             "name": "Slam",
@@ -4275,6 +4379,7 @@
         "skills": {},
         "hp": 5,
         "ac": 12,
+        "speed": 60,
         "attacks": [
           {
             "name": "Bite",
@@ -4311,6 +4416,7 @@
         },
         "hp": 1,
         "ac": 11,
+        "speed": 20,
         "attacks": [
           {
             "name": "Bite",
@@ -4347,6 +4453,7 @@
         },
         "hp": 149,
         "ac": 15,
+        "speed": 40,
         "attacks": [
           {
             "name": "Frost Axe",
@@ -4406,6 +4513,7 @@
         },
         "hp": 67,
         "ac": 15,
+        "speed": 60,
         "attacks": [
           {
             "name": "Claw",
@@ -4439,6 +4547,7 @@
         "skills": {},
         "hp": 63,
         "ac": 6,
+        "speed": 15,
         "attacks": [
           {
             "name": "Pseudopod",
@@ -4473,6 +4582,7 @@
         "skills": {},
         "hp": 36,
         "ac": 13,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bite",
@@ -4519,6 +4629,7 @@
         "skills": {},
         "hp": 45,
         "ac": 11,
+        "speed": 40,
         "attacks": [
           {
             "name": "Withering Touch",
@@ -4552,6 +4663,7 @@
         "skills": {},
         "hp": 22,
         "ac": 12,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bite",
@@ -4600,6 +4712,7 @@
         },
         "hp": 168,
         "ac": 12,
+        "speed": 40,
         "attacks": [
           {
             "name": "Fist",
@@ -4636,6 +4749,7 @@
         },
         "hp": 15,
         "ac": 13,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bite",
@@ -4669,6 +4783,7 @@
         "skills": {},
         "hp": 22,
         "ac": 13,
+        "speed": 60,
         "attacks": [
           {
             "name": "Bite",
@@ -4702,6 +4817,7 @@
         "skills": {},
         "hp": 42,
         "ac": 13,
+        "speed": 40,
         "attacks": [
           {
             "name": "Gore",
@@ -4737,6 +4853,7 @@
         "skills": {},
         "hp": 9,
         "ac": 14,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bite",
@@ -4772,6 +4889,7 @@
         },
         "hp": 60,
         "ac": 12,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bite",
@@ -4807,6 +4925,7 @@
         },
         "hp": 13,
         "ac": 15,
+        "speed": 30,
         "attacks": [
           {
             "name": "Claw",
@@ -4842,6 +4961,7 @@
         },
         "hp": 85,
         "ac": 14,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bite",
@@ -4889,6 +5009,7 @@
         },
         "hp": 26,
         "ac": 13,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -4924,6 +5045,7 @@
         },
         "hp": 42,
         "ac": 14,
+        "speed": 60,
         "attacks": [
           {
             "name": "Ram",
@@ -4961,6 +5083,7 @@
         "skills": {},
         "hp": 4,
         "ac": 13,
+        "speed": 30,
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -4984,6 +5107,7 @@
         },
         "hp": 18,
         "ac": 11,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bite",
@@ -5019,6 +5143,7 @@
         },
         "hp": 19,
         "ac": 11,
+        "speed": 40,
         "attacks": [
           {
             "name": "Ram",
@@ -5057,6 +5182,7 @@
         },
         "hp": 45,
         "ac": 12,
+        "speed": 50,
         "attacks": [
           {
             "name": "Bite",
@@ -5090,6 +5216,7 @@
         "skills": {},
         "hp": 19,
         "ac": 12,
+        "speed": 40,
         "attacks": [
           {
             "name": "Bite",
@@ -5128,6 +5255,7 @@
         },
         "hp": 45,
         "ac": 11,
+        "speed": 10,
         "attacks": [
           {
             "name": "Tentacles",
@@ -5165,6 +5293,7 @@
         },
         "hp": 19,
         "ac": 12,
+        "speed": 60,
         "attacks": [
           {
             "name": "Talons",
@@ -5202,6 +5331,7 @@
         },
         "hp": 7,
         "ac": 13,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bite",
@@ -5237,6 +5367,7 @@
         "skills": {},
         "hp": 52,
         "ac": 15,
+        "speed": 40,
         "attacks": [
           {
             "name": "Claw",
@@ -5281,6 +5412,7 @@
         "skills": {},
         "hp": 16,
         "ac": 14,
+        "speed": 5,
         "attacks": [
           {
             "name": "Ram",
@@ -5317,6 +5449,7 @@
         },
         "hp": 92,
         "ac": 13,
+        "speed": 5,
         "attacks": [
           {
             "name": "Bite",
@@ -5353,6 +5486,7 @@
         },
         "hp": 26,
         "ac": 14,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bite",
@@ -5386,6 +5520,7 @@
         "skills": {},
         "hp": 39,
         "ac": 11,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bite",
@@ -5421,6 +5556,7 @@
         },
         "hp": 11,
         "ac": 14,
+        "speed": 40,
         "attacks": [
           {
             "name": "Bite",
@@ -5456,6 +5592,7 @@
         },
         "hp": 25,
         "ac": 10,
+        "speed": 60,
         "attacks": [
           {
             "name": "Gouge",
@@ -5490,6 +5627,7 @@
         "skills": {},
         "hp": 22,
         "ac": 13,
+        "speed": 50,
         "attacks": [
           {
             "name": "Sting",
@@ -5527,6 +5665,7 @@
         },
         "hp": 9,
         "ac": 13,
+        "speed": 40,
         "attacks": [
           {
             "name": "Bite",
@@ -5563,6 +5702,7 @@
         },
         "hp": 11,
         "ac": 13,
+        "speed": 40,
         "attacks": [
           {
             "name": "Bite",
@@ -5596,6 +5736,7 @@
         "skills": {},
         "hp": 52,
         "ac": 9,
+        "speed": 20,
         "attacks": [
           {
             "name": "Bite",
@@ -5632,6 +5773,7 @@
         },
         "hp": 189,
         "ac": 17,
+        "speed": 40,
         "attacks": [
           {
             "name": "Pincer",
@@ -5674,6 +5816,7 @@
         },
         "hp": 112,
         "ac": 16,
+        "speed": 30,
         "attacks": [
           {
             "name": "Spear",
@@ -5718,6 +5861,7 @@
         "skills": {},
         "hp": 27,
         "ac": 15,
+        "speed": 30,
         "attacks": [
           {
             "name": "Rend",
@@ -5771,6 +5915,7 @@
         },
         "hp": 4,
         "ac": 10,
+        "speed": 40,
         "attacks": [
           {
             "name": "Ram",
@@ -5809,6 +5954,7 @@
         },
         "hp": 21,
         "ac": 17,
+        "speed": 30,
         "attacks": [
           {
             "name": "Scimitar",
@@ -5864,6 +6010,7 @@
         },
         "hp": 7,
         "ac": 12,
+        "speed": 30,
         "attacks": [
           {
             "name": "Dagger",
@@ -5906,6 +6053,7 @@
         },
         "hp": 10,
         "ac": 15,
+        "speed": 30,
         "attacks": [
           {
             "name": "Scimitar",
@@ -5962,6 +6110,7 @@
         },
         "hp": 60,
         "ac": 17,
+        "speed": 60,
         "attacks": [
           {
             "name": "Rend",
@@ -6000,6 +6149,7 @@
         },
         "hp": 114,
         "ac": 19,
+        "speed": 40,
         "attacks": [
           {
             "name": "Gore",
@@ -6035,6 +6185,7 @@
         },
         "hp": 22,
         "ac": 9,
+        "speed": 10,
         "attacks": [
           {
             "name": "Pseudopod",
@@ -6072,6 +6223,7 @@
         },
         "hp": 38,
         "ac": 17,
+        "speed": 60,
         "attacks": [
           {
             "name": "Rend",
@@ -6113,6 +6265,7 @@
         },
         "hp": 82,
         "ac": 17,
+        "speed": 30,
         "attacks": [
           {
             "name": "Claw",
@@ -6148,6 +6301,7 @@
         },
         "hp": 54,
         "ac": 14,
+        "speed": 30,
         "attacks": [
           {
             "name": "Beak",
@@ -6195,6 +6349,7 @@
         },
         "hp": 59,
         "ac": 12,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -6232,6 +6387,7 @@
         },
         "hp": 11,
         "ac": 11,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bone Cudgel",
@@ -6267,6 +6423,7 @@
         },
         "hp": 11,
         "ac": 16,
+        "speed": 30,
         "attacks": [
           {
             "name": "Spear",
@@ -6309,6 +6466,7 @@
         },
         "hp": 75,
         "ac": 18,
+        "speed": 30,
         "attacks": [
           {
             "name": "Javelin",
@@ -6362,6 +6520,7 @@
         },
         "hp": 136,
         "ac": 18,
+        "speed": 40,
         "attacks": [
           {
             "name": "Bite",
@@ -6405,6 +6564,7 @@
         },
         "hp": 105,
         "ac": 18,
+        "speed": 40,
         "attacks": [
           {
             "name": "Claw",
@@ -6442,6 +6602,7 @@
         "skills": {},
         "hp": 38,
         "ac": 11,
+        "speed": 40,
         "attacks": [
           {
             "name": "Claw",
@@ -6477,6 +6638,7 @@
         },
         "hp": 1,
         "ac": 13,
+        "speed": 60,
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -6500,6 +6662,7 @@
         },
         "hp": 58,
         "ac": 15,
+        "speed": 50,
         "attacks": [
           {
             "name": "Bite",
@@ -6533,6 +6696,7 @@
         "skills": {},
         "hp": 157,
         "ac": 18,
+        "speed": 30,
         "attacks": [
           {
             "name": "Rend",
@@ -6572,6 +6736,7 @@
         },
         "hp": 105,
         "ac": 13,
+        "speed": 40,
         "attacks": [
           {
             "name": "Tree Club",
@@ -6623,6 +6788,7 @@
         },
         "hp": 26,
         "ac": 11,
+        "speed": 60,
         "attacks": [
           {
             "name": "Rend",
@@ -6658,6 +6824,7 @@
         },
         "hp": 82,
         "ac": 14,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bite",
@@ -6693,6 +6860,7 @@
         "skills": {},
         "hp": 58,
         "ac": 17,
+        "speed": 30,
         "attacks": [
           {
             "name": "Greatsword",
@@ -6747,6 +6915,7 @@
         "skills": {},
         "hp": 11,
         "ac": 18,
+        "speed": 30,
         "attacks": [
           {
             "name": "Longsword",
@@ -6798,6 +6967,7 @@
         "skills": {},
         "hp": 4,
         "ac": 13,
+        "speed": 40,
         "attacks": [],
         "saves": [
           "wisdom",
@@ -6822,6 +6992,7 @@
         "skills": {},
         "hp": 199,
         "ac": 18,
+        "speed": 60,
         "attacks": [
           {
             "name": "Searing Fork",
@@ -6877,6 +7048,7 @@
         },
         "hp": 45,
         "ac": 12,
+        "speed": 5,
         "attacks": [
           {
             "name": "Bite",
@@ -6912,6 +7084,7 @@
         },
         "hp": 184,
         "ac": 15,
+        "speed": 40,
         "attacks": [
           {
             "name": "Bite",
@@ -6948,6 +7121,7 @@
         },
         "hp": 5,
         "ac": 11,
+        "speed": 50,
         "attacks": [
           {
             "name": "Bite",
@@ -6985,6 +7159,7 @@
         },
         "hp": 228,
         "ac": 18,
+        "speed": 40,
         "attacks": [
           {
             "name": "Tail",
@@ -7041,6 +7216,7 @@
         },
         "hp": 21,
         "ac": 11,
+        "speed": 30,
         "attacks": [
           {
             "name": "Claw",
@@ -7078,6 +7254,7 @@
         },
         "hp": 21,
         "ac": 13,
+        "speed": 40,
         "attacks": [
           {
             "name": "Sting",
@@ -7117,6 +7294,7 @@
         },
         "hp": 66,
         "ac": 15,
+        "speed": 60,
         "attacks": [
           {
             "name": "Restless Touch",
@@ -7154,6 +7332,7 @@
         },
         "hp": 97,
         "ac": 14,
+        "speed": 50,
         "attacks": [
           {
             "name": "Wind Swipe",
@@ -7187,6 +7366,7 @@
         "skills": {},
         "hp": 252,
         "ac": 20,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bladed Arm",
@@ -7224,6 +7404,7 @@
         },
         "hp": 3,
         "ac": 12,
+        "speed": 40,
         "attacks": [
           {
             "name": "Bite",
@@ -7260,6 +7441,7 @@
         },
         "hp": 90,
         "ac": 12,
+        "speed": 5,
         "attacks": [
           {
             "name": "Bite",
@@ -7293,6 +7475,7 @@
         "skills": {},
         "hp": 52,
         "ac": 18,
+        "speed": 30,
         "attacks": [
           {
             "name": "Greatsword",
@@ -7351,6 +7534,7 @@
         "skills": {},
         "hp": 7,
         "ac": 14,
+        "speed": 30,
         "attacks": [
           {
             "name": "Dagger",
@@ -7394,6 +7578,7 @@
         },
         "hp": 481,
         "ac": 18,
+        "speed": 30,
         "attacks": [
           {
             "name": "Tentacle",
@@ -7437,6 +7622,7 @@
         },
         "hp": 97,
         "ac": 13,
+        "speed": 40,
         "attacks": [
           {
             "name": "Claw",
@@ -7470,6 +7656,7 @@
         "skills": {},
         "hp": 9,
         "ac": 9,
+        "speed": 20,
         "attacks": [
           {
             "name": "Vile Slime",
@@ -7509,6 +7696,7 @@
         },
         "hp": 315,
         "ac": 20,
+        "speed": 30,
         "attacks": [
           {
             "name": "Eldritch Burst",
@@ -7563,6 +7751,7 @@
         },
         "hp": 22,
         "ac": 12,
+        "speed": 50,
         "attacks": [
           {
             "name": "Rend",
@@ -7596,6 +7785,7 @@
         "skills": {},
         "hp": 2,
         "ac": 10,
+        "speed": 20,
         "attacks": [
           {
             "name": "Bite",
@@ -7633,6 +7823,7 @@
         },
         "hp": 81,
         "ac": 12,
+        "speed": 30,
         "attacks": [
           {
             "name": "Arcane Burst",
@@ -7672,6 +7863,7 @@
         },
         "hp": 18,
         "ac": 11,
+        "speed": 30,
         "attacks": [
           {
             "name": "Claw",
@@ -7705,6 +7897,7 @@
         "skills": {},
         "hp": 13,
         "ac": 14,
+        "speed": 30,
         "attacks": [
           {
             "name": "Touch",
@@ -7739,6 +7932,7 @@
         "skills": {},
         "hp": 126,
         "ac": 13,
+        "speed": 50,
         "attacks": [
           {
             "name": "Gore",
@@ -7776,6 +7970,7 @@
         "skills": {},
         "hp": 68,
         "ac": 14,
+        "speed": 50,
         "attacks": [
           {
             "name": "Rend",
@@ -7825,6 +8020,7 @@
         },
         "hp": 220,
         "ac": 16,
+        "speed": 40,
         "attacks": [
           {
             "name": "Pact Blade",
@@ -7867,6 +8063,7 @@
         },
         "hp": 5,
         "ac": 12,
+        "speed": 40,
         "attacks": [
           {
             "name": "Bite",
@@ -7906,6 +8103,7 @@
         },
         "hp": 127,
         "ac": 15,
+        "speed": 30,
         "attacks": [
           {
             "name": "Claw",
@@ -7967,6 +8165,7 @@
         "skills": {},
         "hp": 11,
         "ac": 11,
+        "speed": 10,
         "attacks": [
           {
             "name": "Ocean Spear",
@@ -8003,6 +8202,7 @@
         "skills": {},
         "hp": 45,
         "ac": 13,
+        "speed": 10,
         "attacks": [
           {
             "name": "Bite",
@@ -8063,6 +8263,7 @@
         },
         "hp": 58,
         "ac": 12,
+        "speed": 20,
         "attacks": [
           {
             "name": "Bite",
@@ -8111,6 +8312,7 @@
         },
         "hp": 85,
         "ac": 14,
+        "speed": 40,
         "attacks": [
           {
             "name": "Abyssal Glaive",
@@ -8159,6 +8361,7 @@
         "skills": {},
         "hp": 45,
         "ac": 12,
+        "speed": 40,
         "attacks": [
           {
             "name": "Gore",
@@ -8203,6 +8406,7 @@
         "skills": {},
         "hp": 11,
         "ac": 10,
+        "speed": 40,
         "attacks": [
           {
             "name": "Hooves",
@@ -8238,6 +8442,7 @@
         "skills": {},
         "hp": 58,
         "ac": 11,
+        "speed": 20,
         "attacks": [
           {
             "name": "Rotting Fist",
@@ -8278,6 +8483,7 @@
         },
         "hp": 187,
         "ac": 17,
+        "speed": 30,
         "attacks": [
           {
             "name": "Rotting Fist",
@@ -8329,6 +8535,7 @@
         "skills": {},
         "hp": 184,
         "ac": 18,
+        "speed": 30,
         "attacks": [
           {
             "name": "Rend",
@@ -8373,6 +8580,7 @@
         },
         "hp": 112,
         "ac": 17,
+        "speed": 30,
         "attacks": [
           {
             "name": "Claw",
@@ -8406,6 +8614,7 @@
         "skills": {},
         "hp": 68,
         "ac": 13,
+        "speed": 90,
         "attacks": [
           {
             "name": "Hooves",
@@ -8443,6 +8652,7 @@
         },
         "hp": 9,
         "ac": 15,
+        "speed": 30,
         "attacks": [
           {
             "name": "Rapier",
@@ -8478,6 +8688,7 @@
         "skills": {},
         "hp": 52,
         "ac": 8,
+        "speed": 20,
         "attacks": [
           {
             "name": "Pseudopod",
@@ -8515,6 +8726,7 @@
         },
         "hp": 3,
         "ac": 12,
+        "speed": 5,
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -8536,6 +8748,7 @@
         "skills": {},
         "hp": 68,
         "ac": 11,
+        "speed": 40,
         "attacks": [
           {
             "name": "Greatclub",
@@ -8587,6 +8800,7 @@
         "skills": {},
         "hp": 85,
         "ac": 8,
+        "speed": 30,
         "attacks": [
           {
             "name": "Slam",
@@ -8627,6 +8841,7 @@
         },
         "hp": 119,
         "ac": 17,
+        "speed": 30,
         "attacks": [
           {
             "name": "Claw",
@@ -8680,6 +8895,7 @@
         "skills": {},
         "hp": 104,
         "ac": 14,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bite",
@@ -8730,6 +8946,7 @@
         },
         "hp": 1,
         "ac": 11,
+        "speed": 60,
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -8753,6 +8970,7 @@
         },
         "hp": 59,
         "ac": 13,
+        "speed": 40,
         "attacks": [
           {
             "name": "Rend",
@@ -8789,6 +9007,7 @@
         },
         "hp": 13,
         "ac": 13,
+        "speed": 50,
         "attacks": [
           {
             "name": "Rend",
@@ -8824,6 +9043,7 @@
         },
         "hp": 59,
         "ac": 12,
+        "speed": 90,
         "attacks": [
           {
             "name": "Hooves",
@@ -8864,6 +9084,7 @@
         },
         "hp": 45,
         "ac": 14,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bite",
@@ -8897,6 +9118,7 @@
         "skills": {},
         "hp": 1,
         "ac": 13,
+        "speed": 5,
         "attacks": [
           {
             "name": "Bite",
@@ -8930,6 +9152,7 @@
         "skills": {},
         "hp": 33,
         "ac": 14,
+        "speed": 30,
         "attacks": [
           {
             "name": "Dagger",
@@ -8976,6 +9199,7 @@
         },
         "hp": 84,
         "ac": 17,
+        "speed": 30,
         "attacks": [
           {
             "name": "Rapier",
@@ -9036,6 +9260,7 @@
         },
         "hp": 337,
         "ac": 21,
+        "speed": 60,
         "attacks": [
           {
             "name": "Bite",
@@ -9097,6 +9322,7 @@
         },
         "hp": 262,
         "ac": 19,
+        "speed": 120,
         "attacks": [
           {
             "name": "Radiant Sword",
@@ -9138,6 +9364,7 @@
         },
         "hp": 68,
         "ac": 13,
+        "speed": 20,
         "attacks": [
           {
             "name": "Bite",
@@ -9174,6 +9401,7 @@
         },
         "hp": 42,
         "ac": 12,
+        "speed": 40,
         "attacks": [
           {
             "name": "Rend",
@@ -9207,6 +9435,7 @@
         "skills": {},
         "hp": 11,
         "ac": 10,
+        "speed": 40,
         "attacks": [
           {
             "name": "Hooves",
@@ -9246,6 +9475,7 @@
         },
         "hp": 38,
         "ac": 13,
+        "speed": 30,
         "attacks": [
           {
             "name": "Mace",
@@ -9296,6 +9526,7 @@
         },
         "hp": 11,
         "ac": 13,
+        "speed": 30,
         "attacks": [
           {
             "name": "Mace",
@@ -9346,6 +9577,7 @@
         },
         "hp": 10,
         "ac": 14,
+        "speed": 60,
         "attacks": [
           {
             "name": "Bite",
@@ -9381,6 +9613,7 @@
         },
         "hp": 13,
         "ac": 13,
+        "speed": 60,
         "attacks": [
           {
             "name": "Bite",
@@ -9414,6 +9647,7 @@
         "skills": {},
         "hp": 247,
         "ac": 18,
+        "speed": 50,
         "attacks": [
           {
             "name": "Bite",
@@ -9465,6 +9699,7 @@
         },
         "hp": 25,
         "ac": 13,
+        "speed": 40,
         "attacks": [
           {
             "name": "Rend",
@@ -9502,6 +9737,7 @@
         },
         "hp": 221,
         "ac": 17,
+        "speed": 40,
         "attacks": [
           {
             "name": "Cursed Touch",
@@ -9538,6 +9774,7 @@
         },
         "hp": 1,
         "ac": 10,
+        "speed": 20,
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -9561,6 +9798,7 @@
         },
         "hp": 2,
         "ac": 12,
+        "speed": 50,
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -9585,6 +9823,7 @@
         },
         "hp": 75,
         "ac": 17,
+        "speed": 60,
         "attacks": [
           {
             "name": "Rend",
@@ -9623,6 +9862,7 @@
         },
         "hp": 22,
         "ac": 12,
+        "speed": 5,
         "attacks": [
           {
             "name": "Bite",
@@ -9656,6 +9896,7 @@
         "skills": {},
         "hp": 195,
         "ac": 17,
+        "speed": 40,
         "attacks": [
           {
             "name": "Bite",
@@ -9690,6 +9931,7 @@
         "skills": {},
         "hp": 45,
         "ac": 13,
+        "speed": 40,
         "attacks": [
           {
             "name": "Gore",
@@ -9723,6 +9965,7 @@
         "skills": {},
         "hp": 13,
         "ac": 11,
+        "speed": 60,
         "attacks": [
           {
             "name": "Hooves",
@@ -9758,6 +10001,7 @@
         },
         "hp": 248,
         "ac": 15,
+        "speed": 120,
         "attacks": [
           {
             "name": "Beak",
@@ -9809,6 +10053,7 @@
         },
         "hp": 93,
         "ac": 20,
+        "speed": 10,
         "attacks": [
           {
             "name": "Bite",
@@ -9842,6 +10087,7 @@
         "skills": {},
         "hp": 33,
         "ac": 14,
+        "speed": 40,
         "attacks": [
           {
             "name": "Bite",
@@ -9878,6 +10124,7 @@
         },
         "hp": 52,
         "ac": 13,
+        "speed": 40,
         "attacks": [
           {
             "name": "Rend",
@@ -9916,6 +10163,7 @@
         },
         "hp": 22,
         "ac": 12,
+        "speed": 30,
         "attacks": [
           {
             "name": "Claw",
@@ -9949,6 +10197,7 @@
         "skills": {},
         "hp": 90,
         "ac": 15,
+        "speed": 30,
         "attacks": [
           {
             "name": "Flame Spear",
@@ -9989,6 +10238,7 @@
         },
         "hp": 31,
         "ac": 13,
+        "speed": 40,
         "attacks": [
           {
             "name": "Hooves",
@@ -10022,6 +10272,7 @@
         "skills": {},
         "hp": 1,
         "ac": 11,
+        "speed": 10,
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -10048,6 +10299,7 @@
         },
         "hp": 16,
         "ac": 13,
+        "speed": 30,
         "attacks": [
           {
             "name": "Shortsword",
@@ -10102,6 +10354,7 @@
         "skills": {},
         "hp": 52,
         "ac": 14,
+        "speed": 30,
         "attacks": [
           {
             "name": "Claw",
@@ -10138,6 +10391,7 @@
         },
         "hp": 1,
         "ac": 12,
+        "speed": 5,
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -10161,6 +10415,7 @@
         },
         "hp": 27,
         "ac": 12,
+        "speed": 40,
         "attacks": [
           {
             "name": "Draining Swipe",
@@ -10195,6 +10450,7 @@
         "skills": {},
         "hp": 110,
         "ac": 15,
+        "speed": 30,
         "attacks": [
           {
             "name": "Charged Tendril",
@@ -10229,6 +10485,7 @@
         "skills": {},
         "hp": 142,
         "ac": 17,
+        "speed": 30,
         "attacks": [
           {
             "name": "Fist",
@@ -10263,6 +10520,7 @@
         "skills": {},
         "hp": 13,
         "ac": 5,
+        "speed": 5,
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -10287,6 +10545,7 @@
         },
         "hp": 45,
         "ac": 17,
+        "speed": 60,
         "attacks": [
           {
             "name": "Rend",
@@ -10323,6 +10582,7 @@
         "skills": {},
         "hp": 13,
         "ac": 14,
+        "speed": 30,
         "attacks": [
           {
             "name": "Shortsword",
@@ -10378,6 +10638,7 @@
         },
         "hp": 297,
         "ac": 21,
+        "speed": 150,
         "attacks": [
           {
             "name": "Flying Sword",
@@ -10412,6 +10673,7 @@
         "skills": {},
         "hp": 22,
         "ac": 12,
+        "speed": 50,
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -10438,6 +10700,7 @@
         },
         "hp": 170,
         "ac": 17,
+        "speed": 60,
         "attacks": [
           {
             "name": "Claw",
@@ -10475,6 +10738,7 @@
         },
         "hp": 199,
         "ac": 17,
+        "speed": 60,
         "attacks": [
           {
             "name": "Claw",
@@ -10517,6 +10781,7 @@
         },
         "hp": 24,
         "ac": 13,
+        "speed": 40,
         "attacks": [
           {
             "name": "Rend",
@@ -10552,6 +10817,7 @@
         },
         "hp": 1,
         "ac": 12,
+        "speed": 20,
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -10573,6 +10839,7 @@
         "skills": {},
         "hp": 135,
         "ac": 17,
+        "speed": 40,
         "attacks": [
           {
             "name": "Bite",
@@ -10628,6 +10895,7 @@
         },
         "hp": 10,
         "ac": 15,
+        "speed": 40,
         "attacks": [
           {
             "name": "Needle Sword",
@@ -10669,6 +10937,7 @@
         },
         "hp": 27,
         "ac": 12,
+        "speed": 30,
         "attacks": [
           {
             "name": "Shortsword",
@@ -10725,6 +10994,7 @@
         },
         "hp": 17,
         "ac": 10,
+        "speed": 30,
         "attacks": [
           {
             "name": "Claw",
@@ -10758,6 +11028,7 @@
         "skills": {},
         "hp": 5,
         "ac": 13,
+        "speed": 40,
         "attacks": [
           {
             "name": "Proboscis",
@@ -10796,6 +11067,7 @@
         },
         "hp": 126,
         "ac": 17,
+        "speed": 40,
         "attacks": [
           {
             "name": "Stone Club",
@@ -10848,6 +11120,7 @@
         "skills": {},
         "hp": 220,
         "ac": 18,
+        "speed": 30,
         "attacks": [
           {
             "name": "Slam",
@@ -10900,6 +11173,7 @@
         },
         "hp": 230,
         "ac": 16,
+        "speed": 50,
         "attacks": [
           {
             "name": "Storm Sword",
@@ -10958,6 +11232,7 @@
         },
         "hp": 71,
         "ac": 15,
+        "speed": 60,
         "attacks": [
           {
             "name": "Fiendish Touch",
@@ -10992,6 +11267,7 @@
         "skills": {},
         "hp": 11,
         "ac": 12,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bites",
@@ -11026,6 +11302,7 @@
         "skills": {},
         "hp": 49,
         "ac": 12,
+        "speed": 30,
         "attacks": [
           {
             "name": "Swarm of Grasping Hands",
@@ -11060,6 +11337,7 @@
         "skills": {},
         "hp": 19,
         "ac": 11,
+        "speed": 20,
         "attacks": [
           {
             "name": "Bites",
@@ -11094,6 +11372,7 @@
         "skills": {},
         "hp": 28,
         "ac": 13,
+        "speed": 5,
         "attacks": [
           {
             "name": "Bites",
@@ -11128,6 +11407,7 @@
         "skills": {},
         "hp": 14,
         "ac": 10,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bites",
@@ -11166,6 +11446,7 @@
         },
         "hp": 11,
         "ac": 12,
+        "speed": 50,
         "attacks": [
           {
             "name": "Beaks",
@@ -11199,6 +11480,7 @@
         "skills": {},
         "hp": 36,
         "ac": 14,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bites",
@@ -11235,6 +11517,7 @@
         },
         "hp": 697,
         "ac": 25,
+        "speed": 60,
         "attacks": [
           {
             "name": "Bite",
@@ -11301,6 +11584,7 @@
         },
         "hp": 30,
         "ac": 13,
+        "speed": 40,
         "attacks": [
           {
             "name": "Rend",
@@ -11334,6 +11618,7 @@
         "skills": {},
         "hp": 32,
         "ac": 12,
+        "speed": 30,
         "attacks": [
           {
             "name": "Mace",
@@ -11386,6 +11671,7 @@
         "skills": {},
         "hp": 82,
         "ac": 16,
+        "speed": 30,
         "attacks": [
           {
             "name": "Warhammer",
@@ -11444,6 +11730,7 @@
         "skills": {},
         "hp": 138,
         "ac": 16,
+        "speed": 30,
         "attacks": [
           {
             "name": "Slam",
@@ -11491,6 +11778,7 @@
         "skills": {},
         "hp": 114,
         "ac": 14,
+        "speed": 50,
         "attacks": [
           {
             "name": "Gore",
@@ -11526,6 +11814,7 @@
         },
         "hp": 94,
         "ac": 15,
+        "speed": 30,
         "attacks": [
           {
             "name": "Rend",
@@ -11560,6 +11849,7 @@
         "skills": {},
         "hp": 14,
         "ac": 13,
+        "speed": 20,
         "attacks": [
           {
             "name": "Rend",
@@ -11595,6 +11885,7 @@
         },
         "hp": 136,
         "ac": 13,
+        "speed": 50,
         "attacks": [
           {
             "name": "Bite",
@@ -11644,6 +11935,7 @@
         "skills": {},
         "hp": 97,
         "ac": 12,
+        "speed": 50,
         "attacks": [
           {
             "name": "Hooves",
@@ -11692,6 +11984,7 @@
         },
         "hp": 195,
         "ac": 16,
+        "speed": 40,
         "attacks": [
           {
             "name": "Grave Strike (Vampire Form Only)",
@@ -11735,6 +12028,7 @@
         },
         "hp": 65,
         "ac": 15,
+        "speed": 30,
         "attacks": [
           {
             "name": "Umbral Dagger",
@@ -11781,6 +12075,7 @@
         },
         "hp": 90,
         "ac": 16,
+        "speed": 30,
         "attacks": [
           {
             "name": "Claw",
@@ -11828,6 +12123,7 @@
         "skills": {},
         "hp": 5,
         "ac": 12,
+        "speed": 30,
         "attacks": [
           {
             "name": "Bite",
@@ -11861,6 +12157,7 @@
         "skills": {},
         "hp": 18,
         "ac": 5,
+        "speed": 5,
         "attacks": [
           {
             "name": "Rotting Touch",
@@ -11895,6 +12192,7 @@
         "skills": {},
         "hp": 152,
         "ac": 15,
+        "speed": 60,
         "attacks": [
           {
             "name": "Shred",
@@ -11935,6 +12233,7 @@
         },
         "hp": 5,
         "ac": 10,
+        "speed": 50,
         "attacks": [
           {
             "name": "Beak",
@@ -11968,6 +12267,7 @@
         "skills": {},
         "hp": 19,
         "ac": 11,
+        "speed": 60,
         "attacks": [
           {
             "name": "Hooves",
@@ -12003,6 +12303,7 @@
         "skills": {},
         "hp": 22,
         "ac": 13,
+        "speed": 60,
         "attacks": [
           {
             "name": "Hooves",
@@ -12036,6 +12337,7 @@
         "skills": {},
         "hp": 9,
         "ac": 13,
+        "speed": 30,
         "attacks": [
           {
             "name": "Spear",
@@ -12078,6 +12380,7 @@
         },
         "hp": 65,
         "ac": 17,
+        "speed": 30,
         "attacks": [
           {
             "name": "Greatsword",
@@ -12133,6 +12436,7 @@
         "skills": {},
         "hp": 114,
         "ac": 14,
+        "speed": 30,
         "attacks": [
           {
             "name": "Slam",
@@ -12170,6 +12474,7 @@
         },
         "hp": 1,
         "ac": 13,
+        "speed": 30,
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -12193,6 +12498,7 @@
         },
         "hp": 135,
         "ac": 15,
+        "speed": 30,
         "attacks": [
           {
             "name": "Handaxe (Humanoid or Hybrid Form Only)",
@@ -12256,6 +12562,7 @@
         },
         "hp": 97,
         "ac": 15,
+        "speed": 30,
         "attacks": [
           {
             "name": "Javelin (Humanoid or Hybrid Form Only)",
@@ -12320,6 +12627,7 @@
         },
         "hp": 60,
         "ac": 13,
+        "speed": 30,
         "attacks": [
           {
             "name": "Hand Crossbow (Humanoid or Hybrid Form Only)",
@@ -12386,6 +12694,7 @@
         },
         "hp": 120,
         "ac": 12,
+        "speed": 30,
         "attacks": [
           {
             "name": "Longbow (Humanoid or Hybrid Form Only)",
@@ -12452,6 +12761,7 @@
         },
         "hp": 71,
         "ac": 15,
+        "speed": 30,
         "attacks": [
           {
             "name": "Longbow",
@@ -12518,6 +12828,7 @@
         },
         "hp": 32,
         "ac": 16,
+        "speed": 60,
         "attacks": [
           {
             "name": "Rend",
@@ -12557,6 +12868,7 @@
         },
         "hp": 82,
         "ac": 14,
+        "speed": 30,
         "attacks": [
           {
             "name": "Necrotic Sword",
@@ -12609,6 +12921,7 @@
         "skills": {},
         "hp": 27,
         "ac": 19,
+        "speed": 50,
         "attacks": [
           {
             "name": "Shock",
@@ -12646,6 +12959,7 @@
         },
         "hp": 75,
         "ac": 13,
+        "speed": 50,
         "attacks": [
           {
             "name": "Bite",
@@ -12682,6 +12996,7 @@
         },
         "hp": 11,
         "ac": 12,
+        "speed": 40,
         "attacks": [
           {
             "name": "Bite",
@@ -12717,6 +13032,7 @@
         },
         "hp": 26,
         "ac": 13,
+        "speed": 50,
         "attacks": [
           {
             "name": "Bite",
@@ -12750,6 +13066,7 @@
         "skills": {},
         "hp": 67,
         "ac": 13,
+        "speed": 60,
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -12773,6 +13090,7 @@
         },
         "hp": 127,
         "ac": 14,
+        "speed": 80,
         "attacks": [
           {
             "name": "Bite",
@@ -12821,6 +13139,7 @@
         },
         "hp": 84,
         "ac": 19,
+        "speed": 20,
         "attacks": [
           {
             "name": "Bite",
@@ -12868,6 +13187,7 @@
         },
         "hp": 127,
         "ac": 18,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -12908,6 +13228,7 @@
         },
         "hp": 152,
         "ac": 18,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -12949,6 +13270,7 @@
         },
         "hp": 110,
         "ac": 17,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -12990,6 +13312,7 @@
         },
         "hp": 142,
         "ac": 17,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -13031,6 +13354,7 @@
         },
         "hp": 119,
         "ac": 17,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -13073,6 +13397,7 @@
         },
         "hp": 178,
         "ac": 18,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -13114,6 +13439,7 @@
         },
         "hp": 136,
         "ac": 18,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -13154,6 +13480,7 @@
         },
         "hp": 178,
         "ac": 18,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -13195,6 +13522,7 @@
         },
         "hp": 168,
         "ac": 18,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -13235,6 +13563,7 @@
         },
         "hp": 123,
         "ac": 17,
+        "speed": 80,
         "attacks": [
           {
             "name": "Rend",
@@ -13272,6 +13601,7 @@
         "skills": {},
         "hp": 15,
         "ac": 8,
+        "speed": 20,
         "attacks": [
           {
             "name": "Slam",
@@ -16030,6 +16360,12 @@
       },
       "cite": "Magic Items › Random Magic Item Rarity by Level (SRD 5.2.1)"
     }
+  },
+  "movement": {
+    "default_speed": 30,
+    "dash": "speed",
+    "end_in_occupied": false,
+    "cite": "Combat › Movement and Position; Actions › Dash; Rule References › Moving Around Other Creatures"
   },
   "attack": {
     "melee": "strength",

@@ -432,6 +432,20 @@ def _multiattack(document: dict[str, Any]) -> Optional[str]:
     return None if unresolved or "{" in text else text
 
 
+def _walk_speed(attributes: dict[str, Any]) -> Optional[int]:
+    """A stat block's Speed on the map in feet: its walk Speed, or its Fly Speed when that is faster (a
+    Ghost: 5 feet walking, 40 flying), as its document states them; None when it states neither."""
+    movement = attributes.get("movement") or {}
+    found = []
+    for kind in ("walk", "fly"):
+        try:
+            if movement.get(kind) not in (None, ""):
+                found.append(int(float(movement[kind])))
+        except (TypeError, ValueError):
+            continue
+    return max(found) if found else None
+
+
 def npc_stat_blocks(root: Path, abilities: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The SRD's creature stat blocks, every type (the humanoids: Commoner, Guard, Bandit…; the
     monsters: Animated Armor, Ghoul, Ghost…), as the 2024 actor pack states them: the creature type,
@@ -465,6 +479,9 @@ def npc_stat_blocks(root: Path, abilities: list[dict[str, Any]]) -> list[dict[st
                 "skills": {skills[key]: int(value["value"]) for key, value in (system.get("skills") or {}).items() if key in skills and value.get("value")},
                 "hp": (attributes.get("hp") or {}).get("max"),
                 "ac": _armor_class(document),
+                # Its Speed in feet, walking or flying, whichever is faster (rpg_combat: how far it moves on its
+                # turn); none when it has neither.
+                "speed": _walk_speed(attributes),
                 # The block's own weapon attacks (its items), as its document states them.
                 "attacks": [
                     weapon for item in document.get("items") or [] if item.get("type") == "weapon" and (weapon := _weapon(item) or _natural(item))
@@ -804,6 +821,12 @@ def test_pack(root: Path) -> dict[str, Any]:
     longer = find(equipment, r"A Reach weapon adds (\d+) feet to your reach when you attack with it", "the Reach property")
     find(references, r"Your attack roll has " + disadvantage + r" when your target is beyond normal range, and you can’t attack a target beyond long range", "range")
     find(references, r"If a ranged attack, such as one made with a spell, has a single range, you can’t attack a target beyond this range", "a single range")
+    # Moving on the grid (rpg_combat.Approach: a melee attack's move into reach, or the Dash toward it).
+    actions = page("content24/chapter-1/actions.yml")
+    find(combat, r"On your turn, you can move a distance equal to your (?:&Reference\[)?Speed\]? or less", "moving up to your Speed")
+    squares = find(combat, r"a Speed of (\d+) feet translates into (\d+) squares", "a Speed in squares")
+    find(actions, r"(?:&Reference\[)?Dash\]? For the rest of the turn, give yourself extra movement equal to your (?:&Reference\[)?Speed", "the Dash")
+    find(references, r"You can’t willingly end a move in a space occupied by another creature", "ending a move in another creature's space")
     close = find(
         references,
         r"When you make a ranged attack roll with a weapon, a spell, or some other means, you have " + disadvantage
@@ -972,6 +995,15 @@ def test_pack(root: Path) -> dict[str, Any]:
         "location_loot": location_loot(root),
         # A weapon attack: its ability by melee or range (Finesse: either), the same modifier on the
         # damage, a natural 20 a Critical Hit (the damage dice rolled twice), a natural 1 a miss.
+        # A creature moves up to its Speed on its turn; the Dash gives it that much again; it can't end a
+        # move in another creature's space. A sheet's or stat block's own Speed first; else the SRD's
+        # worked example's (a Speed of 30 feet, 6 squares).
+        "movement": {
+            "default_speed": int(squares.group(1)),
+            "dash": "speed",
+            "end_in_occupied": False,
+            "cite": "Combat › Movement and Position; Actions › Dash; Rule References › Moving Around Other Creatures",
+        },
         "attack": {
             "melee": by_name[bonus.group(1)],
             "ranged": by_name[bonus.group(2)],
