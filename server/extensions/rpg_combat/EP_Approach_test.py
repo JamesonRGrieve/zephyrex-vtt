@@ -176,3 +176,60 @@ def test_too_far_for_its_speed_it_dashes_toward_the_target(field: dict[str, Any]
     with pytest.raises(HTTPException) as again:
         _run(RPGCombatExtension.take_combat_action(gm, encounter, brann, "attack:longsword", target_ids=[guard], approach=True))
     assert again.value.status_code == 422
+
+
+def test_options_search_the_ground_once_and_read_the_trait_table_once_however_many_targets(
+    server: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Zephyrex RPG's probe198 (2026-12-13): combat_options took 3–11 s in a 13-combatant fight, from
+    a pathfinding search per out-of-reach target (0.4–0.75 s each) and a full read of the system's
+    trait table per sheet read (10–16 a call, 0.17 s each). Against four spread-out Guards, one call
+    now searches once and reads the table once; and current_encounter carries each one's hit points,
+    so a caller after them alone needn't ask for the options."""
+    import sys
+
+    from zephyrex.extensions.rpg_combat import BLL_RPGCombat
+
+    gm, player = create_user(server), create_user(server)
+    system_id = {one["slug"]: one for one in _run(RPGSystemsExtension.game_systems(str(gm.id)))}["srd-5e"]["id"]
+    campaign = _create(server, gm, "campaign", name="The Lantern", user_id=gm.id, game_system_id=system_id)
+    hero = _create(server, gm, "person", name="Fennick", kind="pc", user_id=player.id, campaign_id=campaign["id"])
+    for slug, value in (("strength", 14), ("dexterity", 14), ("hit-points", 12), ("proficiency-bonus", 2), ("longsword", None)):
+        fields = {"value": value} if value is not None else {}
+        _create(server, gm, "person_trait", person_id=hero["id"], trait_id=_template(server, gm, system_id, slug), **fields)
+    scene = _create(server, gm, "scene", name="Lantern Yard", campaign_id=campaign["id"], width=4000, height=4000)
+    _create(server, gm, "scene_token", name="Fennick", scene_id=scene["id"], person_id=hero["id"], x=1000, y=1000)
+    guards = []
+    for index, (x, y) in enumerate(((1700, 1000), (1000, 1800), (300, 300), (1900, 1900))):
+        guard = _create(server, gm, "person", name=f"Watch {index}", kind="npc", campaign_id=campaign["id"])
+        _run(RPGBuilderExtension.npc_sheet(str(gm.id), guard["id"], "guard"))
+        _create(server, gm, "disposition", person_id=guard["id"], target_kind="party", attitude="hostile", is_default=True)
+        _create(server, gm, "scene_token", name=guard["name"], scene_id=scene["id"], person_id=guard["id"], x=x, y=y)
+        guards.append(guard["id"])
+    started = _run(RPGCombatExtension.start_encounter(str(gm.id), campaign["id"], scene_id=scene["id"], person_ids=[hero["id"], *guards]))
+
+    searches, listings = [], []
+    real_routes, real_list = BLL_RPGCombat.routes, BLL_RPGCombat.TraitManager.list
+
+    def counted_routes(*args: Any, **kwargs: Any) -> Any:
+        searches.append(1)
+        return real_routes(*args, **kwargs)
+
+    def counted_list(self: Any, *args: Any, **kwargs: Any) -> Any:
+        if sys._getframe(1).f_code.co_filename.endswith("BLL_RPGCombat.py"):
+            listings.append(kwargs)
+        return real_list(self, *args, **kwargs)
+
+    monkeypatch.setattr(BLL_RPGCombat, "routes", counted_routes)
+    monkeypatch.setattr(BLL_RPGCombat.TraitManager, "list", counted_list)
+    options = _run(RPGCombatExtension.combat_options(str(gm.id), started["id"], hero["id"]))
+    sword = next(one for one in options["actions"] if one["id"] == "attack:longsword")
+    assert set(sword["approach_targets"]) == set(guards), "every Guard is out of reach, and a move brings each closer"
+    assert set(sword["outcomes"]) == set(guards)
+    assert len(searches) == 1, f"one search for {len(guards)} targets, not {len(searches)}"
+    assert len(listings) == 1, f"the trait table read once, not {len(listings)} times"
+
+    current = _run(RPGCombatExtension.current_encounter(str(gm.id), campaign["id"]))
+    shown = {one["person_id"]: (one["hp"], one["hp_max"]) for one in current["encounter"]["combatants"]}
+    assert shown[hero["id"]] == (12, 12) and all(shown[guard][1] is not None for guard in guards)
+    assert {target["person_id"]: target["hp"] for target in options["targets"]} == {guard: shown[guard][0] for guard in guards}

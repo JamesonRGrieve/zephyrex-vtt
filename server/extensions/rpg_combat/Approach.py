@@ -99,18 +99,25 @@ def approach(
     rows: int,
     grid_distance: float,
     blocked: Callable[[Cell, Cell], bool],
+    found: Optional[dict[Cell, tuple[int, Optional[Cell]]]] = None,
 ) -> Optional[Approach]:
     """The mover's best move toward ``target``: the nearest square (fewest squares moved) within its
     Speed from which ``reach_ft`` reaches it; else, with ``dash`` (the Dash: twice the Speed, no
     attack), the square within that that ends closest to the target. None when no move gets it any
-    closer."""
+    closer. ``found`` is routes() already searched from the mover to at least the limit this move
+    needs (its Speed, twice that with ``dash``), so every target of one turn shares one search; a
+    breadth-first search to a farther limit gives the same costs for the nearer squares."""
 
     def at(cell: Cell) -> Spot:
         return Spot(cell[0], cell[1], mover.width, mover.height)
 
     start = (mover.column, mover.row)
     now = feet_between(mover, target, grid_distance)
-    found = routes(mover, speed_squares * (2 if dash else 1), occupied, columns, rows, blocked)
+    limit = speed_squares * (2 if dash else 1)
+    if found is None:
+        found = routes(mover, limit, occupied, columns, rows, blocked)
+    else:
+        found = {cell: step for cell, step in found.items() if step[0] <= limit}
     reaching = [
         (cost, cell) for cell, (cost, _) in found.items() if cost <= speed_squares and feet_between(at(cell), target, grid_distance) <= reach_ft
     ]

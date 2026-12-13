@@ -3,7 +3,7 @@
 square), never into another token's square or across a blocking wall; the Dash toward a target too
 far to reach this turn; and no move at all when none gets closer."""
 
-from zephyrex.extensions.rpg_combat.Approach import approach, occupied_by
+from zephyrex.extensions.rpg_combat.Approach import approach, occupied_by, routes
 from zephyrex.extensions.rpg_combat.Reach import Spot
 
 OPEN = 20
@@ -65,3 +65,20 @@ def test_no_move_when_none_gets_closer() -> None:
     assert _go(Spot(0, 0), Spot(5, 0), occupied=boxed) is None
     # Walled off from the target entirely: nothing to gain.
     assert _go(Spot(0, 0), Spot(5, 0), blocked=lambda here, there: there[0] >= 1) is None
+
+
+def test_one_search_from_the_mover_answers_every_target_as_its_own_would() -> None:
+    """Zephyrex RPG's probe198, 2026-12-13: a search per target cost seconds a call. One search to the
+    Dash's limit gives every target, near or far, walled or not, the same move its own search gave."""
+
+    def wall(here: tuple[int, int], there: tuple[int, int]) -> bool:
+        return {here[0], there[0]} == {2, 3} and (here[1] <= 2 or there[1] <= 2)
+
+    mover, speed = Spot(0, 0), 8
+    targets = [Spot(5, 0), Spot(4, 4), Spot(15, 0), Spot(9, 9), Spot(1, 1)]
+    occupied = occupied_by(targets)
+    shared = routes(mover, 2 * speed, occupied, OPEN, OPEN, wall)
+    for target in targets:
+        alone = approach(mover, target, 5, speed, True, occupied, OPEN, OPEN, 5, wall)
+        reused = approach(mover, target, 5, speed, True, occupied, OPEN, OPEN, 5, _never, found=shared)
+        assert reused == alone, target

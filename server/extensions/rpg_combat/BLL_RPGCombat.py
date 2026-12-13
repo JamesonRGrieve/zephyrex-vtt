@@ -27,7 +27,7 @@ from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
 from zephyrex.extensions.rpg_combat.Attacks import Attack, Outcome, armor_class, attacks_for, outcome_of, outcome_of_many, resolve
 from zephyrex.extensions.rpg_combat.Spells import KnownSpell, SpellAction, resolve_damage, resolve_heal, resolve_save, save_outcome_of, slots_for, spell_actions
 from zephyrex.extensions.rpg_combat.Multiattack import plan_of, sequence, summary as multiattack_summary
-from zephyrex.extensions.rpg_combat.Approach import Approach, approach, occupied_by
+from zephyrex.extensions.rpg_combat.Approach import Approach, approach, occupied_by, routes
 from zephyrex.extensions.rpg_combat.Reach import Reached, feet_between, spell_reaches, spot_of, weapon_reaches
 from zephyrex.extensions.rpg_combat.Stances import STANCES, Fighter, Stance, hostile_between, work_out
 from zephyrex.extensions.rpg_dice.BLL_RPGDice import DiceManager, InitiativeRequest, live_draw  # type: ignore[import-not-found]
@@ -49,6 +49,16 @@ from zephyrex.pydantic2.fastapi import RouterMixin
 from zephyrex.pydantic2.registry import BaseModel  # type: ignore[attr-defined]
 
 Status = Literal["setup", "running", "ended"]
+
+
+def _wall_in_box(wall: Any, left: float, top: float, right: float, bottom: float) -> bool:
+    """Whether any stretch of ``wall`` comes inside the box (by its own bounding box): a wall wholly
+    outside can't block a move that stays inside it."""
+    points = [(float(point[0]), float(point[1])) for point in wall.points]
+    for (ax, ay), (bx, by) in zip(points, points[1:]):
+        if max(ax, bx) >= left and min(ax, bx) <= right and max(ay, by) >= top and min(ay, by) <= bottom:
+            return True
+    return False
 
 
 class EncounterModel(
@@ -219,6 +229,8 @@ class CombatantOut(PlainModel):
     controlled: bool = Field(description="The requester's own character, or (for the GM) every combatant")
     disposition: Optional[str] = Field(None, description="Its stance toward the party in this fight")
     hostile_to: list[str] = Field(default_factory=list, description="The person ids it is hostile to")
+    hp: Optional[int] = Field(None, description="Hit points now, in this fight; shown to the GM and for one's own character")
+    hp_max: Optional[int] = Field(None, description="The hit point maximum; shown as hp is")
 
 
 class Unrolled(PlainModel):
@@ -547,6 +559,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             if one.person_id and one.person_id not in owners:
                 person = self._find(PersonManager, one.person_id)
                 owners[one.person_id] = None if person is None else getattr(person, "user_id", None)
+            controlled = gm or (one.person_id is not None and owners.get(one.person_id) == requester)
             shown.append(
                 CombatantOut(
                     id=one.id,
@@ -556,9 +569,12 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                     initiative=one.initiative,
                     is_defeated=bool(one.is_defeated),
                     is_hidden=bool(one.is_hidden),
-                    controlled=gm or (one.person_id is not None and owners.get(one.person_id) == requester),
+                    controlled=controlled,
                     disposition=getattr(one, "disposition", None),
                     hostile_to=_hostile_of(one),
+                    # Zephyrex RPG's story_check read combat_options on every narrated line only for these.
+                    hp=one.hp if controlled else None,
+                    hp_max=one.hp_max if controlled else None,
                 )
             )
         reason = over_by_sides(encounter, self._members(encounter)) if gm else None
@@ -685,13 +701,32 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
 
     # Combat choices (rpg-ai's decision models pick only among these) and their resolution.
 
+    def _system_traits(self, system_id: str) -> list[Any]:
+        """The system's whole trait table, read once per call (a manager serves one call): every sheet
+        read used to list it again, 10–16 times a combat_options call at about 0.17 s each (Zephyrex
+        RPG's probe198, 2026-12-13). The system's templates don't change within a call."""
+        cache: dict[str, list[Any]] = self.__dict__.setdefault("_traits_by_system", {})
+        if system_id not in cache:
+            cache[system_id] = list(self._trusted(TraitManager).list(game_system_id=system_id))
+        return cache[system_id]
+
+    def _rows_of(self, person_id: str) -> list[Any]:
+        """A person's sheet rows: read once per person within a read-only call (combat_options, which
+        sets ``_rows_cache``), else read fresh, as a call that writes them (a spell slot spent) needs."""
+        cache: Optional[dict[str, list[Any]]] = self.__dict__.get("_rows_cache")
+        if cache is None:
+            return list(self._trusted(PersonTraitManager).list(person_id=person_id))
+        if person_id not in cache:
+            cache[person_id] = list(self._trusted(PersonTraitManager).list(person_id=person_id))
+        return cache[person_id]
+
     def _sheet(self, person: Any, system_id: str) -> tuple[dict[str, float], dict[str, float], list[str]]:
         """The person's ability scores and resources by slug, and the weapons on their sheet."""
-        traits = {trait.id: trait for trait in self._trusted(TraitManager).list(game_system_id=system_id) if trait.campaign_id is None}
+        traits = {trait.id: trait for trait in self._system_traits(system_id) if trait.campaign_id is None}
         scores: dict[str, float] = {}
         resources: dict[str, float] = {}
         weapons: list[str] = []
-        for row in self._trusted(PersonTraitManager).list(person_id=person.id):
+        for row in self._rows_of(person.id):
             trait = traits.get(row.trait_id)
             if trait is None or not trait.slug:
                 continue
@@ -706,8 +741,8 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
     def _saves_of(self, person: Any, system_id: str) -> set[str]:
         """The saving throws a person is proficient in: their sheet's rows of the system's "save"
         templates (rpg_traits 008), by slug (``dexterity-save``)."""
-        saves = {trait.id: trait.slug for trait in self._trusted(TraitManager).list(game_system_id=system_id, kind="save") if trait.campaign_id is None}
-        return {str(saves[row.trait_id]) for row in self._trusted(PersonTraitManager).list(person_id=person.id) if row.trait_id in saves and (row.rank or 0) >= 1}
+        saves = {trait.id: trait.slug for trait in self._system_traits(system_id) if trait.kind == "save" and trait.campaign_id is None}
+        return {str(saves[row.trait_id]) for row in self._rows_of(person.id) if row.trait_id in saves and (row.rank or 0) >= 1}
 
     @staticmethod
     def _proficiency_of(pack: dict[str, Any], resources: dict[str, float]) -> int:
@@ -726,8 +761,8 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         from zephyrex.extensions.rpg_modules.BLL_RPGModules import ModuleRecordManager  # type: ignore[import-not-found]
         from zephyrex.logic.AbstractLogicManager.models import FieldComparison
 
-        traits = {trait.id: trait for trait in self._trusted(TraitManager).list(game_system_id=system_id) if trait.kind in ("spell", "class")}
-        held = [traits[row.trait_id] for row in self._trusted(PersonTraitManager).list(person_id=person.id) if row.trait_id in traits]
+        traits = {trait.id: trait for trait in self._system_traits(system_id) if trait.kind in ("spell", "class")}
+        held = [traits[row.trait_id] for row in self._rows_of(person.id) if row.trait_id in traits]
         if not held:
             return [], None, None
         records = self._trusted(ModuleRecordManager)
@@ -1060,17 +1095,30 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         if ground is None or speed is None or reach_ft is None or target_id not in ground["targets"]:
             return None
         mover, grid = ground["mover"], ground["grid_size"]
+        squares = int(speed // ground["grid_distance"])
 
         def centre(cell: tuple[int, int]) -> tuple[float, float]:
             return ((cell[0] + mover.width / 2) * grid, (cell[1] + mover.height / 2) * grid)
 
-        def blocked(here: tuple[int, int], there: tuple[int, int]) -> bool:
-            return blocks_move(centre(here), centre(there), ground["walls"]) is not None
+        # One search from the mover per call, to the Dash's limit, shared by every target and reach
+        # (Zephyrex RPG's probe198, 2026-12-13: a search per target cost 0.4–0.75 s each, 3.7–5 s a
+        # call). Only the walls inside the box the search can cover are checked.
+        searched = ground.setdefault("routes", {})
+        if squares not in searched:
+            limit = 2 * squares
+            left, top = (mover.column - limit) * grid, (mover.row - limit) * grid
+            right, bottom = (mover.column + mover.width + limit) * grid, (mover.row + mover.height + limit) * grid
+            near = [wall for wall in ground["walls"] if _wall_in_box(wall, left, top, right, bottom)]
 
-        squares = int(speed // ground["grid_distance"])
+            def blocked(here: tuple[int, int], there: tuple[int, int]) -> bool:
+                return blocks_move(centre(here), centre(there), near) is not None
+
+            searched[squares] = routes(mover, limit, ground["occupied"], int(ground["columns"]), int(ground["rows"]), blocked)
         return approach(
             mover, ground["targets"][target_id], int(reach_ft), squares, True, ground["occupied"],
-            int(ground["columns"]), int(ground["rows"]), ground["grid_distance"], blocked,
+            int(ground["columns"]), int(ground["rows"]), ground["grid_distance"],
+            lambda here, there: True,  # unused: the search is given
+            found=searched[squares],
         )
 
     def _action_reach(self, attacks: list[Attack], action_id: str) -> Optional[int]:
@@ -1111,6 +1159,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         the other combatants it may target: on the encounter's scene, those in each action's reach or
         range (Reach.py), with the ones its roll has Disadvantage against. The campaign's GM only."""
         encounter, campaign = self._gm_encounter(encounter_id)
+        self._rows_cache: dict[str, list[Any]] = {}  # read only: each person's sheet rows once (_rows_of)
         combatant, person, pack, attacks, _, cantrips = self._fighter(encounter, campaign, body.person_id)
         multiattack = self._multiattack(attacks)
         round_now = int(encounter.round or 0)
@@ -1224,6 +1273,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                 outcomes(out, lambda ac, made=spell.attack: outcome_of(pack, made, ac))
             elif spell.kind == "save" and spell.save_ability:
                 saves(out, spell)
+        del self._rows_cache  # a caller that goes on to write (take_combat_action after a move) reads fresh
         return CombatOptionsOut(
             encounter_id=encounter.id,
             person_id=body.person_id,
