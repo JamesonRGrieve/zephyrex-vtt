@@ -230,6 +230,6 @@ def test_options_search_the_ground_once_and_read_the_trait_table_once_however_ma
     assert len(listings) == 1, f"the trait table read once, not {len(listings)} times"
 
     current = _run(RPGCombatExtension.current_encounter(str(gm.id), campaign["id"]))
-    shown = {one["person_id"]: (one["hp"], one["hp_max"]) for one in current["encounter"]["combatants"]}
+    shown = {one["person_id"]: (one["hp"], one["hp_max"]) for one in current["combatants"]}
     assert shown[hero["id"]] == (12, 12) and all(shown[guard][1] is not None for guard in guards)
     assert {target["person_id"]: target["hp"] for target in options["targets"]} == {guard: shown[guard][0] for guard in guards}
