@@ -119,6 +119,27 @@ def test_a_melee_attack_offers_the_target_out_of_reach_as_an_approach(field: dic
     assert offered["attack:longbow"] == ([guard], []), "the longbow reaches already: nothing to approach"
 
 
+def test_each_attack_states_its_outcomes_against_each_target_before_the_roll(field: dict[str, Any]) -> None:
+    """Zephyrex RPG, 2026-12-13 (the operator: "the possible outcomes of every dice roll in the
+    details"): against the Guard (AC 16 from its block), the longsword it must approach and the
+    longbow that reaches, each with its total, its d20, its damage and the pack's natural 20 and 1."""
+    guard = field["guard"]["id"]
+    _place(field, "token", 0)
+    _place(field, "holt", 700)
+    said = {one["id"]: one["outcomes"] for one in _options(field)["actions"]}
+    assert said["attack:longsword"] == {
+        guard: {
+            "target_ac": 16,
+            "hit_at": "AC 16: a total of 16 or more hits (+5 to hit: a d20 of 11 or more)",
+            "on_hit": "1d8+3 slashing damage",
+            "on_crit": "A natural 20 hits whatever the total, and the damage dice roll 2 times: 2d8+3 slashing damage",
+            "on_fumble": "A natural 1 misses whatever the total",
+        }
+    }
+    assert said["attack:longbow"][guard]["hit_at"] == "AC 16: a total of 16 or more hits (+4 to hit: a d20 of 12 or more)"
+    assert said["attack:longbow"][guard]["on_hit"] == "1d8+2 piercing damage"
+
+
 def test_approach_moves_up_to_its_speed_and_strikes(field: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     from zephyrex.extensions.rpg_combat import BLL_RPGCombat
 

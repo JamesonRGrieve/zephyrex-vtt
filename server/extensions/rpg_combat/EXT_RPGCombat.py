@@ -147,10 +147,12 @@ class RPGCombatExtension(AbstractStaticExtension):
     async def combat_options(cls, requester_id: str, encounter_id: str, person_id: str) -> dict[str, Any]:
         """A combatant's legal choices now, for a decision model to pick among: {turn, action_available,
         reaction: {available, trigger}, actions: [{id, kind, name, needs_target, targets, slot_levels,
-        summary, approach_targets}], targets: [{person_id, name, hostile, hp, distance_ft}], reach, hp,
-        hp_max}. Its weapon attacks come from its sheet and the system pack; on the encounter's scene an
-        action's targets are those in its reach or range, and a melee attack's approach_targets those a
-        move first brings closer (take_combat_action with approach=true). The campaign's GM only."""
+        summary, approach_targets, outcomes}], targets: [{person_id, name, hostile, hp, distance_ft}],
+        reach, hp, hp_max}. Its weapon attacks come from its sheet and the system pack; on the encounter's
+        scene an action's targets are those in its reach or range, and a melee attack's approach_targets
+        those a move first brings closer (take_combat_action with approach=true). An attack roll's
+        outcomes, by target, say before it is rolled what it can bring under the pack: {target_ac,
+        hit_at, on_hit, on_crit, on_fumble}, plain sentences. The campaign's GM only."""
         body = CombatOptionsRequest(person_id=person_id)
         return cls.encounters(requester_id).combat_options_for(encounter_id, body).model_dump()
 

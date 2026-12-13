@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 import math
 
-from typing import Any, ClassVar, Literal, Optional, Type
+from typing import Any, Callable, ClassVar, Literal, Optional, Type
 
 from fastapi import HTTPException
 from pydantic import BaseModel as PlainModel
@@ -24,7 +24,7 @@ from pydantic import Field
 from zephyrex.extensions.genealogy.BLL_Genealogy import PersonManager, PersonModel
 from zephyrex.extensions.rpg_core.BLL_RPGCore import CampaignManager, CampaignModel  # type: ignore[import-not-found]
 from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
-from zephyrex.extensions.rpg_combat.Attacks import Attack, armor_class, attacks_for, resolve
+from zephyrex.extensions.rpg_combat.Attacks import Attack, Outcome, armor_class, attacks_for, outcome_of, outcome_of_many, resolve
 from zephyrex.extensions.rpg_combat.Spells import KnownSpell, SpellAction, resolve_damage, resolve_heal, resolve_save, slots_for, spell_actions
 from zephyrex.extensions.rpg_combat.Multiattack import plan_of, sequence, summary as multiattack_summary
 from zephyrex.extensions.rpg_combat.Approach import Approach, approach, occupied_by
@@ -298,6 +298,14 @@ class ReactionOut(PlainModel):
     trigger: Optional[str] = Field(None, description="What would provoke it; none until triggers are modelled")
 
 
+class AttackOutcomeOut(PlainModel):
+    target_ac: int = Field(description="The target's AC, as the attack would roll against it")
+    hit_at: str = Field(description="The total that hits, the attack's bonus and the d20 that needs (and any Disadvantage)")
+    on_hit: str = Field(description="The damage a hit deals")
+    on_crit: Optional[str] = Field(None, description="What the pack's natural high does; none when the pack has no critical hit")
+    on_fumble: Optional[str] = Field(None, description="What the pack's natural low does; none when the pack has no automatic miss")
+
+
 class CombatActionOut(PlainModel):
     id: str
     kind: Literal["attack", "spell", "other"]
@@ -313,6 +321,11 @@ class CombatActionOut(PlainModel):
         default_factory=list,
         description="A melee attack's targets out of reach that moving first brings closer: take it with approach=true to move "
         "(up to its Speed) and strike, or, still out of reach, to Dash toward them instead",
+    )
+    outcomes: dict[str, AttackOutcomeOut] = Field(
+        default_factory=dict,
+        description="An attack roll's outcomes before it is rolled, by target person id (its targets and approach targets), "
+        "from the pack's attack rules: the total that hits, the damage on a hit, and what a natural high and low do",
     )
 
 
@@ -891,6 +904,24 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         order.open_choices = choices
         return order
 
+    def _armor_of(self, campaign: Any, pack: dict[str, Any], person_id: str) -> Optional[int]:
+        """A combatant's AC as an attack would roll against it (_fighter's own reading), without the
+        rest of _fighter's work or its side effects; None when the person is gone."""
+        person = self._find(PersonManager, person_id)
+        if person is None:
+            return None
+        scores, resources, _ = self._sheet(person, str(DiceManager.trusted(self.model_registry).system_id_of(campaign)))
+        return armor_class(pack, scores, resources.get("armor-class"))
+
+    @staticmethod
+    def _disadvantage_note(pack: dict[str, Any], why: Optional[str]) -> str:
+        """The pack's Disadvantage, said where the roll has it: how many dice and which one is kept."""
+        if not why:
+            return ""
+        rule = (pack.get("test") or {}).get("advantage") or {}
+        kept = f": {int(rule['dice'])} d{int(pack['test'].get('die', 20))}, the {rule['disadvantage']} kept" if rule.get("dice") and rule.get("disadvantage") else ""
+        return f"; rolled with Disadvantage ({why}){kept}"
+
     def _multiattack(self, attacks: list[Attack]) -> Optional[tuple[str, list[str], str]]:
         """The Multiattack of the stat block the fighter last read (``self._block``) was built from: its
         action id, the attacks it makes by name, in order, and its summary; None when it has none, its
@@ -1137,13 +1168,41 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             out.approach_targets = approachable(out, one.reach_ft)
         for out in multi:
             out.approach_targets = approachable(out, self._action_reach(attacks, out.id))
+        # What each attack roll can bring, by target, before it is rolled (Zephyrex RPG, 2026-12-13: the
+        # operator wants every roll's possible outcomes in its details, and pages never know the edition).
+        armor: dict[str, Optional[int]] = {}
+
+        def armor_of(target: str) -> Optional[int]:
+            if target not in armor:
+                armor[target] = self._armor_of(campaign, pack, target)
+            return armor[target]
+
+        def outcomes(out: CombatActionOut, reckon: Callable[[int], Outcome]) -> None:
+            for target in out.targets + out.approach_targets:
+                ac = armor_of(target)
+                if ac is None:
+                    continue
+                made = reckon(ac)
+                hit_at = made.hit_at + self._disadvantage_note(pack, out.disadvantage.get(target))
+                out.outcomes[target] = AttackOutcomeOut(**{**made.as_dict(), "hit_at": hit_at})
+
+        for out, one in zip(weapons, attacks):
+            outcomes(out, lambda ac, one=one: outcome_of(pack, one, ac))
+        if multiattack is not None:
+            made_by = [next(one for one in attacks if one.name == name) for name in multiattack[1]]
+            for out in multi:
+                outcomes(out, lambda ac: outcome_of_many(pack, made_by, ac))
+        spelled = [spell_out(one) for one in cantrips]
+        for out, spell in zip(spelled, cantrips):
+            if spell.kind == "attack" and spell.attack is not None:
+                outcomes(out, lambda ac, made=spell.attack: outcome_of(pack, made, ac))
         return CombatOptionsOut(
             encounter_id=encounter.id,
             person_id=body.person_id,
             turn=turn,
             action_available=turn and combatant.action_round != round_now,
             reaction=ReactionOut(available=encounter.status == "running" and combatant.reaction_round != round_now),
-            actions=multi + weapons + [spell_out(one) for one in cantrips],
+            actions=multi + weapons + spelled,
             targets=targets,
             reach="checked" if feet is not None else "unchecked",
             hp=combatant.hp,

@@ -4,7 +4,7 @@
 import json
 from pathlib import Path
 
-from zephyrex.extensions.rpg_combat.Attacks import armor_class, attacks_for, resolve
+from zephyrex.extensions.rpg_combat.Attacks import armor_class, attacks_for, outcome_of, outcome_of_many, resolve
 from zephyrex.extensions.rpg_dice.Dice import drawing_from
 
 PACK = json.loads((Path(__file__).resolve().parents[1] / "rpg_systems" / "packs" / "srd-5e.json").read_text())
@@ -55,3 +55,42 @@ def test_damage_is_never_below_zero_and_ac_defaults_to_ten_plus_dexterity() -> N
     weak = attacks_for(PACK, [WEAPONS["club"]], {**SCORES, "strength": 3}, False, None)[0]  # 1d4-4
     assert resolve(PACK, weak, 5, drawing_from([15, 1])).damage == 0
     assert armor_class(PACK, SCORES, None) == 12 and armor_class(PACK, SCORES, 16) == 16
+
+
+def test_an_attacks_outcomes_are_stated_before_the_roll_from_the_packs_rules() -> None:
+    """Zephyrex RPG, 2026-12-13: every roll's possible outcomes in its details, with pages that never
+    know the edition: the total that hits and the d20 it needs, the damage, a natural 20 and a 1."""
+    sword, fist = attacks_for(PACK, [WEAPONS["longsword"], PACK["unarmed_strike"]], SCORES, True, 1)  # +5 1d8+3, +5 1+3
+    said = outcome_of(PACK, sword, 16)
+    assert said.as_dict() == {
+        "target_ac": 16,
+        "hit_at": "AC 16: a total of 16 or more hits (+5 to hit: a d20 of 11 or more)",
+        "on_hit": "1d8+3 slashing damage",
+        "on_crit": "A natural 20 hits whatever the total, and the damage dice roll 2 times: 2d8+3 slashing damage",
+        "on_fumble": "A natural 1 misses whatever the total",
+    }
+    assert outcome_of(PACK, sword, 6).hit_at.endswith("(+5 to hit: any d20 but a natural 1)")
+    assert outcome_of(PACK, sword, 25).hit_at.endswith("(+5 to hit: only a natural 20)"), "a 20 hits whatever the total"
+    assert outcome_of(PACK, fist, 12).on_crit == "A natural 20 hits whatever the total; with no damage dice to roll again, it deals 1+3 bludgeoning damage"
+    # And as resolve() rules them: a d20 of 11 hits AC 16, 10 misses.
+    assert resolve(PACK, sword, 16, drawing_from([11, 1])).hit and not resolve(PACK, sword, 16, drawing_from([10])).hit
+
+
+def test_a_pack_without_a_critical_or_an_automatic_miss_states_neither() -> None:
+    plain = {**PACK, "attack": {key: value for key, value in PACK["attack"].items() if key not in ("critical", "miss")}}
+    sword = attacks_for(plain, [WEAPONS["longsword"]], SCORES, True, 1)[0]
+    said = outcome_of(plain, sword, 7)
+    assert (said.on_crit, said.on_fumble) == (None, None) and said.hit_at.endswith("(+5 to hit: any d20)")
+    assert outcome_of(plain, sword, 26).hit_at.endswith("(+5 to hit: no d20 reaches it)")
+
+
+def test_a_multiattacks_outcomes_name_each_attack_it_makes() -> None:
+    bite, claw = attacks_for(PACK, [WEAPONS["dagger"], WEAPONS["club"]], SCORES, True, 1)
+    said = outcome_of_many(PACK, [bite, claw, claw], 13)
+    assert said.hit_at == "AC 13, each attack rolled on its own: Dagger: +5 to hit, a d20 of 8 or more; Club ×2: +5 to hit, a d20 of 8 or more"
+    assert said.on_hit == "Each attack that hits deals its own damage: Dagger: 1d4+3 piercing damage; Club ×2: 1d4+3 bludgeoning damage"
+    assert said.on_crit == (
+        "On any one attack, a natural 20 hits whatever the total, and that attack's damage dice roll 2 times: "
+        "Dagger: 2d4+3 piercing damage; Club ×2: 2d4+3 bludgeoning damage"
+    )
+    assert said.on_fumble == "On any one attack, a natural 1 misses whatever the total"
