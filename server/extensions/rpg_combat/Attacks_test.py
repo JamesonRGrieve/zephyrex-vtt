@@ -81,8 +81,9 @@ def test_an_attacks_outcomes_are_stated_before_the_roll_from_the_packs_rules() -
 def test_a_pack_without_a_critical_or_an_automatic_miss_states_neither() -> None:
     plain = {**PACK, "attack": {key: value for key, value in PACK["attack"].items() if key not in ("critical", "miss")}}
     sword = attacks_for(plain, [WEAPONS["longsword"]], SCORES, True, 1)[0]
-    said = outcome_of(plain, sword, 7)
+    said = outcome_of(plain, sword, 6)
     assert (said.on_crit, said.on_fumble) == (None, None) and said.hit_at.endswith("(+5 to hit: any d20)")
+    assert outcome_of(plain, sword, 7).hit_at.endswith("(+5 to hit: a d20 of 2 or more)"), "no automatic miss, but a 1 + 5 still misses AC 7"
     assert outcome_of(plain, sword, 26).hit_at.endswith("(+5 to hit: no d20 reaches it)")
 
 
