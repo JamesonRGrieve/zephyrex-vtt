@@ -152,7 +152,8 @@ class RPGCombatExtension(AbstractStaticExtension):
         scene an action's targets are those in its reach or range, and a melee attack's approach_targets
         those a move first brings closer (take_combat_action with approach=true). An attack roll's
         outcomes, by target, say before it is rolled what it can bring under the pack: {target_ac,
-        hit_at, on_hit, on_crit, on_fumble}, plain sentences. The campaign's GM only."""
+        hit_at, on_hit, on_miss, on_crit, on_fumble, save_dc}, plain sentences; a saving-throw spell's
+        are the target's save against its DC. The campaign's GM only."""
         body = CombatOptionsRequest(person_id=person_id)
         return cls.encounters(requester_id).combat_options_for(encounter_id, body).model_dump()
 

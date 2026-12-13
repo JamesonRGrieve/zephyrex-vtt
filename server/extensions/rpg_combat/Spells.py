@@ -32,7 +32,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal, Optional
 
-from zephyrex.extensions.rpg_combat.Attacks import Attack, Draw, modifier
+from zephyrex.extensions.rpg_combat.Attacks import Attack, Draw, Outcome, modifier
 from zephyrex.extensions.rpg_dice.Dice import roll  # type: ignore[import-not-found]
 
 
@@ -307,6 +307,31 @@ def resolve_save(
         amount //= 2
         steps.append({"step": "half_on_save", "value": amount})
     return SaveResult(face, total, saved, amount, damage.as_dict(), steps)
+
+
+def save_outcome_of(pack: Mapping[str, Any], action: SpellAction, target_scores: Mapping[str, float], proficiency: int = 0) -> Outcome:
+    """A saving-throw spell's outcomes against one target before it is cast, as resolve_save() would
+    rule them: the total the target saves on (the DC) and the d20 that needs with its modifier and any
+    ``proficiency``, the damage on a failed save, and on a successful one half or none. A save has no
+    natural high or low here, as resolve_save() has none."""
+    die = int(pack["test"].get("die", 20))
+    ability = action.save_ability or ""
+    named = next((str(one["name"]) for one in pack.get("characteristics") or [] if one.get("slug") == ability), ability)
+    bonus = modifier(target_scores.get(ability, pack["test"].get("no_sheet_score", 10))) + proficiency
+    dc = int(action.dc or 0)
+    face = dc - bonus
+    needs = f"no d{die} saves" if face > die else (f"any d{die}" if face <= 1 else f"a d{die} of {face} or more")
+    kind = f" {action.damage_type}" if action.damage_type else ""
+    dealt = f"{action.damage}{kind} damage"
+    return Outcome(
+        target_ac=None,
+        hit_at=f"DC {dc} {named} saving throw: the target saves on a total of {dc} or more ({bonus:+d}: {needs})",
+        on_hit=f"On a failed save: {dealt}",
+        on_crit=None,
+        on_fumble=None,
+        on_miss=f"On a successful save: half of {dealt}, rounded down" if action.on_save == "half" else "On a successful save: no damage",
+        save_dc=dc,
+    )
 
 
 def resolve_damage(action: SpellAction, draw: Draw, slot: Optional[int] = None) -> tuple[int, dict[str, Any]]:

@@ -2,7 +2,7 @@
 """Cantrips as fight actions, from the module's spell documents (rpg_combat.Spells)."""
 
 from zephyrex.extensions.rpg_combat.Attacks import resolve
-from zephyrex.extensions.rpg_combat.Spells import KnownSpell, resolve_damage, resolve_heal, resolve_save, slots_for, spell_actions, strikes_of, tier
+from zephyrex.extensions.rpg_combat.Spells import KnownSpell, resolve_damage, resolve_heal, resolve_save, save_outcome_of, slots_for, spell_actions, strikes_of, tier
 from zephyrex.extensions.rpg_systems.Packs import load_pack  # type: ignore[import-not-found]
 
 PACK = load_pack("srd-5e")
@@ -123,3 +123,30 @@ def test_a_target_proficient_in_the_saving_throw_adds_its_proficiency_bonus() ->
     trained = resolve_save(PACK, flame, {"dexterity": 14}, lambda sides: 10 if sides == 20 else 6, proficiency=2)
     assert (trained.total, trained.saved, trained.damage) == (14, True, 0), "10 + 2 + 2 makes it"
     assert {"step": "save_proficiency", "value": 2} in trained.steps
+
+
+def test_a_save_spells_outcomes_are_stated_from_the_targets_side_before_it_is_cast() -> None:
+    """Zephyrex RPG, 2026-12-13: Sacred Flame's DC 13 against a Dexterity of 14 (+2), with and without
+    the target's Proficiency Bonus; half on a success where the spell says so. A save has no natural
+    high or low, as resolve_save() has none."""
+    from dataclasses import replace
+
+    (flame,) = spell_actions(PACK, [SACRED_FLAME], "int", SCORES, 2, 1)
+    said = save_outcome_of(PACK, flame, {"dexterity": 14})
+    assert said.as_dict() == {
+        "target_ac": None,
+        "hit_at": "DC 13 Dexterity saving throw: the target saves on a total of 13 or more (+2: a d20 of 11 or more)",
+        "on_hit": "On a failed save: 1d8 radiant damage",
+        "on_crit": None,
+        "on_fumble": None,
+        "on_miss": "On a successful save: no damage",
+        "save_dc": 13,
+    }
+    assert save_outcome_of(PACK, flame, {"dexterity": 14}, proficiency=2).hit_at.endswith("(+4: a d20 of 9 or more)")
+    assert save_outcome_of(PACK, flame, {"dexterity": 30}).hit_at.endswith("(+10: a d20 of 3 or more)")
+    assert save_outcome_of(PACK, replace(flame, dc=30), {"dexterity": 14}).hit_at.endswith("(+2: no d20 saves)")
+    assert save_outcome_of(PACK, replace(flame, dc=3), {"dexterity": 14}).hit_at.endswith("(+2: any d20)")
+    halved = save_outcome_of(PACK, replace(flame, on_save="half"), {"dexterity": 14})
+    assert halved.on_miss == "On a successful save: half of 1d8 radiant damage, rounded down"
+    # As resolve_save() rules it: an 11 saves, a 10 does not.
+    assert resolve_save(PACK, flame, {"dexterity": 14}, lambda sides: 11).saved and not resolve_save(PACK, flame, {"dexterity": 14}, lambda sides: 10 if sides == 20 else 1).saved

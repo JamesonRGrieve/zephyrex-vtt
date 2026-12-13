@@ -68,6 +68,8 @@ def test_an_attacks_outcomes_are_stated_before_the_roll_from_the_packs_rules() -
         "on_hit": "1d8+3 slashing damage",
         "on_crit": "A natural 20 hits whatever the total, and the damage dice roll 2 times: 2d8+3 slashing damage",
         "on_fumble": "A natural 1 misses whatever the total",
+        "on_miss": "No damage",
+        "save_dc": None,
     }
     assert outcome_of(PACK, sword, 6).hit_at.endswith("(+5 to hit: any d20 but a natural 1)")
     assert outcome_of(PACK, sword, 25).hit_at.endswith("(+5 to hit: only a natural 20)"), "a 20 hits whatever the total"

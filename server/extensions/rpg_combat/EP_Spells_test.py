@@ -154,6 +154,20 @@ def test_the_wizard_is_offered_his_cantrips_with_his_weapons(fight: dict[str, An
     # The SRD's Standard Array for a Wizard: Intelligence 15 (+2), and a level 1 Proficiency Bonus of 2.
     assert bolt["summary"] == "spell attack +4, 1d10 fire; range 120 ft"
     assert flame["summary"] == "dexterity save DC 12, 1d8 radiant; range 60 ft"
+    # And what each can bring before it is cast (Zephyrex RPG, 2026-12-13): Fire Bolt rolls against the
+    # Guard's AC 16; Sacred Flame is the Guard's Dexterity save (+1) against DC 12.
+    guard = fight["guard"]["id"]
+    assert bolt["outcomes"][guard]["hit_at"] == "AC 16: a total of 16 or more hits (+4 to hit: a d20 of 12 or more)"
+    assert bolt["outcomes"][guard]["on_crit"] == "A natural 20 hits whatever the total, and the damage dice roll 2 times: 2d10 fire damage"
+    assert flame["outcomes"][guard] == {
+        "target_ac": None,
+        "hit_at": "DC 12 Dexterity saving throw: the target saves on a total of 12 or more (+1: a d20 of 11 or more)",
+        "on_hit": "On a failed save: 1d8 radiant damage",
+        "on_miss": "On a successful save: no damage",
+        "on_crit": None,
+        "on_fumble": None,
+        "save_dc": 12,
+    }
 
 
 def test_a_cast_cantrip_resolves_by_attack_or_by_save(fight: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:

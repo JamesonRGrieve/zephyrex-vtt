@@ -454,6 +454,8 @@ def test_a_monsters_multiattack_makes_each_of_its_attacks_and_stops_once_its_tar
         "on_hit": "Each attack that hits deals its own damage: Slam ×2: 1d6+2 bludgeoning damage",
         "on_crit": "On any one attack, a natural 20 hits whatever the total, and that attack's damage dice roll 2 times: Slam ×2: 2d6+2 bludgeoning damage",
         "on_fumble": "On any one attack, a natural 1 misses whatever the total",
+        "on_miss": "No damage",
+        "save_dc": None,
     }, "before it is rolled: what the Multiattack can bring"
     monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 15 if sides == 20 else 3)
     both = _run(RPGCombatExtension.take_combat_action(str(gm.id), encounter, suit["id"], multiattack["id"], target_ids=[people["Pip"]["id"]]))

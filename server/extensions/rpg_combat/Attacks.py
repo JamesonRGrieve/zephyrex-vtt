@@ -142,14 +142,18 @@ def armor_class(pack: Mapping[str, Any], scores: Mapping[str, float], value: Opt
 @dataclass
 class Outcome:
     """What an attack can bring against one target, before it is rolled, by the pack's rules: the
-    total that hits (the target's AC) and the d20 that needs, the damage on a hit, and what the pack's
-    natural high and natural low do. Plain sentences, built from the pack, never from one edition."""
+    total that hits (the target's AC) and the d20 that needs, the damage on a hit and on a miss, and
+    what the pack's natural high and natural low do. Plain sentences, built from the pack, never from
+    one edition. A saving-throw spell fills it from the target's side: save_dc and no AC, on_hit its
+    failed save and on_miss its successful one (Spells.save_outcome_of)."""
 
-    target_ac: int
+    target_ac: Optional[int]
     hit_at: str
     on_hit: str
     on_crit: Optional[str]
     on_fumble: Optional[str]
+    on_miss: str = "No damage"
+    save_dc: Optional[int] = None
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)

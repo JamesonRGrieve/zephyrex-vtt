@@ -134,6 +134,8 @@ def test_each_attack_states_its_outcomes_against_each_target_before_the_roll(fie
             "on_hit": "1d8+3 slashing damage",
             "on_crit": "A natural 20 hits whatever the total, and the damage dice roll 2 times: 2d8+3 slashing damage",
             "on_fumble": "A natural 1 misses whatever the total",
+            "on_miss": "No damage",
+            "save_dc": None,
         }
     }
     assert said["attack:longbow"][guard]["hit_at"] == "AC 16: a total of 16 or more hits (+4 to hit: a d20 of 12 or more)"

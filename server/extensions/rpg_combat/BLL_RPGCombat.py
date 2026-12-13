@@ -25,7 +25,7 @@ from zephyrex.extensions.genealogy.BLL_Genealogy import PersonManager, PersonMod
 from zephyrex.extensions.rpg_core.BLL_RPGCore import CampaignManager, CampaignModel  # type: ignore[import-not-found]
 from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
 from zephyrex.extensions.rpg_combat.Attacks import Attack, Outcome, armor_class, attacks_for, outcome_of, outcome_of_many, resolve
-from zephyrex.extensions.rpg_combat.Spells import KnownSpell, SpellAction, resolve_damage, resolve_heal, resolve_save, slots_for, spell_actions
+from zephyrex.extensions.rpg_combat.Spells import KnownSpell, SpellAction, resolve_damage, resolve_heal, resolve_save, save_outcome_of, slots_for, spell_actions
 from zephyrex.extensions.rpg_combat.Multiattack import plan_of, sequence, summary as multiattack_summary
 from zephyrex.extensions.rpg_combat.Approach import Approach, approach, occupied_by
 from zephyrex.extensions.rpg_combat.Reach import Reached, feet_between, spell_reaches, spot_of, weapon_reaches
@@ -299,11 +299,16 @@ class ReactionOut(PlainModel):
 
 
 class AttackOutcomeOut(PlainModel):
-    target_ac: int = Field(description="The target's AC, as the attack would roll against it")
-    hit_at: str = Field(description="The total that hits, the attack's bonus and the d20 that needs (and any Disadvantage)")
-    on_hit: str = Field(description="The damage a hit deals")
-    on_crit: Optional[str] = Field(None, description="What the pack's natural high does; none when the pack has no critical hit")
-    on_fumble: Optional[str] = Field(None, description="What the pack's natural low does; none when the pack has no automatic miss")
+    target_ac: Optional[int] = Field(None, description="The target's AC, as the attack would roll against it; none for a saving throw")
+    hit_at: str = Field(
+        description="The total that hits, the attack's bonus and the d20 that needs (and any Disadvantage); for a saving-throw "
+        "spell, the DC the target saves on, its bonus and the d20 that needs"
+    )
+    on_hit: str = Field(description="The damage a hit deals; for a saving-throw spell, a failed save's")
+    on_miss: str = Field("No damage", description="The damage a miss deals; for a saving-throw spell, a successful save's (half or none)")
+    on_crit: Optional[str] = Field(None, description="What the pack's natural high does; none when the pack has no critical hit, or for a save")
+    on_fumble: Optional[str] = Field(None, description="What the pack's natural low does; none when the pack has no automatic miss, or for a save")
+    save_dc: Optional[int] = Field(None, description="A saving-throw spell's DC; none for an attack roll")
 
 
 class CombatActionOut(PlainModel):
@@ -913,6 +918,20 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         scores, resources, _ = self._sheet(person, str(DiceManager.trusted(self.model_registry).system_id_of(campaign)))
         return armor_class(pack, scores, resources.get("armor-class"))
 
+    def _save_bonus_of(self, campaign: Any, pack: dict[str, Any], person_id: str, ability: str) -> Optional[tuple[dict[str, float], int]]:
+        """A target's ability scores and the Proficiency Bonus its saving throw in ``ability`` adds (0
+        unless its sheet, or the stat block it was built from, holds that save): resolve_save()'s
+        reading. None when the person is gone."""
+        person = self._find(PersonManager, person_id)
+        if person is None:
+            return None
+        dice = DiceManager.trusted(self.model_registry)
+        system_id = str(dice.system_id_of(campaign))
+        scores, resources, _ = self._sheet(person, system_id)
+        block = dice.stat_block_of(person_id, pack)
+        proficient = f"{ability}-save" in self._saves_of(person, system_id) or ability in ((block or {}).get("saves") or [])
+        return scores, self._proficiency_of(pack, resources) if proficient else 0
+
     @staticmethod
     def _disadvantage_note(pack: dict[str, Any], why: Optional[str]) -> str:
         """The pack's Disadvantage, said where the roll has it: how many dice and which one is kept."""
@@ -1186,6 +1205,13 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                 hit_at = made.hit_at + self._disadvantage_note(pack, out.disadvantage.get(target))
                 out.outcomes[target] = AttackOutcomeOut(**{**made.as_dict(), "hit_at": hit_at})
 
+        def saves(out: CombatActionOut, spell: SpellAction) -> None:
+            for target in out.targets:
+                bonus = self._save_bonus_of(campaign, pack, target, str(spell.save_ability or ""))
+                if bonus is None:
+                    continue
+                out.outcomes[target] = AttackOutcomeOut(**save_outcome_of(pack, spell, *bonus).as_dict())
+
         for out, one in zip(weapons, attacks):
             outcomes(out, lambda ac, one=one: outcome_of(pack, one, ac))
         if multiattack is not None:
@@ -1196,6 +1222,8 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         for out, spell in zip(spelled, cantrips):
             if spell.kind == "attack" and spell.attack is not None:
                 outcomes(out, lambda ac, made=spell.attack: outcome_of(pack, made, ac))
+            elif spell.kind == "save" and spell.save_ability:
+                saves(out, spell)
         return CombatOptionsOut(
             encounter_id=encounter.id,
             person_id=body.person_id,
@@ -1282,7 +1310,6 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         reading = dict(self._slot_reading)
         multiattack = self._multiattack(attacks)
         target, target_person, _, _, target_ac, _ = self._fighter(encounter, campaign, body.target_ids[0])
-        target_block = self._block
         spell = next((one for one in cantrips if one.id == body.action_id), None)
         if spell is not None and slot is not None:
             self._spend_slot(campaign, body.person_id, slot, reading)
@@ -1301,11 +1328,9 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         elif spell is not None and spell.kind == "save":
             # The target's saving throw against the caster's DC: their ability scores off their sheet,
             # and their Proficiency Bonus when the sheet holds that saving throw (rpg_traits 008).
-            system_id = str(DiceManager.trusted(self.model_registry).system_id_of(campaign))
-            target_scores, target_resources, _ = self._sheet(target_person, system_id)
             # A creature built from a stat block is proficient in the block's saving throws too.
-            proficient = f"{spell.save_ability}-save" in self._saves_of(target_person, system_id) or spell.save_ability in ((target_block or {}).get("saves") or [])
-            save = resolve_save(pack, spell, target_scores, live_draw, slot, self._proficiency_of(pack, target_resources) if proficient else 0)
+            target_scores, proficiency = self._save_bonus_of(campaign, pack, target_person.id, str(spell.save_ability or ""))  # type: ignore[misc]
+            save = resolve_save(pack, spell, target_scores, live_draw, slot, proficiency)
         elif multiattack is not None and body.action_id == multiattack[0]:
             # Its Multiattack: each attack in turn against the one target, until it falls.
             left = target.hp
