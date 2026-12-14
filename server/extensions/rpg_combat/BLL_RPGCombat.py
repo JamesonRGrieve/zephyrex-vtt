@@ -723,14 +723,23 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
 
     # Combat choices (rpg-ai's decision models pick only among these) and their resolution.
 
-    def _system_traits(self, system_id: str) -> list[Any]:
-        """The system's whole trait table, read once per call (a manager serves one call): every sheet
-        read used to list it again, 10–16 times a combat_options call at about 0.17 s each (Zephyrex
-        RPG's probe198, 2026-12-13). The system's templates don't change within a call."""
-        cache: dict[str, list[Any]] = self.__dict__.setdefault("_traits_by_system", {})
-        if system_id not in cache:
-            cache[system_id] = list(self._trusted(TraitManager).list(game_system_id=system_id))
-        return cache[system_id]
+    def _system_traits(self, system_id: str, person_id: str) -> list[Any]:
+        """The system's traits this person's sheet holds: only those, by id, never the system's whole
+        table (about 4.7K rows, read whole per call until the operator's "Fix the trait table problem",
+        2026-12-14: dev's traits table took 50K sequential scans). Each trait is read once per call (a
+        manager serves one call); the person's rows are read as _rows_of says."""
+        from zephyrex.logic.AbstractLogicManager.models import FieldComparison
+
+        cache: dict[str, Any] = self.__dict__.setdefault("_traits_by_id", {})
+        ids = sorted({str(row.trait_id) for row in self._rows_of(person_id) if row.trait_id is not None})
+        missing = [one for one in ids if one not in cache]
+        if missing:
+            traits = self._trusted(TraitManager)
+            for trait in traits.list(filters=[FieldComparison(traits.Model, "id", "in", missing)]) or []:
+                cache[str(trait.id)] = trait
+            for one in missing:
+                cache.setdefault(one, None)
+        return [cache[one] for one in ids if cache[one] is not None and str(cache[one].game_system_id) == str(system_id)]
 
     def _rows_of(self, person_id: str) -> list[Any]:
         """A person's sheet rows: read once per person within a read-only call (combat_options, which
@@ -744,7 +753,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
 
     def _sheet(self, person: Any, system_id: str) -> tuple[dict[str, float], dict[str, float], list[str]]:
         """The person's ability scores and resources by slug, and the weapons on their sheet."""
-        traits = {trait.id: trait for trait in self._system_traits(system_id) if trait.campaign_id is None}
+        traits = {trait.id: trait for trait in self._system_traits(system_id, person.id) if trait.campaign_id is None}
         scores: dict[str, float] = {}
         resources: dict[str, float] = {}
         weapons: list[str] = []
@@ -763,7 +772,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
     def _saves_of(self, person: Any, system_id: str) -> set[str]:
         """The saving throws a person is proficient in: their sheet's rows of the system's "save"
         templates (rpg_traits 008), by slug (``dexterity-save``)."""
-        saves = {trait.id: trait.slug for trait in self._system_traits(system_id) if trait.kind == "save" and trait.campaign_id is None}
+        saves = {trait.id: trait.slug for trait in self._system_traits(system_id, person.id) if trait.kind == "save" and trait.campaign_id is None}
         return {str(saves[row.trait_id]) for row in self._rows_of(person.id) if row.trait_id in saves and (row.rank or 0) >= 1}
 
     @staticmethod
@@ -783,7 +792,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         from zephyrex.extensions.rpg_modules.BLL_RPGModules import ModuleRecordManager  # type: ignore[import-not-found]
         from zephyrex.logic.AbstractLogicManager.models import FieldComparison
 
-        traits = {trait.id: trait for trait in self._system_traits(system_id) if trait.kind in ("spell", "class")}
+        traits = {trait.id: trait for trait in self._system_traits(system_id, person.id) if trait.kind in ("spell", "class")}
         held = [traits[row.trait_id] for row in self._rows_of(person.id) if row.trait_id in traits]
         if not held:
             return [], None, None
@@ -1277,7 +1286,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             return None
         system_id = str(DiceManager.trusted(self.model_registry).system_id_of(campaign))
         scores, resources, _ = self._sheet(person, system_id)
-        ids = {trait.id for trait in self._system_traits(system_id) if trait.kind == "skill" and trait.slug == slug and trait.campaign_id is None}
+        ids = {trait.id for trait in self._system_traits(system_id, person.id) if trait.kind == "skill" and trait.slug == slug and trait.campaign_id is None}
         rank = max((int(row.rank or 0) for row in self._rows_of(person.id) if row.trait_id in ids), default=0)
         times = int(((pack.get("skill_ranks") or {}).get("by_rank") or {}).get(str(rank), 0)) if rank else 0
         score = scores.get(skill["characteristic"], pack["test"].get("no_sheet_score", 10))

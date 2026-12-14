@@ -704,9 +704,30 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         except HTTPException as error:
             raise _not_found(model) from error
 
+    def _person_rows(self, person_id: str, trait_id: Any) -> list[Any]:
+        """The person's sheet rows of one trait. Their whole sheet is read once per call (a manager
+        serves one call, and this one never writes sheet rows), then indexed by trait: a roll or a
+        test used to list them once per trait and per derivative source (the operator's "Fix the
+        trait table problem", 2026-12-14: dev's person_traits took 71K sequential scans)."""
+        cache: dict[str, dict[str, list[Any]]] = self.__dict__.setdefault("_rows_by_person", {})
+        if str(person_id) not in cache:
+            by_trait: dict[str, list[Any]] = {}
+            for row in self._trusted(PersonTraitManager).list(person_id=person_id) or []:
+                if row.trait_id is not None:
+                    by_trait.setdefault(str(row.trait_id), []).append(row)
+            cache[str(person_id)] = by_trait
+        return cache[str(person_id)].get(str(trait_id), [])
+
     def _person_values(self, person_id: str, trait_id: str) -> list[float]:
-        rows = self._trusted(PersonTraitManager).list(person_id=person_id, trait_id=trait_id)
-        return [float(row.value) for row in rows if row.value is not None and _live(row)]
+        return [float(row.value) for row in self._person_rows(person_id, trait_id) if row.value is not None and _live(row)]
+
+    @staticmethod
+    def _named_like(manager: Any, name: str) -> list[Any]:
+        """A filter for traits whose name could be ``@name`` (stat_name collapses each run of other
+        characters to one underscore, so each underscore matches any run); the caller checks exactly."""
+        from zephyrex.logic.AbstractLogicManager.models import FieldComparison
+
+        return [FieldComparison(manager.Model, "name", "ilike", "%" + name.replace("_", "%") + "%")]
 
     def _trait_for(self, name: str, campaign: Any, gm: bool) -> Any:
         """The trait ``@name`` means in this campaign: the campaign's own over its system's template.
@@ -716,14 +737,20 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         only if they can read them, so a GM's secret (a Curse not yet discovered) answers exactly as
         a name that doesn't exist. Per-record hiding of templates waits for acl_rbac.
         """
-        traits = self._trusted(TraitManager)
-        named = [
-            trait
-            for trait in traits.list(campaign_id=campaign.id)
-            if stat_name(trait.name or "") == name and (gm or self._readable(TraitManager, trait.id))
-        ]
-        if not named and self.system_id_of(campaign) is not None:
-            named = self._system_trait(name, campaign)
+        # Once per name in a call (a roll's several @stats, a test's skill, ability and Level).
+        memo: dict[tuple[str, str, bool], Any] = self.__dict__.setdefault("_trait_memo", {})
+        key = (name, str(campaign.id), bool(gm))
+        if key not in memo:
+            traits = self._trusted(TraitManager)
+            named = [
+                trait
+                for trait in traits.list(filters=self._named_like(traits, name), campaign_id=campaign.id) or []
+                if stat_name(trait.name or "") == name and (gm or self._readable(TraitManager, trait.id))
+            ]
+            if not named and self.system_id_of(campaign) is not None:
+                named = self._system_trait(name, campaign)
+            memo[key] = named
+        named = memo[key]
         if not named:
             raise _refused(DiceError("unknown_stat", f"There is no stat called @{name}"))
         if len(named) > 1:
@@ -736,18 +763,26 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         (enabled_modules: an instance-wide one always, a private line's when its GM enabled it), and
         then it wins over the system's templates; another account's private module is never one of
         them, though a trusted read lists it."""
+        from zephyrex.logic.AbstractLogicManager.models import FieldComparison
+
+        # By name in the query, never the system's whole table (about 4.7K rows each time).
+        traits = self._trusted(TraitManager)
         candidates = [
             trait
-            for trait in self._trusted(TraitManager).list(game_system_id=self.system_id_of(campaign))
+            for trait in traits.list(filters=self._named_like(traits, name), game_system_id=self.system_id_of(campaign)) or []
             if trait.campaign_id is None and stat_name(trait.name or "") == name
         ]
         if not candidates:
             return []
         enabled = self.enabled_module_ids(campaign)
         records = self._trusted(ModuleRecordManager)
+        installed: dict[str, set[str]] = {}
+        in_candidates = FieldComparison(records.Model, "entity_id", "in", [trait.id for trait in candidates])
+        for row in records.list(filters=[in_candidates], entity_type="trait") or []:
+            installed.setdefault(str(row.entity_id), set()).add(str(row.content_module_id))
         from_modules, templates = [], []
         for trait in candidates:
-            modules = {str(row.content_module_id) for row in records.list(entity_type="trait", entity_id=trait.id)}
+            modules = installed.get(str(trait.id), set())
             if not modules:
                 templates.append(trait)
             elif modules & enabled:
@@ -765,8 +800,12 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         }
         if not slots:
             return set()
-        instances = self._trusted(ItemInstanceManager).list()
-        return {instance.item_id for instance in instances if instance.location_id in slots}
+        from zephyrex.logic.AbstractLogicManager.models import FieldComparison
+
+        # Only the instances in those slots (it listed every item instance there is, then filtered).
+        instances = self._trusted(ItemInstanceManager)
+        found = instances.list(filters=[FieldComparison(instances.Model, "location_id", "in", sorted(slots))]) or []
+        return {instance.item_id for instance in found if instance.location_id in slots}
 
     def _resolve(self, person_id: str, trait: Any, qualifiers: list[str], worn: set[str], gm: bool) -> StatOut:
         contributions = []
@@ -865,8 +904,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
             trait = self._trait_for(stat_name(skill["name"]), campaign, gm)
         except HTTPException:
             return []
-        rows = self._trusted(PersonTraitManager).list(person_id=person_id, trait_id=trait.id)
-        return [row for row in rows if row.rank is not None and _live(row)]
+        return [row for row in self._person_rows(person_id, trait.id) if row.rank is not None and _live(row)]
 
     def _skill_rank(
         self, person_id: str, skill: Any, campaign: Any, gm: bool, specialisation: Optional[str] = None
@@ -1096,13 +1134,12 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
 
     def _has_sheet(self, person_id: str, pack: dict[str, Any], campaign: Any, gm: bool) -> bool:
         """Whether the character holds a value for any of the pack's characteristics."""
-        rows = self._trusted(PersonTraitManager)
         for one in pack["characteristics"]:
             try:
                 trait = self._trait_for(stat_name(one["name"]), campaign, gm)
             except HTTPException:
                 continue
-            if any(row.value is not None and _live(row) for row in rows.list(person_id=person_id, trait_id=trait.id)):
+            if any(row.value is not None and _live(row) for row in self._person_rows(person_id, trait.id)):
                 return True
         return False
 

@@ -60,7 +60,10 @@ def world(server: TestClient) -> dict[str, Any]:
     villager = _create(server, gm, "person", name="Villager", kind="npc", campaign_id=campaign["id"])
     gothic = _create(server, gm, "campaign", name="Farport", user_id=gm.id, game_system_id=percentile["id"])
     acolyte = _create(server, gm, "person", name="Rhia", kind="pc", campaign_id=gothic["id"])
-    return {"gm": gm, "player": player, "campaign": campaign, "fighter": fighter, "villager": villager, "acolyte": acolyte}
+    return {
+        "gm": gm, "player": player, "campaign": campaign, "fighter": fighter, "villager": villager, "acolyte": acolyte,
+        "registry": server.app.state.model_registry,  # type: ignore[attr-defined]
+    }
 
 
 def _test(user: Any, person: dict[str, Any], name: str, **options: Any) -> dict[str, Any]:
@@ -174,3 +177,43 @@ def test_a_tool_check_uses_the_tools_ability_and_adds_proficiency_when_held(serv
     picked = _test(gm, rogue, "thieves-tools", difficulty="medium")
     assert (picked["kind"], picked["skill_rank"], picked["target"]) == ("tool", 1, 15)
     assert picked["total"] == picked["roll"] + 2 + 2, "Dexterity +2 and Proficiency Bonus +2"
+
+
+def _reads(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[Any]]:
+    """Every list() of the trait table, the sheet rows and the item instances while it's open: the rows
+    each returned (traits), the filters each named (sheet rows, items)."""
+    from zephyrex.extensions.rpg_traits.BLL_RPGTraits import PersonTraitManager, TraitManager
+    from zephyrex.extensions.world_inventory.BLL_WorldInventory import ItemInstanceManager
+
+    seen: dict[str, list[Any]] = {"traits": [], "rows": [], "items": []}
+
+    def watch(manager: Any, key: str) -> None:
+        original = manager.list
+
+        def listed(self: Any, *args: Any, **kwargs: Any) -> Any:
+            found = list(original(self, *args, **kwargs) or [])
+            seen[key].append(len(found) if key == "traits" else {**kwargs, "filters": bool(kwargs.get("filters"))})
+            return found
+
+        monkeypatch.setattr(manager, "list", listed)
+
+    watch(TraitManager, "traits")
+    watch(PersonTraitManager, "rows")
+    watch(ItemInstanceManager, "items")
+    return seen
+
+
+def test_a_check_reads_traits_by_name_and_the_sheet_once(world: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """The operator, 2026-12-14: "Fix the trait table problem". dev's traits table took 50K sequential
+    scans (a lookup listed the system's whole table, then matched names in Python), person_traits 71K
+    (one list per trait and per derivative source), and the worn-item check listed every item instance
+    there is. A check now reads traits by name, the character's sheet once, and items by slot."""
+    from zephyrex.extensions.rpg_traits.BLL_RPGTraits import TraitManager
+
+    whole = len(list(TraitManager.trusted(world["registry"]).list()))
+    seen = _reads(monkeypatch)
+    _test(world["player"], world["fighter"], "athletics")
+    assert seen["traits"] and max(seen["traits"]) <= 3, f"a trait read returned {max(seen['traits'])} rows of {whole}"
+    mine = [one for one in seen["rows"] if str(one.get("person_id")) == str(world["fighter"]["id"])]
+    assert len(mine) == 1 and "trait_id" not in mine[0], seen["rows"]
+    assert all(one["filters"] or len(one) > 1 for one in seen["items"]), "an item read named no filter"

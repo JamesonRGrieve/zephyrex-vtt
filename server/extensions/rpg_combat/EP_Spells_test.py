@@ -130,7 +130,7 @@ def fight(server: TestClient) -> dict[str, Any]:
         _run(RPGCombatExtension.next_turn(str(gm.id), encounter))
     return {
         "gm": str(gm.id), "built": built, "corin": corin, "guard": guard, "encounter": encounter, "mirelle": mirelle, "intelligence": intelligence,
-        "campaign": campaign, "gm_user": gm,
+        "campaign": campaign, "gm_user": gm, "registry": registry,
     }
 
 
@@ -168,6 +168,30 @@ def test_the_wizard_is_offered_his_cantrips_with_his_weapons(fight: dict[str, An
         "on_fumble": None,
         "save_dc": 12,
     }
+
+
+def test_combat_options_reads_only_the_traits_a_sheet_holds(fight: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """The operator, 2026-12-14: "Fix the trait table problem". combat_options read the system's whole
+    trait table (every template and every installed spell; about 4.7K rows on dev) and dice's sheet
+    reads listed a person's rows once per trait. Now each read names its traits: the sheet's own, by id."""
+    from zephyrex.extensions.rpg_traits.BLL_RPGTraits import PersonTraitManager, TraitManager
+
+    registry = fight["registry"]
+    whole = len(list(TraitManager.trusted(registry).list(game_system_id=fight["campaign"]["game_system_id"])))
+    held = len(list(PersonTraitManager.trusted(registry).list(person_id=fight["corin"]["id"])))
+    seen: dict[str, list[Any]] = {"traits": [], "rows": []}
+    for manager, key in ((TraitManager, "traits"), (PersonTraitManager, "rows")):
+
+        def listed(self: Any, *args: Any, _original: Any = manager.list, _key: str = key, **kwargs: Any) -> Any:
+            found = list(_original(self, *args, **kwargs) or [])
+            seen[_key].append(len(found) if _key == "traits" else sorted(kwargs))
+            return found
+
+        monkeypatch.setattr(manager, "list", listed)
+    offered = {one["name"] for one in _options(fight, fight["corin"])["actions"]}
+    assert {"Fire Bolt", "Sacred Flame"} <= offered, "the same actions"
+    assert whole > held + 3 and max(seen["traits"]) <= held + 3, (max(seen["traits"]), held, whole)
+    assert not any("trait_id" in one for one in seen["rows"]), "no sheet read per trait"
 
 
 def test_a_cast_cantrip_resolves_by_attack_or_by_save(fight: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
