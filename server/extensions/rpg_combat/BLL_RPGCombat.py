@@ -425,6 +425,9 @@ class CombatActionResultOut(PlainModel):
     target_hp: Optional[int] = Field(None, description="The target's hit points after the damage")
     target_defeated: bool = False
     encounter_ended: bool = Field(False, description="No enemies are left standing, so the encounter ended (status \"ended\")")
+    provoked: bool = Field(
+        False, description="The target wasn't hostile to the attacker before this: the attack made them enemies, both ways"
+    )
     slot_level: Optional[int] = Field(None, description="A levelled spell: the slot level it was cast with (one of its slot_levels; spent)")
     healed: Optional[int] = Field(None, description="A healing spell: the hit points restored (target_hp is after)")
     save_ability: Optional[str] = Field(None, description="A saving-throw spell: the ability the target saved with (roll and total are theirs)")
@@ -1364,6 +1367,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         if spell is not None and slot is not None:
             self._spend_slot(campaign, body.person_id, slot, reading)
         save = None
+        provoked = False
         outcome = None
         healed: Optional[int] = None
         heal_roll: Optional[dict[str, Any]] = None
@@ -1417,6 +1421,15 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             # An attack or a harmful spell, hit or miss: the fight is still on (Zephyrex RPG, 2026-12-07:
             # a fight's end read from its story lines ended fights early; quiet_rounds is the mechanics').
             self._trusted(EncounterManager).update_trusted(id=encounter.id, last_hostile_round=round_now)
+            # Attacking someone who wasn't an enemy makes the two enemies, both ways (Zephyrex RPG,
+            # scen199: a neutral NPC stabbed by a player character was never offered them as a hostile
+            # target, so it never fought back).
+            mine, theirs = _hostile_of(combatant), _hostile_of(target)
+            if target.person_id and target.person_id != body.person_id and not hostile_between(
+                {body.person_id: mine, str(target.person_id): theirs}, body.person_id, str(target.person_id)
+            ):
+                self.assign_stances(encounter, {body.person_id: {"hostile_to": sorted({*mine, str(target.person_id)})}})
+                provoked = True
         hp = target.hp
         defeated = bool(target.is_defeated)
         dropped = 0
@@ -1471,6 +1484,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             target_defeated=defeated,
             dropped=dropped,
             encounter_ended=ended,
+            provoked=provoked,
             moved=moved,
             steps=(
                 spell.steps

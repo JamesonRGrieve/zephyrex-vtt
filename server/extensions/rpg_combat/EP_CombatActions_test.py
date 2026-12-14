@@ -169,6 +169,40 @@ def test_stances_come_from_each_ones_dispositions_and_change_mid_fight(server: T
     assert player.value.status_code == 404
 
 
+def test_attacking_someone_who_isnt_an_enemy_makes_them_enemies_both_ways(server: TestClient) -> None:
+    """Zephyrex RPG, scen199: a player character stabbed a neutral NPC, and on the NPC's turns its
+    combat_options never named the attacker as a hostile target, so it never fought back. The first
+    blow makes the two enemies, both ways, and says so; a blow between enemies changes nothing."""
+    fight = _new_fight(server)
+    gm = str(fight["gm"].id)
+    brann, guard = fight["brann"], fight["guard"]
+    brakka = _create(server, fight["gm"], "person", name="Brakka", kind="npc", campaign_id=brann["campaign_id"])
+    _run(RPGBuilderExtension.npc_sheet(gm, brakka["id"], "guard"))
+    _run(RPGCombatExtension.end_encounter(gm, fight["encounter"]["id"]))
+    started = _run(RPGCombatExtension.start_encounter(gm, brann["campaign_id"], person_ids=[brann["id"], guard["id"], brakka["id"]]))
+    encounter = started["id"]
+
+    def options(person: dict[str, Any]) -> dict[str, Any]:
+        return _run(RPGCombatExtension.combat_options(gm, encounter, person["id"]))
+
+    def hostile(person: dict[str, Any]) -> dict[str, bool]:
+        return {one["name"]: one["hostile"] for one in options(person)["targets"]}
+
+    assert hostile(brakka) == {"Brann": False, "Holt": False}
+    assert hostile(brann)["Brakka"] is False
+    while not options(brann)["turn"]:
+        _run(RPGCombatExtension.next_turn(gm, encounter))
+    blow = _run(RPGCombatExtension.take_combat_action(gm, encounter, brann["id"], "attack:longsword", target_ids=[brakka["id"]]))
+    assert blow["provoked"] is True
+    assert hostile(brakka) == {"Brann": True, "Holt": False}
+    assert hostile(brann)["Brakka"] is True
+    stances = {one["name"]: one["hostile_to"] for one in _run(RPGCombatExtension.encounter_order(gm, encounter))["combatants"]}
+    assert brakka["id"] in stances["Brann"]
+    if options(brakka)["hp"]:
+        answer = _run(RPGCombatExtension.take_combat_action(gm, encounter, brakka["id"], "attack:spear", target_ids=[brann["id"]], use_reaction=True))
+        assert answer["provoked"] is False
+
+
 def test_a_natural_20_always_hits_and_crits_and_a_natural_1_always_misses(server: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     """The operator, 2026-11-26: "There's also no natural 20 mechanic implemented for DnD". The SRD's
     attack roll: a natural 20 hits whatever the AC, a Critical Hit; a natural 1 misses whatever the

@@ -177,7 +177,9 @@ class RPGCombatExtension(AbstractStaticExtension):
         approach=true takes a melee attack at one of its approach_targets: the combatant moves toward the
         target first (up to its Speed, never through a wall or another token) and attacks if it then
         reaches; otherwise it takes the Dash toward it instead (name "Dash", no attack, the action spent).
-        Either way ``moved`` says where it went. The campaign's GM only."""
+        Either way ``moved`` says where it went. An attack or harmful spell on someone who wasn't an
+        enemy makes the two enemies, both ways (``provoked`` true): each is then offered the other as a
+        hostile target. The campaign's GM only."""
         body = CombatActionRequest(
             person_id=person_id, action_id=action_id, target_ids=target_ids or [], slot_level=slot_level, use_reaction=use_reaction,
             approach=approach,
