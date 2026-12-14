@@ -329,6 +329,12 @@ def test_out_of_a_fight_a_spell_on_the_sheet_is_cast_its_slot_spent_and_its_effe
     current = _run(RPGCombatExtension.current_encounter(gm, campaign["id"]))
     if current is not None:
         _run(RPGCombatExtension.end_encounter(gm, current["id"]))
+    # Up and rested first: the fights before may have left him at 0, and a rest needs 1 hit point.
+    from zephyrex.extensions.rpg_combat.Recovery import recovery_for
+
+    recovery_for(fight["registry"], gm, campaign["id"]).set_hp(corin["id"], 999)
+    rested = _run(RPGCombatExtension.rest(gm, campaign["id"], [corin["id"]], "long"))
+    assert not rested["rested"][0].get("refused"), rested
     menu = _run(RPGCombatExtension.person_actions(gm, corin["id"]))
     slug = {one["name"]: one["slug"] for one in menu["spells"]}
     assert menu["encounter_id"] is None and menu["slots"]["1"]["left"] == 2, menu["slots"]
