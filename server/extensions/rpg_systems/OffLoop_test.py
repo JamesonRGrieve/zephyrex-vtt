@@ -21,7 +21,7 @@ EXTENSIONS = Path(__file__).resolve().parent.parent
 REVIEWED = frozenset(
     {
         ("rpg_scene/EXT_RPGScene.py", "map_location"),  # awaits map_location_for
-        ("rpg_scene/EXT_RPGScene.py", "set_stamps"),  # awaits asyncio.to_thread(set_stamps_for)
+        ("rpg_scene/EXT_RPGScene.py", "set_stamps"),  # checks its stamps, then set_stamps_for via call_off_loop
         ("rpg_table/EXT_RPGTable.py", "roll_to_table"),  # awaits the dice abilities; seats and line via call_off_loop
         ("rpg_scene/BLL_RPGScene.py", "map_location_for"),  # awaits the cloud; three phases via call_off_loop
         ("rpg_scene/BLL_RPGScene.py", "_uploaded_map"),  # awaits the cloud's download
@@ -64,6 +64,34 @@ def test_every_coroutine_that_awaits_is_reviewed() -> None:
     )
     gone = sorted(REVIEWED - found)
     assert not gone, "listed in REVIEWED but no longer a coroutine that awaits: drop it\n" + "\n".join(map(str, gone))
+
+
+def _on_loop_calls(node: ast.AST) -> Iterator[ast.Call]:
+    """The calls a coroutine makes itself: not those inside a lambda or a nested def, which it hands
+    to a worker thread."""
+    for child in ast.iter_child_nodes(node):
+        if isinstance(child, (ast.Lambda, ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        if isinstance(child, ast.Call):
+            yield child
+        yield from _on_loop_calls(child)
+
+
+def test_no_coroutine_builds_a_manager_on_the_loop() -> None:
+    """Building a manager reads its requester, so call_off_loop(Manager(...).get) still reads on the
+    loop: build it inside the lambda, or the def, that call_off_loop runs."""
+    built = []
+    for path in sorted(EXTENSIONS.glob("*/*.py")):
+        if path.name.endswith("_test.py"):
+            continue
+        for node in ast.walk(ast.parse(path.read_text())):
+            if not isinstance(node, ast.AsyncFunctionDef):
+                continue
+            for call in _on_loop_calls(node):
+                name = ast.unparse(call.func).split(".")[-1]
+                if name.endswith("Manager") or name in {"_trusted", "trusted", "as_requester", "scenes"}:
+                    built.append(f"{path.relative_to(EXTENSIONS)}:{call.lineno} {node.name} builds {ast.unparse(call.func)}")
+    assert not built, "managers built on the event loop\n" + "\n".join(built)
 
 
 def test_off_loop_abilities_stay_coroutines_with_their_signature() -> None:

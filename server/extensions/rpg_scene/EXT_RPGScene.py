@@ -7,7 +7,7 @@ from typing import Any, ClassVar, Optional
 from zephyrex.extensions.AbstractExtensionProvider import AbstractStaticExtension, ability, backend_selector, loaded_ability
 from zephyrex.extensions.rpg_scene.BLL_RPGScene import PlaceOnScopeRequest, ResetFogRequest, SceneManager, ScopeRequest, SnapshotRequest, UvttRequest
 from zephyrex.lib.Dependencies import Dependencies, EXT_Dependency
-from zephyrex.lib.OffLoop import off_loop
+from zephyrex.lib.OffLoop import call_off_loop, off_loop
 
 
 class RPGSceneExtension(AbstractStaticExtension):
@@ -170,7 +170,8 @@ class RPGSceneExtension(AbstractStaticExtension):
             asset_id=asset_id, stamps=None if stamps is None else [StampIn(**one) for one in stamps],
             pins=None if pins is None else [PinIn(**one) for one in pins],
         )
-        return (await cls.scenes(requester_id).map_location_for(body)).model_dump()
+        scenes = await call_off_loop(cls.scenes, requester_id)
+        return (await scenes.map_location_for(body)).model_dump()
 
     @classmethod
     @ability("set_stamps")
@@ -179,12 +180,10 @@ class RPGSceneExtension(AbstractStaticExtension):
         play can change (set_stamp). Matched by id, so a re-run moves and re-arts each in place and
         keeps its state; ``replace`` takes off imported stamps the set no longer has. Returns
         {scene_id, made, updated, removed}. The campaign's GM only."""
-        import asyncio
-
         from zephyrex.extensions.rpg_scene.BLL_RPGScene import StampIn
 
         body = [StampIn(**one) for one in stamps]
-        return await asyncio.to_thread(cls.scenes(requester_id).set_stamps_for, scene_id, body, replace)
+        return await call_off_loop(lambda: cls.scenes(requester_id).set_stamps_for(scene_id, body, replace))
 
     @classmethod
     @ability("set_stamp")

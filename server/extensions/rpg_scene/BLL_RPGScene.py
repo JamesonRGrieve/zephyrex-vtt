@@ -1977,7 +1977,8 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         art, shape = made["art"], made["shape"]
         if made["asset_id"] is None and art and shape:
             made["asset_id"] = await self._stored_map(art, shape[0], body.image_name or f"{location.name or 'map'}", location.id)
-            await call_off_loop(self._trusted(SceneManager).update, id=made["scene"].id, background_url=f"/v1/asset/{made['asset_id']}/content")
+            background = f"/v1/asset/{made['asset_id']}/content"
+            await call_off_loop(lambda: self._trusted(SceneManager).update(id=made["scene"].id, background_url=background))
         return await call_off_loop(self._map_out, body, campaign, made)
 
     def _map_place(self, body: LocationMapRequest) -> tuple[Any, Any]:
@@ -2061,7 +2062,9 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         from zephyrex.extensions.cloud.EXT_Cloud import EXT_Cloud  # type: ignore[import-not-found]
 
         try:
-            asset = await call_off_loop(AssetManager(requester_id=str(self.requester.id), model_registry=self.model_registry).get, id=asset_id)
+            asset = await call_off_loop(
+                lambda: AssetManager(requester_id=str(self.requester.id), model_registry=self.model_registry).get(id=asset_id)
+            )
         except HTTPException:
             raise HTTPException(status_code=422, detail={"message": "No uploaded picture by that id is yours to use"}) from None
         if not str(asset.content_type or "").startswith("image/"):

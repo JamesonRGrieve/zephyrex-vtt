@@ -119,7 +119,7 @@ class RPGTableExtension(AbstractStaticExtension):
         if (name is None) == (formula is None):
             raise HTTPException(status_code=422, detail={"message": "Give either a test's name or a formula"})
         seats = await call_off_loop(
-            cls.as_requester(TableSeatManager, requester_id).list, conversation_id=table_conversation_id, person_id=person_id
+            lambda: cls.as_requester(TableSeatManager, requester_id).list(conversation_id=table_conversation_id, person_id=person_id)
         )
         if not seats:
             raise HTTPException(status_code=422, detail={"message": "That character isn't seated at this table"})
@@ -146,7 +146,8 @@ class RPGTableExtension(AbstractStaticExtension):
             result = await RPGDiceExtension.roll(requester_id, formula or "")
             text = f"Rolled {result['formula']}: {result['total']}"
         line = await call_off_loop(
-            cls.as_requester(TableLineManager, requester_id).create,
-            conversation_id=table_conversation_id, seat_id=seats[0].id, text=text, channel="ooc",
+            lambda: cls.as_requester(TableLineManager, requester_id).create(
+                conversation_id=table_conversation_id, seat_id=seats[0].id, text=text, channel="ooc"
+            )
         )
         return {"result": result, "line": _row(line)}
