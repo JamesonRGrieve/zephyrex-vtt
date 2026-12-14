@@ -227,7 +227,9 @@ def test_out_of_a_fight_a_character_lists_its_spells_slots_features_and_tools(se
     assert (word["level"], word["castable"], word["slot_levels"], word["resolves"]) == (1, True, [1], "heal")
     # A level 1 Wizard: two 1st-level slots, none spent yet in this fight's tests.
     assert got["slots"] == {"1": {"max": 2, "left": 2}} and got["pact"] is None
-    assert got["encounter_id"] == fight["encounter"], "a fight they're in: its turn's choices are combat_options'"
+    # The fight they're in, if it isn't over (an earlier test's cantrip may have ended the fixture's).
+    current = _run(RPGCombatExtension.current_encounter(fight["gm"], fight["campaign"]["id"]))
+    assert got["encounter_id"] == (None if current is None else current["id"]), "its turn's choices are combat_options'"
     tools = {one["slug"]: one for one in got["tools"]}
     assert tools["thieves-tools"] == {"slug": "thieves-tools", "name": "Thieves' Tools", "ability": "dexterity", "proficient": False}
     assert all(one["uses"] is None for one in got["features"]), "uses aren't tracked yet"

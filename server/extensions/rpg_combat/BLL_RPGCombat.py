@@ -805,7 +805,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         encounter_id = None
         for encounter in self._trusted(EncounterManager).list(campaign_id=campaign.id) or []:
             if encounter.status != "ended" and any(
-                one.person_id == person_id for one in self._trusted(CombatantManager).list(encounter_id=encounter.id)
+                str(one.person_id) == str(person_id) for one in self._trusted(CombatantManager).list(encounter_id=encounter.id)
             ):
                 encounter_id = str(encounter.id)
                 break
