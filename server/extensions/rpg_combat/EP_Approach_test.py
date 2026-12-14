@@ -227,7 +227,10 @@ def test_options_search_the_ground_once_and_read_the_trait_table_once_however_ma
     assert set(sword["approach_targets"]) == set(guards), "every Guard is out of reach, and a move brings each closer"
     assert set(sword["outcomes"]) == set(guards)
     assert len(searches) == 1, f"one search for {len(guards)} targets, not {len(searches)}"
-    assert len(listings) == 1, f"the trait table read once, not {len(listings)} times"
+    # The operator, 2026-12-14 ("Fix the trait table problem"): no longer the whole table even once; each
+    # read names its traits by id (a sheet's own), at most one per combatant whose sheet is read.
+    assert listings and all(one.get("filters") for one in listings), listings
+    assert len(listings) <= 1 + len(guards), f"{len(listings)} trait reads for {1 + len(guards)} combatants"
 
     current = _run(RPGCombatExtension.current_encounter(str(gm.id), campaign["id"]))
     shown = {one["person_id"]: (one["hp"], one["hp_max"]) for one in current["combatants"]}

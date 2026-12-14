@@ -722,12 +722,24 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         return [float(row.value) for row in self._person_rows(person_id, trait_id) if row.value is not None and _live(row)]
 
     @staticmethod
-    def _named_like(manager: Any, name: str) -> list[Any]:
-        """A filter for traits whose name could be ``@name`` (stat_name collapses each run of other
-        characters to one underscore, so each underscore matches any run); the caller checks exactly."""
+    def _named(manager: Any, name: str, **scope: Any) -> list[Any]:
+        """The traits (in ``scope``: a campaign's, a system's) ``@name`` can mean, read by name, never
+        the scope's whole table: the name with its underscores as spaces, case aside ("Sleight of
+        Hand"), else the slug with them as hyphens ("thieves-tools"), else, for a name neither spells
+        (stat_name drops other characters too), the scope's whole list as before. The framework's
+        ilike takes % and _ literally, so each read is an exact, case-blind match; the caller checks
+        stat_name exactly."""
         from zephyrex.logic.AbstractLogicManager.models import FieldComparison
 
-        return [FieldComparison(manager.Model, "name", "ilike", "%" + name.replace("_", "%") + "%")]
+        spaced = FieldComparison(manager.Model, "name", "ilike", name.replace("_", " "))
+        found = list(manager.list(filters=[spaced], **scope) or [])
+        if any(stat_name(trait.name or "") == name for trait in found):
+            return found
+        slugged = FieldComparison(manager.Model, "slug", "in", sorted({name.replace("_", "-"), name}))
+        found = list(manager.list(filters=[slugged], **scope) or [])
+        if any(stat_name(trait.name or "") == name for trait in found):
+            return found
+        return list(manager.list(**scope) or [])
 
     def _trait_for(self, name: str, campaign: Any, gm: bool) -> Any:
         """The trait ``@name`` means in this campaign: the campaign's own over its system's template.
@@ -744,7 +756,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
             traits = self._trusted(TraitManager)
             named = [
                 trait
-                for trait in traits.list(filters=self._named_like(traits, name), campaign_id=campaign.id) or []
+                for trait in self._named(traits, name, campaign_id=campaign.id)
                 if stat_name(trait.name or "") == name and (gm or self._readable(TraitManager, trait.id))
             ]
             if not named and self.system_id_of(campaign) is not None:
@@ -769,7 +781,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         traits = self._trusted(TraitManager)
         candidates = [
             trait
-            for trait in traits.list(filters=self._named_like(traits, name), game_system_id=self.system_id_of(campaign)) or []
+            for trait in self._named(traits, name, game_system_id=self.system_id_of(campaign))
             if trait.campaign_id is None and stat_name(trait.name or "") == name
         ]
         if not candidates:
