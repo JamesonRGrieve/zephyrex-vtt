@@ -319,6 +319,7 @@ class PregenOut(PlainModel):
     abilities: dict[str, int] = Field(default_factory=dict, description="The standard array as the SRD places it for the class")
     saves: list[str] = Field(default_factory=list)
     skills: list[str] = Field(default_factory=list, description="Skills granted outright (proficient)")
+    tools: list[str] = Field(default_factory=list, description="Tools granted outright (proficient), by the pack's tool slugs")
     features: list[str] = Field(default_factory=list, description="The granted features and spells, by name")
     hp: Optional[int] = Field(None, description="Level-1 hit points from these scores (before any open ability increase)")
     gaps: list[PregenGapOut] = Field(default_factory=list, description="Choices the rules leave open that the pregen's data doesn't settle")
@@ -844,7 +845,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         by_slug = {
             (trait.kind, trait.slug): trait.id
             for trait in traits.list(game_system_id=system.id)
-            if trait.campaign_id is None and trait.kind in ("characteristic", "skill", "resource", "save") and trait.slug
+            if trait.campaign_id is None and trait.kind in ("characteristic", "skill", "resource", "save", "tool") and trait.slug
         }
         rows = self._trusted(PersonTraitManager)
         existing = rows.list(person_id=person.id)
@@ -873,6 +874,8 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         for slug in result.saves:
             if ("save", f"{slug}-save") in by_slug:
                 wanted.append({"trait_id": by_slug[("save", f"{slug}-save")], "rank": 1})
+        # The class's and background's tool proficiencies (rpg_traits 009: one "tool" template per tool).
+        wanted += [{"trait_id": by_slug[("tool", slug)], "rank": 1} for slug in result.tools if ("tool", slug) in by_slug]
         # Combat and rest read these (rpg_combat): the hit points, the Proficiency Bonus and the level built to.
         resources = {
             "hit-points": result.hp,
@@ -926,7 +929,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         by_slug = {
             (trait.kind, trait.slug): trait.id
             for trait in self._trusted(TraitManager).list(game_system_id=system.id)
-            if trait.campaign_id is None and trait.kind in ("characteristic", "skill", "resource", "save") and trait.slug
+            if trait.campaign_id is None and trait.kind in ("characteristic", "skill", "resource", "save", "tool") and trait.slug
         }
         rows = self._trusted(PersonTraitManager)
         existing = list(rows.list(filters=[rows.DB.deleted_at.is_(None)], person_id=person.id))
@@ -966,6 +969,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
             ]
         wanted += [{"trait_id": by_slug[("skill", slug)], "rank": 1} for slug in result.skills if ("skill", slug) in by_slug]
         wanted += [{"trait_id": by_slug[("save", f"{slug}-save")], "rank": 1} for slug in result.saves if ("save", f"{slug}-save") in by_slug]
+        wanted += [{"trait_id": by_slug[("tool", slug)], "rank": 1} for slug in result.tools if ("tool", slug) in by_slug]
         resources = {
             "hit-points": result.hp,
             "proficiency-bonus": proficiency_bonus(pack, result.level) if pack.get("proficiency") else None,
@@ -1012,6 +1016,13 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
             {"trait_id": by_slug[("save", f"{slug}-save")], "rank": 1}
             for slug in result.saves
             if ("save", f"{slug}-save") in by_slug and str(by_slug[("save", f"{slug}-save")]) not in held
+        ]
+        # And its tool proficiencies, likewise fixed by its class and background (Zephyrex RPG scen203:
+        # a rogue's lock-pick had no Proficiency Bonus).
+        missing += [
+            {"trait_id": by_slug[("tool", slug)], "rank": 1}
+            for slug in result.tools
+            if ("tool", slug) in by_slug and str(by_slug[("tool", slug)]) not in held
         ]
         # Only the spells: an authored sheet's features may be its own records under their own names,
         # and the module's copies beside them would be doubles. Its note's spells it has none of.
@@ -1089,6 +1100,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
             abilities=result.abilities,
             saves=result.saves,
             skills=result.skills,
+            tools=result.tools,
             features=[name for _, name in feature_ids],
             hp=result.hp,
             gaps=[PregenGapOut(what=gap.what, detail=gap.detail) for gap in result.gaps],

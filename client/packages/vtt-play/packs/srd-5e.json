@@ -17708,6 +17708,296 @@
       "uuid": "Compendium.dnd5e.equipment24.Item.phbarmShield0000"
     }
   ],
+  "tools": [
+    {
+      "slug": "alchemists-supplies",
+      "name": "Alchemist's Supplies",
+      "key": "alchemist",
+      "ability": "intelligence",
+      "category": "artisan",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulAlchemists"
+    },
+    {
+      "slug": "brewers-supplies",
+      "name": "Brewer's Supplies",
+      "key": "brewer",
+      "ability": "intelligence",
+      "category": "artisan",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulBrewersSup"
+    },
+    {
+      "slug": "calligraphers-supplies",
+      "name": "Calligrapher's Supplies",
+      "key": "calligrapher",
+      "ability": "dexterity",
+      "category": "artisan",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulCalligraph"
+    },
+    {
+      "slug": "carpenters-tools",
+      "name": "Carpenter's Tools",
+      "key": "carpenter",
+      "ability": "strength",
+      "category": "artisan",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulCarpenters"
+    },
+    {
+      "slug": "cartographers-tools",
+      "name": "Cartographer's Tools",
+      "key": "cartographer",
+      "ability": "wisdom",
+      "category": "artisan",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulCartograph"
+    },
+    {
+      "slug": "cobblers-tools",
+      "name": "Cobbler's Tools",
+      "key": "cobbler",
+      "ability": "dexterity",
+      "category": "artisan",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulCobblersTo"
+    },
+    {
+      "slug": "cooks-utensils",
+      "name": "Cook's Utensils",
+      "key": "cook",
+      "ability": "wisdom",
+      "category": "artisan",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulCooksUtens"
+    },
+    {
+      "slug": "glassblowers-tools",
+      "name": "Glassblower's Tools",
+      "key": "glassblower",
+      "ability": "intelligence",
+      "category": "artisan",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulGlassblowe"
+    },
+    {
+      "slug": "jewelers-tools",
+      "name": "Jeweler's Tools",
+      "key": "jeweler",
+      "ability": "intelligence",
+      "category": "artisan",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulJewelersTo"
+    },
+    {
+      "slug": "leatherworkers-tools",
+      "name": "Leatherworker's Tools",
+      "key": "leatherworker",
+      "ability": "dexterity",
+      "category": "artisan",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulLeatherwor"
+    },
+    {
+      "slug": "masons-tools",
+      "name": "Mason's Tools",
+      "key": "mason",
+      "ability": "strength",
+      "category": "artisan",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulMasonsTool"
+    },
+    {
+      "slug": "painters-supplies",
+      "name": "Painter's Supplies",
+      "key": "painter",
+      "ability": "wisdom",
+      "category": "artisan",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulPaintersSu"
+    },
+    {
+      "slug": "potters-tools",
+      "name": "Potter's Tools",
+      "key": "potter",
+      "ability": "intelligence",
+      "category": "artisan",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulPottersToo"
+    },
+    {
+      "slug": "smiths-tools",
+      "name": "Smith's Tools",
+      "key": "smith",
+      "ability": "strength",
+      "category": "artisan",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulSmithsTool"
+    },
+    {
+      "slug": "tinkers-tools",
+      "name": "Tinker's Tools",
+      "key": "tinker",
+      "ability": "dexterity",
+      "category": "artisan",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulTinkersToo"
+    },
+    {
+      "slug": "weavers-tools",
+      "name": "Weaver's Tools",
+      "key": "weaver",
+      "ability": "dexterity",
+      "category": "artisan",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulWeaversToo"
+    },
+    {
+      "slug": "woodcarvers-tools",
+      "name": "Woodcarver's Tools",
+      "key": "woodcarver",
+      "ability": "dexterity",
+      "category": "artisan",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulWoodcarver"
+    },
+    {
+      "slug": "disguise-kit",
+      "name": "Disguise Kit",
+      "key": "disg",
+      "ability": "charisma",
+      "category": "other",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulDisguiseKi"
+    },
+    {
+      "slug": "forgery-kit",
+      "name": "Forgery Kit",
+      "key": "forg",
+      "ability": "dexterity",
+      "category": "other",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulForgeryKit"
+    },
+    {
+      "slug": "dice",
+      "name": "Dice",
+      "key": "dice",
+      "ability": "wisdom",
+      "category": "gaming-set",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbgstDice000000"
+    },
+    {
+      "slug": "dragonchess",
+      "name": "Dragonchess",
+      "key": "chess",
+      "ability": "wisdom",
+      "category": "gaming-set",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbgstDragonches"
+    },
+    {
+      "slug": "playing-cards",
+      "name": "Playing Cards",
+      "key": "card",
+      "ability": "wisdom",
+      "category": "gaming-set",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbgstPlayingcar"
+    },
+    {
+      "slug": "herbalism-kit",
+      "name": "Herbalism Kit",
+      "key": "herb",
+      "ability": "intelligence",
+      "category": "other",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulHerbalismK"
+    },
+    {
+      "slug": "bagpipes",
+      "name": "Bagpipes",
+      "key": "bagpipes",
+      "ability": "charisma",
+      "category": "musical-instrument",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbmusBagpipes00"
+    },
+    {
+      "slug": "drum",
+      "name": "Drum",
+      "key": "drum",
+      "ability": "charisma",
+      "category": "musical-instrument",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbmusDrum000000"
+    },
+    {
+      "slug": "dulcimer",
+      "name": "Dulcimer",
+      "key": "dulcimer",
+      "ability": "charisma",
+      "category": "musical-instrument",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbmusDulcimer00"
+    },
+    {
+      "slug": "flute",
+      "name": "Flute",
+      "key": "flute",
+      "ability": "charisma",
+      "category": "musical-instrument",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbmusFlute00000"
+    },
+    {
+      "slug": "horn",
+      "name": "Horn",
+      "key": "horn",
+      "ability": "charisma",
+      "category": "musical-instrument",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbmusHorn000000"
+    },
+    {
+      "slug": "lute",
+      "name": "Lute",
+      "key": "lute",
+      "ability": "charisma",
+      "category": "musical-instrument",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbmusLute000000"
+    },
+    {
+      "slug": "lyre",
+      "name": "Lyre",
+      "key": "lyre",
+      "ability": "charisma",
+      "category": "musical-instrument",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbmusLyre000000"
+    },
+    {
+      "slug": "pan-flute",
+      "name": "Pan Flute",
+      "key": "panflute",
+      "ability": "charisma",
+      "category": "musical-instrument",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbmusPanflute00"
+    },
+    {
+      "slug": "shawm",
+      "name": "Shawm",
+      "key": "shawm",
+      "ability": "charisma",
+      "category": "musical-instrument",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbmusShawm00000"
+    },
+    {
+      "slug": "viol",
+      "name": "Viol",
+      "key": "viol",
+      "ability": "charisma",
+      "category": "musical-instrument",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbmusViol000000"
+    },
+    {
+      "slug": "navigators-tools",
+      "name": "Navigator's Tools",
+      "key": "navg",
+      "ability": "wisdom",
+      "category": "other",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulNavigators"
+    },
+    {
+      "slug": "poisoners-kit",
+      "name": "Poisoner's Kit",
+      "key": "pois",
+      "ability": "intelligence",
+      "category": "other",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulPoisonersK"
+    },
+    {
+      "slug": "thieves-tools",
+      "name": "Thieves' Tools",
+      "key": "thief",
+      "ability": "dexterity",
+      "category": "other",
+      "uuid": "Compendium.dnd5e.equipment24.Item.phbtulThievesToo"
+    }
+  ],
   "unarmed_strike": {
     "slug": "unarmed-strike",
     "name": "Unarmed Strike",

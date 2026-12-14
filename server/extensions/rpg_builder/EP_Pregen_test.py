@@ -64,7 +64,7 @@ def _bundle() -> dict[str, Any]:
         _document("Compendium.dnd5e.origins24.Item.phbbgAcolyte0000", "Acolyte", "background", {
             "advancement": [
                 {"type": "AbilityScoreImprovement", "level": 0, "title": "Background Ability Score Improvement", "configuration": {"points": 3, "cap": 2, "locked": ["str", "dex", "con"]}},
-                {"type": "Trait", "level": 0, "title": "Background Proficiencies", "configuration": {"grants": ["skills:ins", "skills:rel"], "choices": []}},
+                {"type": "Trait", "level": 0, "title": "Background Proficiencies", "configuration": {"grants": ["tool:art:calligrapher", "skills:ins", "skills:rel"], "choices": []}},
                 {"type": "ItemGrant", "level": 0, "title": "Background Feat", "configuration": {"items": [{"uuid": "Compendium.dnd5e.feats24.Item.phbftMagicInitia", "optional": False}]}},
             ],
             "startingEquipment": [{"type": "AND", "group": ""}],
@@ -106,6 +106,7 @@ def test_a_dry_run_reports_the_sheet_and_every_open_choice_and_writes_nothing(se
     assert got["built"] and got["written"] == 0 and not got["has_sheet"]
     assert got["abilities"] == {"strength": 15, "dexterity": 14, "constitution": 13, "intelligence": 8, "wisdom": 10, "charisma": 12}
     assert got["saves"] == ["strength", "constitution"] and got["skills"] == ["insight", "religion"]
+    assert got["tools"] == ["calligraphers-supplies"], "the background's tool (Zephyrex RPG scen203)"
     assert sorted(got["features"]) == ["Magic Initiate", "Second Wind"] and got["hp"] == 11
     assert {gap["what"] for gap in got["gaps"]} == {"class", "background", "species", "equipment"}
     rows = PersonTraitManager(requester_id=env("ROOT_ID"), model_registry=world["registry"])
@@ -115,7 +116,7 @@ def test_a_dry_run_reports_the_sheet_and_every_open_choice_and_writes_nothing(se
 def test_a_build_writes_the_sheet_once_and_a_rebuild_needs_replace(server: TestClient, world: dict[str, Any]) -> None:
     first = _build(server, world["owner"], world["current"]["id"])
     assert first.status_code == 200, first.text
-    assert first.json()["pregen"]["written"] == 3 + 2 + 6 + 2 + 2 + 3  # origins, features, abilities, skills, saves, HP, PB and Level
+    assert first.json()["pregen"]["written"] == 3 + 2 + 6 + 2 + 2 + 1 + 3  # origins, features, abilities, skills, saves, the tool, HP, PB and Level
     registry = world["registry"]
     rows = PersonTraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
     traits = TraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
@@ -123,7 +124,7 @@ def test_a_build_writes_the_sheet_once_and_a_rebuild_needs_replace(server: TestC
     held = {traits.get(id=row.trait_id).slug: row for row in rows.list(filters=live, person_id=world["current"]["id"])}
     # The pregen's owner lists the sheet through the generic route: the rows are theirs, not the system's.
     own = server.get("/v1/person_trait", params={"person_id": world["current"]["id"], "limit": 50}, headers=_headers(world["owner"]))
-    assert own.status_code == 200 and len(own.json()["person_traits"]) == 18, own.text
+    assert own.status_code == 200 and len(own.json()["person_traits"]) == 19, own.text
     assert held["strength"].value == 15 and held["religion"].rank == 1 and "fighter" in held
     assert held["strength-save"].rank == 1 and held["constitution-save"].rank == 1 and "dexterity-save" not in held, "the Fighter's saving throws"
 
@@ -131,7 +132,7 @@ def test_a_build_writes_the_sheet_once_and_a_rebuild_needs_replace(server: TestC
     assert again.status_code == 422 and "already has a sheet" in again.text
     replaced = _build(server, world["owner"], world["current"]["id"], replace=True)
     assert replaced.status_code == 200 and replaced.json()["pregen"]["has_sheet"]
-    assert len(list(rows.list(filters=live, person_id=world["current"]["id"]))) == 18
+    assert len(list(rows.list(filters=live, person_id=world["current"]["id"]))) == 19
 
 
 def test_another_edition_is_reported_not_built(server: TestClient, world: dict[str, Any]) -> None:
@@ -255,24 +256,24 @@ def test_an_out_of_the_box_scenarios_pregen_sheet_is_the_instances(server: TestC
     rows = PersonTraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
     live = [rows.DB.deleted_at.is_(None)]
     before = {row.id for row in rows.list(filters=live, person_id=brann["id"])}
-    assert len(before) == 18, "17 and the Level"
+    assert len(before) == 19, "18 and the Level"
 
     _make_the_instances(registry, CampaignManager, scenario["id"])
     _make_the_instances(registry, PersonManager, brann["id"])
     system = BuilderManager(requester_id=str(env("SYSTEM_ID")), model_registry=registry)
     looked = system.build_pregen_for(PregenRequest(person_id=brann["id"], dry_run=True))
-    assert looked.system_level and looked.adopted == 18 and looked.written == 0
+    assert looked.system_level and looked.adopted == 19 and looked.written == 0
     assert all(str(row.created_by_user_id) == str(owner.id) for row in rows.list(filters=live, person_id=brann["id"])), "a dry run writes nothing"
     adopted = system.build_pregen_for(PregenRequest(person_id=brann["id"]))
-    assert adopted.adopted == 18 and adopted.written == 0
+    assert adopted.adopted == 19 and adopted.written == 0
     after = rows.list(filters=live, person_id=brann["id"])
     assert {row.id for row in after} == before, "the same rows, taken over in place"
     assert {str(row.created_by_user_id) for row in after} == {str(env("TEMPLATE_ID"))}
     seen = server.get("/v1/person_trait", params={"person_id": brann["id"], "limit": 50}, headers=_headers(reader))
-    assert seen.status_code == 200 and len(seen.json()["person_traits"]) == 18, seen.text
+    assert seen.status_code == 200 and len(seen.json()["person_traits"]) == 19, seen.text
 
     rebuilt = system.build_pregen_for(PregenRequest(person_id=brann["id"], replace=True))
-    assert rebuilt.written == 18 and rebuilt.adopted == 0
+    assert rebuilt.written == 19 and rebuilt.adopted == 0
     assert {str(row.created_by_user_id) for row in rows.list(filters=live, person_id=brann["id"])} == {str(env("TEMPLATE_ID"))}
     # An account's own scenario still builds as that account, and a stranger still can't.
     assert _build(server, reader, brann["id"], dry_run=True).status_code == 404
@@ -398,7 +399,7 @@ def test_fill_keeps_an_authored_sheet_and_adds_only_its_level_and_kit(server: Te
     _create(server, owner, "person_trait", person_id=pip["id"], trait_id=template("characteristic", "strength"), value=18)
 
     dry = _build(server, owner, pip["id"], fill=True, dry_run=True).json()["pregen"]
-    assert dry["written"] == 4 and dry["granted"] == ["Chain Mail"], "Level, Proficiency Bonus and the two saves, and the kit, would be added"
+    assert dry["written"] == 5 and dry["granted"] == ["Chain Mail"], "Level, Proficiency Bonus, the two saves and the tool, and the kit, would be added"
     got = _build(server, owner, pip["id"], fill=True)
     assert got.status_code == 200, got.text
     assert got.json()["pregen"]["granted"] == ["Chain Mail"]
@@ -437,17 +438,18 @@ def test_a_character_made_step_by_step_is_finished_from_its_choices(server: Test
 
     dry = _finish(server, player, garrow["id"], dry_run=True)
     assert dry.status_code == 200, dry.text
-    assert dry.json()["pregen"]["written"] == 2 + 6 + 2 + 2 + 3, "features, abilities, skills, saves, HP, PB and Level"
+    assert dry.json()["pregen"]["written"] == 2 + 6 + 2 + 2 + 1 + 3, "features, abilities, skills, saves, the tool, HP, PB and Level"
     got = _finish(server, player, garrow["id"])
     assert got.status_code == 200, got.text
     built = got.json()["pregen"]
     assert (built["class_name"], built["background"], built["species"], built["level"]) == ("Fighter", "Acolyte", "Human", 1)
-    assert built["built"] and built["written"] == 15 and built["hp"] == 11 and built["granted"] == ["Chain Mail"]
+    assert built["built"] and built["written"] == 16 and built["hp"] == 11 and built["granted"] == ["Chain Mail"]
     assert built["abilities"]["strength"] == 15 and sorted(built["features"]) == ["Magic Initiate", "Second Wind"]
     traits = TraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
     rows = PersonTraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
     held = {traits.get(id=row.trait_id).slug: row for row in rows.list(filters=[rows.DB.deleted_at.is_(None)], person_id=garrow["id"])}
     assert held["hit-points"].value == 11 and held["strength"].value == 15 and held["religion"].rank == 1 and "fighter" in held
+    assert held["calligraphers-supplies"].rank == 1, "the background's tool, at rank 1"
     again = _finish(server, player, garrow["id"]).json()["pregen"]
     assert (again["written"], again["granted"]) == (0, []), "nothing twice"
     assert _finish(server, stranger, garrow["id"]).status_code == 404
@@ -470,7 +472,7 @@ def test_finishing_keeps_a_characters_own_scores_and_builds_nothing_half_chosen(
         rows.create(person_id=ida["id"], trait_id=score(slug), value=value)
     _origins(registry, fifth.id, ida["id"], "Fighter", "Acolyte", "Human")
     got = _finish(server, owner, ida["id"]).json()["pregen"]
-    assert got["abilities"] == rolled and got["hp"] == 13 and got["written"] == 2 + 2 + 2 + 3
+    assert got["abilities"] == rolled and got["hp"] == 13 and got["written"] == 2 + 2 + 2 + 1 + 3
     live = [rows.DB.deleted_at.is_(None)]
     held = {str(row.trait_id): row.value for row in rows.list(filters=live, person_id=ida["id"])}
     assert held[score("strength")] == 17, "its own score kept"

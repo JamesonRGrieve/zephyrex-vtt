@@ -87,6 +87,8 @@ def test_the_rules_fix_scores_saves_skills_features_and_hp_and_report_every_open
     assert got.saves == ["strength", "constitution"]
     # The background's skills outright; the multiclass-only set is not the character's.
     assert got.skills == ["insight", "religion"]
+    # And its tool outright (tool:art:calligrapher: the pack's tool keyed "calligrapher"; Zephyrex RPG scen203).
+    assert got.tools == [next(one["slug"] for one in PACK["tools"] if one["key"] == "calligrapher")] == ["calligraphers-supplies"]
     # Level-1 grants only (Action Surge is level 2).
     assert got.features == ["F-second-wind", "F-magic-initiate", "F-darkvision"]
     assert got.hp == 10 + 1  # d10 + the Constitution modifier of 13

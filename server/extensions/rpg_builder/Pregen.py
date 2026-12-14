@@ -69,6 +69,7 @@ class Plan:
     abilities: dict[str, int] = field(default_factory=dict)  # characteristic slug → score
     saves: list[str] = field(default_factory=list)  # characteristic slugs
     skills: list[str] = field(default_factory=list)  # skill slugs, proficient
+    tools: list[str] = field(default_factory=list)  # tool slugs, proficient (the pack's tools, by the grant's key)
     hp: Optional[int] = None
     gaps: list[Gap] = field(default_factory=list)
     # What the character starts carrying: the class's and background's option A (the pack's
@@ -247,6 +248,7 @@ def plan(
 
     abilities = {one["short"].lower(): one["slug"] for one in pack["characteristics"]}
     skills = {one["key"]: one["slug"] for one in pack["skills"] if one.get("key")}
+    tools = {one["key"]: one["slug"] for one in pack.get("tools") or [] if one.get("key")}
     klass = chosen.get("class")
     if scores:
         result.abilities = {slug: int(score) for slug, score in scores.items()}
@@ -275,6 +277,9 @@ def plan(
                         result.skills.append(skills[key])
                     elif family == "saves" and key in abilities:
                         result.saves.append(abilities[key])
+                    elif family == "tool" and key.rsplit(":", 1)[-1] in tools:
+                        # tool:thief, tool:art:calligrapher: the last part is the tool's own key.
+                        result.tools.append(tools[key.rsplit(":", 1)[-1]])
                 for choice in config.get("choices") or []:
                     pool = ", ".join(choice.get("pool") or [])
                     result.gaps.append(Gap(kind, f"{document.name} › {title}: choose {choice.get('count')} of {pool}"))
@@ -343,6 +348,7 @@ def plan(
         result.equipment.extend(bought)
     result.saves = list(dict.fromkeys(result.saves))
     result.skills = list(dict.fromkeys(result.skills))
+    result.tools = list(dict.fromkeys(result.tools))
     result.features = list(dict.fromkeys(result.features))
     if klass is not None and result.abilities:
         die = str(((klass.data or {}).get("hd") or {}).get("denomination") or "")

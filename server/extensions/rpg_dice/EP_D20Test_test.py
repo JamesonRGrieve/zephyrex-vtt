@@ -155,3 +155,22 @@ def test_a_d20_test_has_no_degrees_and_a_natural_20_or_1_is_reported_but_decides
     monkeypatch.setattr(BLL_RPGDice, "live_draw", lambda sides: 12)
     plain = _test(world["player"], world["fighter"], "strength")
     assert plain["natural_roll"] is None and plain["degrees"] is None
+
+
+def test_a_tool_check_uses_the_tools_ability_and_adds_proficiency_when_held(server: TestClient, world: dict[str, Any]) -> None:
+    """Zephyrex RPG, scen203: Fennick, a level 1 rogue, picked locks as plain Dexterity checks (+2), where
+    his class's Thieves' Tools proficiency should add his Proficiency Bonus (+4). A tool is named by its
+    pack slug; its template (rpg_traits 009) held at rank 1 adds the Proficiency Bonus."""
+    gm = world["gm"]
+    dnd = {one["slug"]: one for one in asyncio.run(RPGSystemsExtension.game_systems(str(gm.id)))}["srd-5e"]["id"]
+    rogue = _create(server, gm, "person", name="Fennick", kind="pc", user_id=world["player"].id, campaign_id=world["campaign"]["id"])
+    for slug, fields in (("dexterity", {"value": 14}), ("level", {"value": 1})):
+        _create(server, gm, "person_trait", person_id=rogue["id"], trait_id=_template(server, gm, dnd, slug), **fields)
+    offered = {one["slug"]: one for one in asyncio.run(RPGDiceExtension.test_options(str(gm.id), rogue["id"]))["tools"]}
+    assert offered["thieves-tools"]["characteristic"] == "dexterity" and offered["thieves-tools"]["name"] == "Thieves' Tools"
+    untrained = _test(gm, rogue, "thieves-tools")
+    assert (untrained["kind"], untrained["skill_rank"], untrained["total"] - untrained["roll"]) == ("tool", None, 2)
+    _create(server, gm, "person_trait", person_id=rogue["id"], trait_id=_template(server, gm, dnd, "thieves-tools"), rank=1)
+    picked = _test(gm, rogue, "thieves-tools", difficulty="medium")
+    assert (picked["kind"], picked["skill_rank"], picked["target"]) == ("tool", 1, 15)
+    assert picked["total"] == picked["roll"] + 2 + 2, "Dexterity +2 and Proficiency Bonus +2"

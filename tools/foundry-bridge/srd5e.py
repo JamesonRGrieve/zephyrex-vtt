@@ -427,6 +427,38 @@ def armor(root: Path) -> list[dict[str, Any]]:
     return found
 
 
+def tools(root: Path, abilities: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The SRD's tools (the 2024 equipment pack's tools: artisan's and the others): the ability a
+    check with it uses, and the key a class's or background's Trait advancement grants it by
+    ("tool:thief", read by rpg_builder's Pregen from the module's own documents), for a tool check
+    (rpg_dice) and the proficiencies a character starts with."""
+    short = {one["short"].lower(): one["slug"] for one in abilities}
+    base = root / "packs" / "_source" / "equipment24" / "tools"
+    found = []
+    for path in sorted(base.rglob("*.yml")):
+        if path.name == "_folder.yml":
+            continue
+        document = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        system = document.get("system") or {}
+        key = (system.get("type") or {}).get("baseItem")
+        ability = short.get(str(system.get("ability") or ""))
+        if not key or ability is None:
+            continue
+        found.append(
+            {
+                "slug": system.get("identifier") or path.stem,
+                "name": document["name"],
+                "key": key,
+                "ability": ability,
+                "category": path.parent.name,
+                "uuid": f"Compendium.dnd5e.equipment24.Item.{document['_id']}",
+            }
+        )
+    if not any(one["key"] == "thief" for one in found):
+        raise RulesTextError("the equipment pack no longer holds the SRD's tools as the pack reads them")
+    return found
+
+
 def _natural(document: dict[str, Any]) -> Optional[dict[str, Any]]:
     """A creature's natural weapon (a Slam, a Bite, a Claw) as the pack's weapon: melee or ranged as its
     attack states (else by whether it has a long range), its damage, range and ability."""
@@ -1166,6 +1198,8 @@ def test_pack(root: Path) -> dict[str, Any]:
         "weapons": weapons(root),
         # The SRD's armor and shield, with their prices (rpg_builder: what starting gold buys).
         "armor": armor(root),
+        # The SRD's tools, each check's ability and its proficiency key (rpg_dice, rpg_builder).
+        "tools": tools(root, abilities),
         # The Unarmed Strike any creature can make, beside whatever it carries (rpg_combat).
         "unarmed_strike": unarmed_strike(root),
         # Creature sizes, smallest first (rpg_combat: a grapple or shove only on one at most a size larger).

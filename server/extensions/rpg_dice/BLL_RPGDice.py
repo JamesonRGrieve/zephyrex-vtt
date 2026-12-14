@@ -420,7 +420,7 @@ class TestOut(PlainModel):
     system: str
     name: str
     specialisation: Optional[str] = None
-    kind: Literal["characteristic", "skill"]
+    kind: Literal["characteristic", "skill", "tool"]
     characteristic: StatOut
     skill_rank: Optional[int]
     trained: bool
@@ -507,6 +507,9 @@ class TestOptionsOut(PlainModel):
     system: str
     characteristics: list[TestOptionOut]
     skills: list[TestOptionOut]
+    tools: list[TestOptionOut] = Field(
+        default_factory=list, description="The pack's tools a check can name (its slug, as test's name), each with its ability; none in a pack without tools"
+    )
     difficulties: list[DifficultyOut]
     default_difficulty: str
     # Whether the character has a sheet under this pack (any of its characteristics set); without one
@@ -989,6 +992,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
                 )
                 for one in pack["skills"]
             ],
+            tools=[TestOptionOut(slug=one["slug"], name=one["name"], characteristic=one["ability"]) for one in pack.get("tools") or []],
             difficulties=[
                 DifficultyOut(slug=slug, modifier=0, dc=value)
                 if pack["test"]["kind"] == "d20-over"
@@ -1035,7 +1039,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
                 "characteristics"
                 if kind in SHEET_CHARACTERISTICS
                 else "skills"
-                if kind in ("skill", "save")
+                if kind in ("skill", "save", "tool")
                 else "resources"
                 if kind == "resource"
                 else "origins"
@@ -1153,7 +1157,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
             system=pack["system"],
             name=body.name,
             specialisation=None,
-            kind="skill" if skill else "characteristic",
+            kind=("tool" if "ability" in skill else "skill") if skill else "characteristic",
             characteristic=stat,
             skill_rank=rank,
             trained=skill is None or rank is not None,
@@ -1312,8 +1316,12 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         person, campaign, gm = self._character(body.person_id)
         pack = self._pack_for(campaign)
         skills = {one["slug"]: one for one in pack["skills"]}
+        # A tool check (Zephyrex RPG scen203: a rogue's lock-pick was a plain Dexterity check): the tool's
+        # ability, and its Proficiency Bonus where the sheet holds the tool (rpg_traits 009), read as a
+        # skill's rank is.
+        tools = {one["slug"]: {**one, "characteristic": one["ability"], "specialist": False} for one in pack.get("tools") or []}
         characteristics = {one["slug"]: one for one in pack["characteristics"]}
-        skill = skills.get(body.name)
+        skill = skills.get(body.name) or tools.get(body.name)
         characteristic = characteristics.get(skill["characteristic"] if skill else body.name)
         if characteristic is None:
             raise HTTPException(
