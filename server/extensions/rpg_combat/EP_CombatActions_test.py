@@ -172,7 +172,7 @@ def test_stances_come_from_each_ones_dispositions_and_change_mid_fight(server: T
     assert player.value.status_code == 404
 
 
-def test_attacking_someone_who_isnt_an_enemy_makes_them_enemies_both_ways(server: TestClient) -> None:
+def test_attacking_someone_who_isnt_an_enemy_makes_them_enemies_both_ways(server: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     """Zephyrex RPG, scen199: a player character stabbed a neutral NPC, and on the NPC's turns its
     combat_options never named the attacker as a hostile target, so it never fought back. The first
     blow makes the two enemies, both ways, and says so; a blow between enemies changes nothing."""
@@ -195,7 +195,13 @@ def test_attacking_someone_who_isnt_an_enemy_makes_them_enemies_both_ways(server
     assert hostile(brann)["Brakka"] is False
     while not options(brann)["turn"]:
         _run(RPGCombatExtension.next_turn(gm, encounter))
+    # A hit for 4 of the guard's 11: by real dice 1d8+3 or a critical can down Brakka, and a downed
+    # combatant is nobody's target, so the stance asked for below would have no row (lq17).
+    from zephyrex.extensions.rpg_combat import BLL_RPGCombat
+
+    monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 15 if sides == 20 else 1)
     blow = _run(RPGCombatExtension.take_combat_action(gm, encounter, brann["id"], "attack:longsword", target_ids=[brakka["id"]]))
+    assert blow["hit"] is True and blow["target_hp"] == 7, blow
     assert blow["provoked"] is True
     assert hostile(brakka) == {"Brann": True, "Holt": False}
     assert hostile(brann)["Brakka"] is True
