@@ -155,7 +155,7 @@ def test_approach_moves_up_to_its_speed_and_strikes(field: dict[str, Any], monke
     monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 15 if sides == 20 else 1)
     struck = _run(RPGCombatExtension.take_combat_action(gm, encounter, brann, "attack:longsword", target_ids=[guard], approach=True))
     # Six squares (30 feet, the SRD's Speed for a sheet without one) to the square beside the Guard.
-    assert struck["moved"] == {"start": [0, 0], "end": [6, 0], "squares": 6, "feet": 30, "dashed": False, "distance_ft": 5, "reached": True}
+    assert struck["moved"] == {"start": [0, 0], "end": [6, 0], "squares": 6, "feet": 30, "dashed": False, "distance_ft": 5, "reached": True, "stood_up": False}
     assert struck["name"] == "Longsword" and struck["roll"] == 15
     assert (_token(field, "token")["x"], _token(field, "token")["y"]) == (600, 0)
     assert _options(field)["action_available"] is False, "the attack spent the action"
@@ -170,7 +170,7 @@ def test_too_far_for_its_speed_it_dashes_toward_the_target(field: dict[str, Any]
     dashed = _run(RPGCombatExtension.take_combat_action(gm, encounter, brann, "attack:longsword", target_ids=[guard], approach=True))
     # Twice its Speed (the Dash): twelve squares, still out of reach, so no attack.
     assert dashed["name"] == "Dash" and dashed["hit"] is False and dashed["damage"] == 0
-    assert dashed["moved"] == {"start": [0, 0], "end": [12, 0], "squares": 12, "feet": 60, "dashed": True, "distance_ft": 65, "reached": False}
+    assert dashed["moved"] == {"start": [0, 0], "end": [12, 0], "squares": 12, "feet": 60, "dashed": True, "distance_ft": 65, "reached": False, "stood_up": False}
     assert _token(field, "token")["x"] == 1200
     assert _options(field)["action_available"] is False, "the Dash took the action"
     with pytest.raises(HTTPException) as again:
