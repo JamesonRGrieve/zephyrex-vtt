@@ -13,6 +13,10 @@ PACK: dict[str, Any] = {
         for slug in ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
     ],
     "skills": [{"slug": "insight", "key": "ins"}, {"slug": "religion", "key": "rel"}, {"slug": "athletics", "key": "ath"}],
+    "tools": [
+        {"slug": "calligraphers-supplies", "name": "Calligrapher's Supplies", "key": "calligrapher", "ability": "dexterity"},
+        {"slug": "thieves-tools", "name": "Thieves' Tools", "key": "thief", "ability": "dexterity"},
+    ],
     "leveling": {"max_level": 20, "fixed_hit_points": {"Fighter": 6}, "minimum_per_level": 1},
     "starting_equipment": {
         "classes": {
