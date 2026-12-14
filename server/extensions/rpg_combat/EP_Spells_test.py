@@ -319,3 +319,46 @@ def test_levelled_spells_spend_slots_heal_and_come_back_on_a_long_rest(server: T
     darts = _run(RPGCombatExtension.take_combat_action(gm, again, corin["id"], back["Magic Missile"]["id"], target_ids=[guard["id"]]))
     assert (darts["hit"], darts["slot_level"], darts["damage"], darts["saved"], darts["save_dc"]) == (True, 1, 9, None, None), "3 × (2 + 1)"
 
+
+def test_out_of_a_fight_a_spell_on_the_sheet_is_cast_its_slot_spent_and_its_effect_kept(fight: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """The operator, 2026-12-14: "Both recommended options. Same for a spell I don't have, unless in
+    dynamic character mode." cast_spell casts a spell the sheet holds outside a fight: the slot is
+    spent, a save spell's damage and a heal land on the target's lasting hit points, a spell the
+    sheet lacks is refused (nothing rolled), and the result is take_combat_action's shape."""
+    gm, corin, campaign = fight["gm"], fight["corin"], fight["campaign"]
+    current = _run(RPGCombatExtension.current_encounter(gm, campaign["id"]))
+    if current is not None:
+        _run(RPGCombatExtension.end_encounter(gm, current["id"]))
+    menu = _run(RPGCombatExtension.person_actions(gm, corin["id"]))
+    slug = {one["name"]: one["slug"] for one in menu["spells"]}
+    assert menu["encounter_id"] is None and menu["slots"]["1"]["left"] == 2, menu["slots"]
+
+    with pytest.raises(HTTPException) as refused:
+        _run(RPGCombatExtension.cast_spell(gm, corin["id"], "healing-touch", target_ids=[corin["id"]]))
+    assert refused.value.status_code == 422 and "person_actions" in str(refused.value.detail)
+    with pytest.raises(HTTPException) as refused:
+        _run(RPGCombatExtension.cast_spell(gm, corin["id"], slug["Fire Bolt"], slot_level=1, target_ids=[fight["guard"]["id"]]))
+    assert refused.value.status_code == 422, "a cantrip takes no slot"
+
+    # Sacred Flame on himself, every die at 1: the Dexterity save fails, 1 radiant damage stays.
+    monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 1)
+    before = _run(RPGCombatExtension.person_actions(gm, corin["id"]))
+    flame = _run(RPGCombatExtension.cast_spell(gm, corin["id"], slug["Sacred Flame"], target_ids=[corin["id"]]))
+    assert (flame["encounter_id"], flame["action_id"], flame["slot_level"], flame["saved"], flame["damage"]) == (None, f"spell:{slug['Sacred Flame']}", None, False, 1)
+    assert flame["save_dc"] == 12 and flame["steps"][0] == {"step": "cast", "spell": slug["Sacred Flame"], "slot": None, "applied": "save"}
+    hurt = flame["target_hp"]
+    # Healing Word on himself: a 1st-level slot spent, the heal kept, never above his maximum.
+    word = _run(RPGCombatExtension.cast_spell(gm, corin["id"], slug["Healing Word"], target_ids=[corin["id"]]))
+    assert (word["slot_level"], word["hit"], word["damage"]) == (1, True, 0) and word["healed"] >= 1
+    assert word["target_hp"] == min(hurt + word["healed"], hurt + 1), "back to his maximum at most"
+    after = _run(RPGCombatExtension.person_actions(gm, corin["id"]))
+    assert after["slots"]["1"]["left"] == before["slots"]["1"]["left"] - 1
+
+    # In a running fight the menu names it, and a spell is cast there (take_combat_action), not here.
+    started = _run(RPGCombatExtension.start_encounter(gm, campaign["id"], person_ids=[corin["id"], fight["guard"]["id"]]))
+    assert _run(RPGCombatExtension.person_actions(gm, corin["id"]))["encounter_id"] == started["id"]
+    with pytest.raises(HTTPException) as refused:
+        _run(RPGCombatExtension.cast_spell(gm, corin["id"], slug["Healing Word"], target_ids=[corin["id"]]))
+    assert refused.value.status_code == 422 and "take_combat_action" in str(refused.value.detail)
+    _run(RPGCombatExtension.end_encounter(gm, started["id"]))
+    _run(RPGCombatExtension.rest(gm, campaign["id"], [corin["id"]], "long"))

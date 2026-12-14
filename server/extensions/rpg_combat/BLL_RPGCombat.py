@@ -466,8 +466,15 @@ class PersonActionsOut(PlainModel):
     tools: list[MenuToolOut] = Field(default_factory=list)
 
 
+class CastSpellRequest(PlainModel):
+    person_id: str
+    spell: str = Field(description="The spell's slug, as person_actions lists it")
+    slot_level: Optional[int] = Field(None, description="A levelled spell's slot (one of its slot_levels); none takes the lowest")
+    target_ids: list[str] = Field(default_factory=list, max_length=1)
+
+
 class CombatActionResultOut(PlainModel):
-    encounter_id: str
+    encounter_id: Optional[str] = Field(None, description="The fight it was taken in; none for a spell cast outside one (cast_spell)")
     person_id: str
     action_id: str
     name: str
@@ -831,6 +838,106 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                 MenuToolOut(**one)
                 for one in tool_entries(pack, {str(trait.slug) for trait in held if trait.kind == "tool" and str(trait.id) in ranked})
             ],
+        )
+
+    def cast_spell_for(self, body: CastSpellRequest) -> CombatActionResultOut:
+        """A spell cast outside a fight (Zephyrex RPG, 2026-12-14, the operator: "Both recommended
+        options"): one on the caster's sheet, by slug. It spends the slot (a levelled spell's: the
+        lowest left of its level or higher, or slot_level), and applies what combat would (a heal, a
+        spell attack against the target's AC, a saving throw against the caster's DC, damage that
+        never misses) to the target's lasting hit points (Recovery: 0 brings the pack's at-zero
+        condition); a spell with nothing to apply only spends its slot, for the GM to narrate. It
+        starts no fight. Refused for a spell the sheet lacks, without a slot left, or while the caster
+        is in a running fight (take_combat_action casts it there). Returns take_combat_action's
+        shape, with encounter_id none. The campaign's GM only."""
+        from zephyrex.extensions.rpg_combat.Recovery import Recovery
+
+        dice = DiceManager(requester_id=str(self.requester.id), model_registry=self.model_registry)
+        person, campaign, gm = dice._character(body.person_id)
+        if not gm:
+            raise _not_found("PersonModel")
+        for encounter in self._trusted(EncounterManager).list(campaign_id=campaign.id) or []:
+            if encounter.status == "running" and any(
+                str(one.person_id) == str(body.person_id) for one in self._trusted(CombatantManager).list(encounter_id=encounter.id)
+            ):
+                raise _refuse("They're in a running fight: take_combat_action casts it there (combat_options lists it)")
+        pack = dice._pack_for(campaign)
+        system_id = str(dice.system_id_of(campaign))
+        self._rows_cache: dict[str, list[Any]] = {}  # read only until the slot is spent
+        scores, resources, _ = self._sheet(person, system_id)
+        spells, casting, progression = self._spells_of(person, system_id)
+        known = next((one for one in spells if one.slug == body.spell), None)
+        if known is None:
+            raise _refuse(f"{getattr(person, 'name', None) or 'They'} hold no spell {body.spell!r}; person_actions lists their spells")
+        level = int(resources.get("level") or dice._level(body.person_id, campaign, True) or 1)
+        bonus = resources.get("proficiency-bonus")
+        proficiency = int(bonus) if bonus is not None else proficiency_bonus(pack, max(1, level))
+        left, reading = self._slots_left(campaign, pack, body.person_id, progression, level)
+        spell_level = int((known.data or {}).get("level") or 0)
+        slot: Optional[int] = None
+        if spell_level:
+            usable = sorted(at for at, count in left.items() if count > 0 and at >= spell_level)
+            if not usable:
+                raise _refuse(f"No slot of level {spell_level} or higher is left for {known.name}; a rest restores them")
+            slot = usable[0] if body.slot_level is None else body.slot_level
+            if slot not in usable:
+                raise _refuse(f"{known.name} can be cast now with a slot of level {', '.join(str(one) for one in usable)}")
+        elif body.slot_level is not None:
+            raise _refuse("A cantrip takes no spell slot")
+        found = spell_actions(pack, [known], casting, scores, proficiency, level, left)
+        action = found[0] if found else None
+        target_id = body.target_ids[0] if body.target_ids else None
+        if action is not None and target_id is None:
+            raise _refuse(f"Name {known.name}'s target (target_ids): the caster's own id for themself")
+        target = None if target_id is None else self._find(PersonManager, target_id)
+        if target_id is not None and (target is None or str(getattr(target, "campaign_id", None)) != str(campaign.id)):
+            raise _refuse("The target must be a character of this campaign")
+        del self._rows_cache
+        if slot is not None:
+            self._spend_slot(campaign, body.person_id, slot, reading)
+        hit, critical, roll, total, damage = False, False, 0, 0, 0
+        damage_roll: Optional[dict[str, Any]] = None
+        healed: Optional[int] = None
+        save = None
+        target_ac: Optional[int] = None
+        natural: Optional[int] = None
+        steps: list[dict[str, Any]] = []
+        if action is not None and action.kind == "heal":
+            healed, damage_roll = resolve_heal(action, live_draw, slot)
+            hit, steps = healed > 0, list(action.steps)
+        elif action is not None and action.kind == "damage":
+            damage, damage_roll = resolve_damage(action, live_draw, slot)
+            hit, steps = damage > 0, list(action.steps)
+        elif action is not None and action.kind == "save":
+            target_scores, target_proficiency = self._save_bonus_of(campaign, pack, str(target_id), str(action.save_ability or "")) or ({}, 0)
+            save = resolve_save(pack, action, target_scores, live_draw, slot, target_proficiency)
+            hit, damage, damage_roll, roll, total, steps = save.damage > 0, save.damage, save.damage_roll, save.roll, save.total, list(save.steps)
+        elif action is not None and action.attack is not None:
+            target_scores, target_resources, _ = self._sheet(target, system_id)
+            target_ac = armor_class(pack, target_scores, target_resources.get("armor-class"), self._worn(pack, str(target_id)))
+            attack = action.attack if slot is None else Attack(**{**vars(action.attack), "damage": action.at(slot)})
+            outcome = resolve(pack, attack, target_ac, live_draw)
+            hit, critical, damage, damage_roll = outcome.hit, outcome.critical, outcome.damage, outcome.damage_roll
+            roll, total, steps = outcome.roll, outcome.total, list(outcome.steps)
+            natural = roll if roll in (1, int(pack["test"].get("die", 20))) else None
+        target_hp: Optional[int] = None
+        if target_id is not None:
+            recovery = Recovery(self.model_registry, campaign)
+            now = recovery.state(str(target_id))["hp"]
+            if now is not None and healed is not None:
+                now = recovery.set_hp(str(target_id), int(now) + healed)["hp"]
+            elif now is not None and hit and damage:
+                now = recovery.set_hp(str(target_id), int(now) - damage)["hp"]
+            target_hp = None if now is None else int(now)
+        cast = {"step": "cast", "spell": known.slug, "slot": slot, "applied": None if action is None else action.kind}
+        return CombatActionResultOut(
+            encounter_id=None, person_id=body.person_id, action_id=f"spell:{known.slug}", name=known.name, target_id=target_id,
+            hit=hit, critical=critical, roll=roll, natural_roll=natural, total=total, target_ac=target_ac,
+            damage=0 if healed is not None else damage, damage_roll=damage_roll, slot_level=slot, healed=healed,
+            save_ability=action.save_ability if save is not None and action is not None else None,
+            save_dc=action.dc if save is not None and action is not None else None,
+            saved=save.saved if save is not None else None,
+            target_hp=target_hp, target_defeated=target_hp == 0, steps=[cast, *steps],
         )
 
     # Combat choices (rpg-ai's decision models pick only among these) and their resolution.

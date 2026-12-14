@@ -314,6 +314,25 @@ class RPGCombatExtension(AbstractStaticExtension):
         return recovery_for(registry, requester_id, campaign_of_person(registry, person_id)).use_item(person_id, item_instance_id, quantity)
 
     @classmethod
+    @ability("cast_spell")
+    async def cast_spell(
+        cls, requester_id: str, person_id: str, spell: str, slot_level: Optional[int] = None, target_ids: Optional[list[str]] = None
+    ) -> dict[str, Any]:
+        """A spell cast outside a fight (the operator, 2026-12-14): ``spell`` is its slug, as
+        person_actions lists it. It spends the slot (``slot_level``, one of its slot_levels; none, the
+        lowest) and applies what combat would (heal, spell attack, saving throw, damage that never
+        misses) to the one target's lasting hit points (``target_ids``: the caster's own id for
+        themself); a spell person_actions shows with resolves null only spends its slot, for the GM
+        to narrate. It starts no fight. Returns take_combat_action's shape with encounter_id null.
+        Refused (422) for a spell not on the sheet, a cantrip given a slot, no slot left, a target
+        outside the campaign, or while the caster is in a running fight (take_combat_action casts it
+        there). The campaign's GM only."""
+        from zephyrex.extensions.rpg_combat.BLL_RPGCombat import CastSpellRequest
+
+        body = CastSpellRequest(person_id=person_id, spell=spell, slot_level=slot_level, target_ids=list(target_ids or []))
+        return cls.encounters(requester_id).cast_spell_for(body).model_dump()
+
+    @classmethod
     @ability("person_actions")
     async def person_actions(cls, requester_id: str, person_id: str) -> dict[str, Any]:
         """What a character can use outside a fight, for an actions bar's menus (the operator,
