@@ -502,3 +502,31 @@ def test_a_monsters_multiattack_makes_each_of_its_attacks_and_stops_once_its_tar
     multiattack = next(one for one in suits_turn()["actions"] if one["name"] == "Multiattack")
     felled = _run(RPGCombatExtension.take_combat_action(str(gm.id), encounter, suit["id"], multiattack["id"], target_ids=[people["Tibb"]["id"]]))
     assert (len(felled["strikes"]), felled["damage"], felled["target_hp"], felled["target_defeated"]) == (1, 5, 0, True), "down after the first: no second Slam"
+
+
+def test_the_armor_a_character_carries_sets_the_ac_attacks_roll_against(server: TestClient) -> None:
+    """Zephyrex RPG, scen203: Brakka, a dwarf fighter in Chain Mail, read AC 12 (10 + Dexterity).
+    Carried armor (a built pregen's kit, a wiki item) is worn: Chain Mail's 16, no Dexterity, and a
+    Shield's 2."""
+    gm, player = create_user(server), create_user(server)
+    systems = {one["slug"]: one for one in _run(RPGSystemsExtension.game_systems(str(gm.id)))}
+    system_id = systems["srd-5e"]["id"]
+    campaign = _create(server, gm, "campaign", name="Tavern", user_id=gm.id, game_system_id=system_id)
+    brakka = _create(server, gm, "person", name="Brakka", kind="pc", user_id=player.id, campaign_id=campaign["id"])
+    for slug, value in (("strength", 16), ("dexterity", 14), ("hit-points", 13), ("proficiency-bonus", 2)):
+        _create(server, gm, "person_trait", person_id=brakka["id"], trait_id=_template(server, gm, system_id, slug), value=value)
+    guard = _create(server, gm, "person", name="Holt", kind="npc", campaign_id=campaign["id"])
+    _run(RPGBuilderExtension.npc_sheet(str(gm.id), guard["id"], "guard"))
+    _create(server, gm, "disposition", person_id=guard["id"], target_kind="party", attitude="hostile", is_default=True)
+    encounter = _run(RPGCombatExtension.start_encounter(str(gm.id), campaign["id"], person_ids=[brakka["id"], guard["id"]]))["id"]
+
+    def ac() -> int:
+        options = _run(RPGCombatExtension.combat_options(str(gm.id), encounter, guard["id"]))
+        action = next(one for one in options["actions"] if one["kind"] == "attack")
+        return int(action["outcomes"][brakka["id"]]["target_ac"])
+
+    assert ac() == 12, "unarmored: 10 + Dexterity"
+    for name in ("Chain Mail", "Shield"):
+        item = _create(server, gm, "item", name=name, kind="armour", campaign_id=campaign["id"])
+        _create(server, gm, "item_instance", item_id=item["id"], owner_person_id=brakka["id"])
+    assert ac() == 18, "Chain Mail 16, no Dexterity, and a Shield's 2"

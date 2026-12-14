@@ -878,7 +878,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             slots_left, self._slot_reading = self._slots_left(campaign, pack, person_id, progression, caster_level)
         cantrips = spell_actions(pack, spells, casting, scores, proficiency, caster_level, slots_left) if spells else []
         combatant = self._fill_hit_points(campaign, combatant, resources)
-        return combatant, person, pack, attacks, armor_class(pack, scores, resources.get("armor-class")), cantrips
+        return combatant, person, pack, attacks, armor_class(pack, scores, resources.get("armor-class"), self._worn(pack, person_id)), cantrips
 
     def _fill_hit_points(self, campaign: Any, combatant: Any, resources: dict[str, float]) -> Any:
         """A combatant's hp and hp_max from its sheet's hit points, once (none on the sheet leaves them
@@ -958,7 +958,20 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         if person is None:
             return None
         scores, resources, _ = self._sheet(person, str(DiceManager.trusted(self.model_registry).system_id_of(campaign)))
-        return armor_class(pack, scores, resources.get("armor-class"))
+        return armor_class(pack, scores, resources.get("armor-class"), self._worn(pack, person_id))
+
+    def _worn(self, pack: dict[str, Any], person_id: str) -> list[dict[str, Any]]:
+        """The pack's armor a person carries (the wiki's items_carried, by the pack's names or a story
+        item's base_name), worn as carried: armor_class picks the body armor and adds a Shield."""
+        from zephyrex.extensions.rpg_scene.WikiItems import carried_by  # type: ignore[import-not-found]
+
+        by_name = {str(one["name"]).casefold(): one for one in pack.get("armor") or []}
+        worn = []
+        for item in carried_by(self.model_registry, str(env("SYSTEM_ID")), person_id) or []:
+            found = by_name.get(str(item.get("name") or "").casefold()) or by_name.get(str(item.get("base_name") or "").casefold())
+            if found is not None and found not in worn:
+                worn.append(found)
+        return worn
 
     def _save_bonus_of(self, campaign: Any, pack: dict[str, Any], person_id: str, ability: str) -> Optional[tuple[dict[str, float], int]]:
         """A target's ability scores and the Proficiency Bonus its saving throw in ``ability`` adds (0

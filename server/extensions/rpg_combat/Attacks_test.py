@@ -65,6 +65,18 @@ def test_damage_is_never_below_zero_and_ac_defaults_to_ten_plus_dexterity() -> N
     assert armor_class(PACK, SCORES, None) == 12 and armor_class(PACK, SCORES, 16) == 16
 
 
+def test_worn_armor_sets_ac_with_its_dexterity_cap_and_a_shield_adds() -> None:
+    """Zephyrex RPG, scen203: a dwarf fighter in Chain Mail read AC 12 (10 + Dexterity)."""
+    armor = {one["slug"]: one for one in PACK["armor"]}
+    assert armor_class(PACK, SCORES, None, [armor["chain-mail"]]) == 16, "heavy: no Dexterity"
+    assert armor_class(PACK, SCORES, None, [armor["leather-armor"]]) == 13, "light: 11 + 2"
+    assert armor_class(PACK, {**SCORES, "dexterity": 18}, None, [armor["scale-mail"]]) == 16, "medium: 14 + at most 2"
+    assert armor_class(PACK, SCORES, None, [armor["chain-mail"], armor["shield"]]) == 18
+    assert armor_class(PACK, SCORES, None, [armor["shield"]]) == 14, "a Shield alone: 10 + 2 + 2"
+    assert armor_class(PACK, SCORES, None, [armor["leather-armor"], armor["chain-mail"]]) == 16, "the best body armor"
+    assert armor_class(PACK, SCORES, 15, [armor["chain-mail"]]) == 15, "the sheet's own AC stands"
+
+
 def test_an_attacks_outcomes_are_stated_before_the_roll_from_the_packs_rules() -> None:
     """Zephyrex RPG, 2026-12-13: every roll's possible outcomes in its details, with pages that never
     know the edition: the total that hits and the d20 it needs, the damage, a natural 20 and a 1."""

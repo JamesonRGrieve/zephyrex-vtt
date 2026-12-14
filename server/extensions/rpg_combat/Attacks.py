@@ -134,12 +134,24 @@ def resolve(pack: Mapping[str, Any], attack: Attack, target_ac: int, draw: Draw,
     return AttackResult(attack.name, target_ac, face, total, True, critical, max(0, damage.total), damage.as_dict(), steps)
 
 
-def armor_class(pack: Mapping[str, Any], scores: Mapping[str, float], value: Optional[float]) -> int:
-    """A creature's AC: its sheet's, else the pack's base (10 + the Dexterity modifier)."""
+def armor_class(
+    pack: Mapping[str, Any], scores: Mapping[str, float], value: Optional[float], worn: Sequence[Mapping[str, Any]] = ()
+) -> int:
+    """A creature's AC: its sheet's; else the armor it wears (the pack's armor it carries: the body
+    armor with the highest AC, its base plus the Dexterity modifier up to the armor's cap, and a
+    Shield's bonus); else the pack's base (10 + the Dexterity modifier). Zephyrex RPG, scen203: a
+    dwarf fighter in Chain Mail read AC 12."""
     if value is not None:
         return int(value)
     rule = pack["armor_class"]
-    return int(rule["base"]) + modifier(scores.get(rule["characteristic"], pack["test"].get("no_sheet_score", 10)))
+    dexterity = modifier(scores.get(rule["characteristic"], pack["test"].get("no_sheet_score", 10)))
+    body = [one for one in worn if one.get("category") != "shield" and "dex_cap" in one]
+    shield = max((int(one["ac"]) for one in worn if one.get("category") == "shield"), default=0)
+    if not body:
+        return int(rule["base"]) + dexterity + shield
+    armor = max(body, key=lambda one: int(one["ac"]))
+    cap = armor["dex_cap"]
+    return int(armor["ac"]) + (dexterity if cap is None else min(dexterity, int(cap))) + shield
 
 
 @dataclass

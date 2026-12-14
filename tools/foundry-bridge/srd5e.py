@@ -379,7 +379,7 @@ def weapons(root: Path) -> list[dict[str, Any]]:
 
 def armor(root: Path) -> list[dict[str, Any]]:
     """The SRD's armor and shield (the 2024 equipment pack, its non-magical ones): category, base
-    Armor Class and price, for what a character's starting gold buys (rpg_builder)."""
+    Armor Class, the cap on the Dexterity modifier it adds, and price, for what a character's starting gold buys (rpg_builder)."""
     found = []
     for path in sorted((root / "packs" / "_source" / "equipment24" / "armor").rglob("*.yml")):
         if path.name == "_folder.yml" or "magical" in path.relative_to(root / "packs" / "_source" / "equipment24" / "armor").parts:
@@ -395,6 +395,8 @@ def armor(root: Path) -> list[dict[str, Any]]:
                 "name": document["name"],
                 "category": category,
                 "ac": int((system.get("armor") or {}).get("value") or 0),
+                # The most of the Dexterity modifier it adds to AC: none (null) uncapped, 0 none at all.
+                "dex_cap": None if (system.get("armor") or {}).get("dex") is None else int(system["armor"]["dex"]),
                 "price": _price(system),
                 "uuid": f"Compendium.dnd5e.equipment24.Item.{document['_id']}",
             }
@@ -799,6 +801,46 @@ def location_loot(root: Path) -> dict[str, Any]:
     }
 
 
+def _ref(word: str) -> str:
+    """A word the glossary may write plain or as a link (&Reference[Word], @UUID[…]{Word})."""
+    return r"(?:&Reference\[" + word + r"\]|@UUID\[[^\]]+\]\{" + word + r"\}|" + word + r")"
+
+
+def condition_effects(glossary: str) -> dict[str, Any]:
+    """What Prone and Grappled do in a fight, parsed from the Rules Glossary's own text: Prone, its
+    own attack rolls at Disadvantage, one against it at Advantage from within 5 feet and Disadvantage
+    beyond, and righting itself costs half its Speed (not at Speed 0); Grappled, Speed 0, and its
+    attack rolls at Disadvantage against anyone but the grappler."""
+    prone = re.search(
+        r"While you have the Prone condition, you experience the following effects\. Restricted Movement\. Your only movement options "
+        r"are to crawl or to spend an amount of movement equal to half your " + _ref("Speed") + r" \(round down\) to right yourself and "
+        r"thereby end the condition\. If your Speed is 0, you can[’']t right yourself\. Attacks Affected\. You have " + _ref("Disadvantage")
+        + r" on attack rolls\. An attack roll against you has " + _ref("Advantage") + r" if the attacker is within (\d+) feet of you\. "
+        r"Otherwise, that attack roll has Disadvantage\.",
+        glossary,
+    )
+    grappled = re.search(
+        r"While you have the Grappled condition, you experience the following effects\. Speed 0\. Your " + _ref("Speed")
+        + r" is 0 and can[’']t increase\. Attacks Affected\. You have " + _ref("Disadvantage")
+        + r" on attack rolls against any target other than the grappler\.",
+        glossary,
+    )
+    if prone is None or grappled is None:
+        raise RulesTextError("the SRD's Prone or Grappled condition no longer reads as the pack reads it")
+    return {
+        "Prone": {
+            "own_attacks": "disadvantage",
+            "attacked_within_ft": int(prone.group(1)),
+            "attacked_within": "advantage",
+            "attacked_beyond": "disadvantage",
+            "stand_up": "half_speed",
+            "stand_up_at_speed_0": False,
+        },
+        "Grappled": {"speed": 0, "attacks_not_at_grappler": "disadvantage"},
+        "cite": "Rules Glossary › Prone; Grappled",
+    }
+
+
 def test_pack(root: Path) -> dict[str, Any]:
     """vtt's rules pack for the fifth-edition SRD 5.2 (rpg_systems/packs/srd-5e.json), parsed from its own text:
     a D20 Test (d20 + ability modifier + Proficiency Bonus if proficient, against a DC), the
@@ -857,6 +899,11 @@ def test_pack(root: Path) -> dict[str, Any]:
         "how Advantage and Disadvantage are rolled",
     )
     dice = {"two": 2, "three": 3}.get(advantage.group(1))
+    both = find(
+        d20,
+        r"If circumstances cause a roll to have both Advantage and Disadvantage, the roll has neither of them, and you roll one d20\.",
+        "that Advantage and Disadvantage on one roll cancel",
+    )
     if dice is None:
         raise RulesTextError(f"Advantage rolls {advantage.group(1)} d20s, a count the pack can't read")
     average = find(playing, r"(\d+)–\d+ This represents the human average", "the human-average score")
@@ -932,6 +979,7 @@ def test_pack(root: Path) -> dict[str, Any]:
     )
     listed = find(conditions_page, r"This glossary defines these conditions: (.*?) A condition doesn’t stack with itself", "the conditions").group(1)
     names = re.findall(r"@UUID\[[^\]]+\]\{(\w+)\}", listed)
+    effects = condition_effects(glossary)
     if len(names) < 10:
         raise RulesTextError("the SRD's conditions no longer read as a list")
     exhaustion = find(
@@ -968,7 +1016,11 @@ def test_pack(root: Path) -> dict[str, Any]:
             "modifier": "(score − 10) / 2, rounded down",
             "no_sheet_score": int(average.group(1)),
             # Advantage and Disadvantage: roll this many d20s and keep the higher or the lower.
-            "advantage": {"dice": dice, "advantage": advantage.group(2), "disadvantage": advantage.group(3)},
+            "advantage": {
+                "dice": dice, "advantage": advantage.group(2), "disadvantage": advantage.group(3),
+                # Both on one roll: neither, one d20, however many of each (They Don't Stack).
+                **({"both": "neither"} if both else {}),
+            },
             "cite": {
                 "core_mechanic": "Playing the Game › D20 Tests",
                 "modifier": "Playing the Game › Ability Scores and Modifiers",
@@ -1037,6 +1089,8 @@ def test_pack(root: Path) -> dict[str, Any]:
             "names": names,
             "levelled": {"Exhaustion": {"per": int(exhaustion.group(1)), "dies_at": int(exhaustion.group(2)), "d20_per_level": -int(exhaustion.group(3))}},
             "at_zero_hit_points": dropping.group(1),
+            # What Prone and Grappled change in a fight (rpg_combat: attack rolls and moves).
+            "effects": effects,
             "cite": "Playing the Game › Conditions; Rules Glossary › Exhaustion; Damage and Healing › Dropping to 0 Hit Points",
         },
         # Heroic Inspiration (rpg_dice: grant_inspiration, spend_inspiration): a player character holds

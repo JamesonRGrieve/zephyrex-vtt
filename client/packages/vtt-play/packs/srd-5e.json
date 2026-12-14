@@ -11,7 +11,8 @@
     "advantage": {
       "dice": 2,
       "advantage": "higher",
-      "disadvantage": "lower"
+      "disadvantage": "lower",
+      "both": "neither"
     },
     "cite": {
       "core_mechanic": "Playing the Game › D20 Tests",
@@ -14059,6 +14060,21 @@
       }
     },
     "at_zero_hit_points": "Unconscious",
+    "effects": {
+      "Prone": {
+        "own_attacks": "disadvantage",
+        "attacked_within_ft": 5,
+        "attacked_within": "advantage",
+        "attacked_beyond": "disadvantage",
+        "stand_up": "half_speed",
+        "stand_up_at_speed_0": false
+      },
+      "Grappled": {
+        "speed": 0,
+        "attacks_not_at_grappler": "disadvantage"
+      },
+      "cite": "Rules Glossary › Prone; Grappled"
+    },
     "cite": "Playing the Game › Conditions; Rules Glossary › Exhaustion; Damage and Healing › Dropping to 0 Hit Points"
   },
   "inspiration": {
@@ -17540,6 +17556,7 @@
       "name": "Chain Mail",
       "category": "heavy",
       "ac": 16,
+      "dex_cap": 0,
       "price": {
         "value": 75,
         "denomination": "gp"
@@ -17551,6 +17568,7 @@
       "name": "Plate Armor",
       "category": "heavy",
       "ac": 18,
+      "dex_cap": 0,
       "price": {
         "value": 1500,
         "denomination": "gp"
@@ -17562,6 +17580,7 @@
       "name": "Ring Mail",
       "category": "heavy",
       "ac": 14,
+      "dex_cap": 0,
       "price": {
         "value": 30,
         "denomination": "gp"
@@ -17573,6 +17592,7 @@
       "name": "Splint Armor",
       "category": "heavy",
       "ac": 17,
+      "dex_cap": 0,
       "price": {
         "value": 200,
         "denomination": "gp"
@@ -17584,6 +17604,7 @@
       "name": "Leather Armor",
       "category": "light",
       "ac": 11,
+      "dex_cap": null,
       "price": {
         "value": 10,
         "denomination": "gp"
@@ -17595,6 +17616,7 @@
       "name": "Padded Armor",
       "category": "light",
       "ac": 11,
+      "dex_cap": null,
       "price": {
         "value": 5,
         "denomination": "gp"
@@ -17606,6 +17628,7 @@
       "name": "Studded Leather Armor",
       "category": "light",
       "ac": 12,
+      "dex_cap": null,
       "price": {
         "value": 45,
         "denomination": "gp"
@@ -17617,6 +17640,7 @@
       "name": "Breastplate",
       "category": "medium",
       "ac": 14,
+      "dex_cap": 2,
       "price": {
         "value": 400,
         "denomination": "gp"
@@ -17628,6 +17652,7 @@
       "name": "Chain Shirt",
       "category": "medium",
       "ac": 13,
+      "dex_cap": 2,
       "price": {
         "value": 50,
         "denomination": "gp"
@@ -17639,6 +17664,7 @@
       "name": "Half Plate Armor",
       "category": "medium",
       "ac": 15,
+      "dex_cap": 2,
       "price": {
         "value": 750,
         "denomination": "gp"
@@ -17650,6 +17676,7 @@
       "name": "Hide Armor",
       "category": "medium",
       "ac": 12,
+      "dex_cap": 2,
       "price": {
         "value": 10,
         "denomination": "gp"
@@ -17661,6 +17688,7 @@
       "name": "Scale Mail",
       "category": "medium",
       "ac": 14,
+      "dex_cap": 2,
       "price": {
         "value": 50,
         "denomination": "gp"
@@ -17672,6 +17700,7 @@
       "name": "Shield",
       "category": "shield",
       "ac": 2,
+      "dex_cap": null,
       "price": {
         "value": 10,
         "denomination": "gp"
