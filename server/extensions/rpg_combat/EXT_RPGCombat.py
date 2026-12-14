@@ -313,6 +313,21 @@ class RPGCombatExtension(AbstractStaticExtension):
         registry = cls.encounters(requester_id).model_registry
         return recovery_for(registry, requester_id, campaign_of_person(registry, person_id)).use_item(person_id, item_instance_id, quantity)
 
+    @classmethod
+    @ability("person_actions")
+    async def person_actions(cls, requester_id: str, person_id: str) -> dict[str, Any]:
+        """What a character can use outside a fight, for an actions bar's menus (the operator,
+        2026-12-14: "we need an actual spell and ability menus in the actions bar"): {person_id, name,
+        encounter_id (a fight they're in that isn't over: its turn's choices are combat_options'),
+        spells: [{slug, name, level (0 a cantrip), castable, slot_levels, casting_time, range,
+        needs_target, resolves ("heal" | "damage" | null: what the server applies; null, the GM
+        narrates), summary}], slots: {"1": {max, left}…} (since the last rest), pact: {level, max,
+        left} | null, features: [{slug, name, kind, summary, uses: null (not tracked yet)}], tools:
+        [{slug, name, ability, proficient}] (a check names the slug: rpg_dice's test)}. Only what is
+        on the sheet is listed: a spell it lacks isn't the character's to cast. The campaign's GM or
+        the character's player."""
+        return cls.encounters(requester_id).person_actions_for(person_id).model_dump()
+
 
 def _campaign_of(registry: Any, person_id: str) -> Optional[str]:
     from zephyrex.extensions.rpg_combat.Recovery import campaign_of_person

@@ -416,6 +416,56 @@ class CombatActionEnvelope(PlainModel):
     combat_action: CombatActionRequest
 
 
+class MenuSpellOut(PlainModel):
+    slug: str
+    name: str
+    level: int = Field(description="0 for a cantrip")
+    castable: bool = Field(description="A cantrip, or a slot of its level or higher is left")
+    slot_levels: list[int] = Field(default_factory=list, description="The slot levels it could be cast with now")
+    casting_time: Optional[str] = Field(None, description="action, bonus, reaction, minute… as its document says")
+    range: Optional[str] = Field(None, description='"120 ft", "touch", "self"')
+    needs_target: bool
+    resolves: Optional[str] = Field(None, description='What the server applies when it is cast: "heal", "damage", or none (the GM narrates)')
+    summary: str = ""
+
+
+class MenuSlotOut(PlainModel):
+    max: int
+    left: int
+
+
+class MenuPactOut(PlainModel):
+    level: int
+    max: int
+    left: int
+
+
+class MenuFeatureOut(PlainModel):
+    slug: Optional[str]
+    name: str
+    kind: Optional[str] = Field(None, description="class-feature, species-trait or feat")
+    summary: str = ""
+    uses: Optional[dict[str, Any]] = Field(None, description="Not tracked yet: always none")
+
+
+class MenuToolOut(PlainModel):
+    slug: str
+    name: str
+    ability: Optional[str]
+    proficient: bool = Field(description="The sheet holds it: a check (rpg_dice's test, by slug) adds the Proficiency Bonus")
+
+
+class PersonActionsOut(PlainModel):
+    person_id: str
+    name: Optional[str]
+    encounter_id: Optional[str] = Field(None, description="The fight they're in that isn't over, if any: combat_options lists that turn's choices")
+    spells: list[MenuSpellOut] = Field(default_factory=list)
+    slots: dict[str, MenuSlotOut] = Field(default_factory=dict, description="Spell slots by level: the most and what's left since the last rest")
+    pact: Optional[MenuPactOut] = None
+    features: list[MenuFeatureOut] = Field(default_factory=list)
+    tools: list[MenuToolOut] = Field(default_factory=list)
+
+
 class CombatActionResultOut(PlainModel):
     encounter_id: str
     person_id: str
@@ -720,6 +770,68 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             return self.order_for(found[0].id)
         except HTTPException:
             return None
+
+    def person_actions_for(self, person_id: str) -> PersonActionsOut:
+        """What a character can use outside a fight, for an actions bar (Zephyrex RPG, 2026-12-14, the
+        operator: "we need an actual spell and ability menus in the actions bar"): every spell on
+        their sheet (castable now or not, and what the server would apply), their slots left since
+        the last rest, their features, and the pack's tools with which they hold. For the
+        campaign's GM or the character's player."""
+        from zephyrex.extensions.rpg_combat.Menu import slot_table, spell_entries, summary_of, tool_entries
+        from zephyrex.extensions.rpg_modules.BLL_RPGModules import ModuleRecordManager  # type: ignore[import-not-found]
+        from zephyrex.logic.AbstractLogicManager.models import FieldComparison
+
+        dice = DiceManager(requester_id=str(self.requester.id), model_registry=self.model_registry)
+        person, campaign, _ = dice._character(person_id)
+        pack = dice._pack_for(campaign)
+        system_id = str(dice.system_id_of(campaign))
+        self._rows_cache: dict[str, list[Any]] = {}  # read only: the sheet once
+        _, resources, _ = self._sheet(person, system_id)
+        spells, _, progression = self._spells_of(person, system_id)
+        reading: dict[str, Any] = {}
+        left: dict[int, int] = {}
+        if spells:
+            caster_level = int(resources.get("level") or dice._level(person_id, campaign, True) or 1)
+            left, reading = self._slots_left(campaign, pack, person_id, progression, caster_level)
+        slots, pact = slot_table(reading) if reading else ({}, None)
+        held = self._system_traits(system_id, person_id)
+        ranked = {str(row.trait_id) for row in self._rows_of(person_id) if (row.rank or 0) >= 1}
+        features = [trait for trait in held if trait.kind in ("class-feature", "species-trait", "feat")]
+        documents: dict[str, dict[str, Any]] = {}
+        if features:
+            records = self._trusted(ModuleRecordManager)
+            for record in records.list(filters=[FieldComparison(records.Model, "entity_id", "in", [one.id for one in features])], entity_type="trait") or []:
+                documents.setdefault(str(record.entity_id), record.data or {})
+        encounter_id = None
+        for encounter in self._trusted(EncounterManager).list(campaign_id=campaign.id) or []:
+            if encounter.status != "ended" and any(
+                one.person_id == person_id for one in self._trusted(CombatantManager).list(encounter_id=encounter.id)
+            ):
+                encounter_id = str(encounter.id)
+                break
+        del self._rows_cache
+        return PersonActionsOut(
+            person_id=str(person.id),
+            name=getattr(person, "name", None),
+            encounter_id=encounter_id,
+            spells=[MenuSpellOut(**one) for one in spell_entries(spells, left)],
+            slots={level: MenuSlotOut(**one) for level, one in slots.items()},
+            pact=None if pact is None else MenuPactOut(**pact),
+            features=sorted(
+                (
+                    MenuFeatureOut(
+                        slug=trait.slug, name=trait.name or "", kind=trait.kind,
+                        summary=summary_of(documents.get(str(trait.id)) or {"description": {"value": getattr(trait, "description", None) or ""}}),
+                    )
+                    for trait in features
+                ),
+                key=lambda one: one.name.casefold(),
+            ),
+            tools=[
+                MenuToolOut(**one)
+                for one in tool_entries(pack, {str(trait.slug) for trait in held if trait.kind == "tool" and str(trait.id) in ranked})
+            ],
+        )
 
     # Combat choices (rpg-ai's decision models pick only among these) and their resolution.
 

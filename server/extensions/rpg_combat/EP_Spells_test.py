@@ -213,6 +213,30 @@ def test_a_cast_cantrip_resolves_by_attack_or_by_save(fight: dict[str, Any], mon
 
 
 
+def test_out_of_a_fight_a_character_lists_its_spells_slots_features_and_tools(server: TestClient, fight: dict[str, Any]) -> None:
+    """The operator, 2026-12-14: "I used "healing touch" which doesn't exist. I think we need an actual
+    spell and ability menus in the actions bar." person_actions lists what the sheet holds, and only
+    that: every spell (castable now or not, what the server would apply), the slots left, the features
+    and the tools."""
+    got = _run(RPGCombatExtension.person_actions(fight["gm"], fight["corin"]["id"]))
+    spells = {one["name"]: one for one in got["spells"]}
+    assert set(spells) == {"Fire Bolt", "Sacred Flame", "Burning Hands", "Healing Word", "Magic Missile"}, "on the sheet; no Healing Touch"
+    assert [one["level"] for one in got["spells"]] == sorted(one["level"] for one in got["spells"]), "cantrips first"
+    bolt, word = spells["Fire Bolt"], spells["Healing Word"]
+    assert (bolt["level"], bolt["castable"], bolt["resolves"], bolt["range"]) == (0, True, "damage", "120 ft")
+    assert (word["level"], word["castable"], word["slot_levels"], word["resolves"]) == (1, True, [1], "heal")
+    # A level 1 Wizard: two 1st-level slots, none spent yet in this fight's tests.
+    assert got["slots"] == {"1": {"max": 2, "left": 2}} and got["pact"] is None
+    assert got["encounter_id"] == fight["encounter"], "a fight they're in: its turn's choices are combat_options'"
+    tools = {one["slug"]: one for one in got["tools"]}
+    assert tools["thieves-tools"] == {"slug": "thieves-tools", "name": "Thieves' Tools", "ability": "dexterity", "proficient": False}
+    assert all(one["uses"] is None for one in got["features"]), "uses aren't tracked yet"
+    stranger = create_user(server)
+    with pytest.raises(HTTPException) as refused:
+        _run(RPGCombatExtension.person_actions(str(stranger.id), fight["corin"]["id"]))
+    assert refused.value.status_code == 404, "someone else's character answers as one that isn't there"
+
+
 def test_filling_an_authored_sheet_adds_the_spells_its_note_names(server: TestClient, fight: dict[str, Any]) -> None:
     """A vault pregen keeps its own scores (fill); the spells its note names, which it lacks, are added."""
     from zephyrex.extensions.rpg_traits.BLL_RPGTraits import PersonTraitManager, TraitManager
