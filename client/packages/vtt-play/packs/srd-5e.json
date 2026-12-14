@@ -139,6 +139,7 @@
         "hp": 150,
         "ac": 17,
         "speed": 10,
+        "size": "lg",
         "attacks": [
           {
             "name": "Tentacle",
@@ -182,6 +183,7 @@
         "hp": 195,
         "ac": 19,
         "speed": 80,
+        "size": "huge",
         "attacks": [
           {
             "name": "Rend",
@@ -223,6 +225,7 @@
         "hp": 212,
         "ac": 19,
         "speed": 80,
+        "size": "huge",
         "attacks": [
           {
             "name": "Rend",
@@ -266,6 +269,7 @@
         "hp": 172,
         "ac": 18,
         "speed": 80,
+        "size": "huge",
         "attacks": [
           {
             "name": "Rend",
@@ -307,6 +311,7 @@
         "hp": 212,
         "ac": 18,
         "speed": 80,
+        "size": "huge",
         "attacks": [
           {
             "name": "Rend",
@@ -349,6 +354,7 @@
         "hp": 184,
         "ac": 18,
         "speed": 80,
+        "size": "huge",
         "attacks": [
           {
             "name": "Rend",
@@ -392,6 +398,7 @@
         "hp": 243,
         "ac": 19,
         "speed": 80,
+        "size": "huge",
         "attacks": [
           {
             "name": "Rend",
@@ -435,6 +442,7 @@
         "hp": 207,
         "ac": 19,
         "speed": 80,
+        "size": "huge",
         "attacks": [
           {
             "name": "Rend",
@@ -475,6 +483,7 @@
         "hp": 256,
         "ac": 19,
         "speed": 80,
+        "size": "huge",
         "attacks": [
           {
             "name": "Rend",
@@ -517,6 +526,7 @@
         "hp": 216,
         "ac": 19,
         "speed": 80,
+        "size": "huge",
         "attacks": [
           {
             "name": "Rend",
@@ -557,6 +567,7 @@
         "hp": 200,
         "ac": 18,
         "speed": 80,
+        "size": "huge",
         "attacks": [
           {
             "name": "Rend",
@@ -595,6 +606,7 @@
         "hp": 90,
         "ac": 15,
         "speed": 90,
+        "size": "lg",
         "attacks": [
           {
             "name": "Thunderous Slam",
@@ -632,6 +644,7 @@
         "hp": 51,
         "ac": 13,
         "speed": 60,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -680,6 +693,7 @@
         "hp": 367,
         "ac": 22,
         "speed": 80,
+        "size": "grg",
         "attacks": [
           {
             "name": "Rend",
@@ -720,6 +734,7 @@
         "hp": 481,
         "ac": 22,
         "speed": 80,
+        "size": "grg",
         "attacks": [
           {
             "name": "Rend",
@@ -763,6 +778,7 @@
         "hp": 332,
         "ac": 20,
         "speed": 80,
+        "size": "grg",
         "attacks": [
           {
             "name": "Rend",
@@ -805,6 +821,7 @@
         "hp": 444,
         "ac": 22,
         "speed": 80,
+        "size": "grg",
         "attacks": [
           {
             "name": "Rend",
@@ -847,6 +864,7 @@
         "hp": 367,
         "ac": 21,
         "speed": 80,
+        "size": "grg",
         "attacks": [
           {
             "name": "Rend",
@@ -890,6 +908,7 @@
         "hp": 546,
         "ac": 22,
         "speed": 80,
+        "size": "grg",
         "attacks": [
           {
             "name": "Rend",
@@ -929,6 +948,7 @@
         "hp": 402,
         "ac": 21,
         "speed": 80,
+        "size": "grg",
         "attacks": [
           {
             "name": "Rend",
@@ -969,6 +989,7 @@
         "hp": 507,
         "ac": 22,
         "speed": 80,
+        "size": "grg",
         "attacks": [
           {
             "name": "Rend",
@@ -1011,6 +1032,7 @@
         "hp": 468,
         "ac": 22,
         "speed": 80,
+        "size": "grg",
         "attacks": [
           {
             "name": "Rend",
@@ -1052,6 +1074,7 @@
         "hp": 333,
         "ac": 20,
         "speed": 80,
+        "size": "grg",
         "attacks": [
           {
             "name": "Rend",
@@ -1090,6 +1113,7 @@
         "hp": 33,
         "ac": 18,
         "speed": 25,
+        "size": "med",
         "attacks": [
           {
             "name": "Slam",
@@ -1124,6 +1148,7 @@
         "hp": 14,
         "ac": 17,
         "speed": 50,
+        "size": "sm",
         "attacks": [
           {
             "name": "Slash",
@@ -1161,6 +1186,7 @@
         "hp": 27,
         "ac": 12,
         "speed": 10,
+        "size": "lg",
         "attacks": [
           {
             "name": "Smother",
@@ -1196,6 +1222,7 @@
         "hp": 45,
         "ac": 14,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -1230,6 +1257,7 @@
         "hp": 68,
         "ac": 15,
         "speed": 30,
+        "size": "huge",
         "attacks": [
           {
             "name": "Tail",
@@ -1270,6 +1298,7 @@
         "hp": 19,
         "ac": 12,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Fist",
@@ -1321,6 +1350,7 @@
         "hp": 90,
         "ac": 17,
         "speed": 20,
+        "size": "huge",
         "attacks": [
           {
             "name": "Bite",
@@ -1359,6 +1389,7 @@
         "hp": 170,
         "ac": 17,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Arcane Burst",
@@ -1401,6 +1432,7 @@
         "hp": 97,
         "ac": 16,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Shortsword",
@@ -1459,6 +1491,7 @@
         "hp": 10,
         "ac": 9,
         "speed": 20,
+        "size": "sm",
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -1481,6 +1514,7 @@
         "hp": 59,
         "ac": 13,
         "speed": 20,
+        "size": "huge",
         "attacks": [
           {
             "name": "Slam",
@@ -1516,6 +1550,7 @@
         "hp": 19,
         "ac": 11,
         "speed": 50,
+        "size": "lg",
         "attacks": [
           {
             "name": "Beak",
@@ -1550,6 +1585,7 @@
         "hp": 39,
         "ac": 17,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Burning Hammer",
@@ -1586,6 +1622,7 @@
         "hp": 3,
         "ac": 12,
         "speed": 30,
+        "size": "sm",
         "attacks": [
           {
             "name": "Bite",
@@ -1622,6 +1659,7 @@
         "hp": 5,
         "ac": 11,
         "speed": 20,
+        "size": "tiny",
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -1646,6 +1684,7 @@
         "hp": 287,
         "ac": 19,
         "speed": 80,
+        "size": "huge",
         "attacks": [
           {
             "name": "Flame Whip",
@@ -1696,6 +1735,7 @@
         "hp": 11,
         "ac": 12,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Scimitar",
@@ -1754,6 +1794,7 @@
         "hp": 52,
         "ac": 15,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Scimitar",
@@ -1816,6 +1857,7 @@
         "hp": 110,
         "ac": 15,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Claws",
@@ -1867,6 +1909,7 @@
         "hp": 52,
         "ac": 15,
         "speed": 20,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -1901,6 +1944,7 @@
         "hp": 1,
         "ac": 12,
         "speed": 30,
+        "size": "tiny",
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -1923,6 +1967,7 @@
         "hp": 58,
         "ac": 13,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Beard",
@@ -1979,6 +2024,7 @@
         "hp": 168,
         "ac": 17,
         "speed": 50,
+        "size": "huge",
         "attacks": [
           {
             "name": "Bite",
@@ -2014,6 +2060,7 @@
         "hp": 67,
         "ac": 13,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Greataxe",
@@ -2053,6 +2100,7 @@
         "hp": 19,
         "ac": 11,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Rend",
@@ -2090,6 +2138,7 @@
         "hp": 33,
         "ac": 17,
         "speed": 60,
+        "size": "med",
         "attacks": [
           {
             "name": "Rend",
@@ -2127,6 +2176,7 @@
         "hp": 68,
         "ac": 7,
         "speed": 20,
+        "size": "lg",
         "attacks": [
           {
             "name": "Dissolving Pseudopod",
@@ -2165,6 +2215,7 @@
         "hp": 22,
         "ac": 13,
         "speed": 40,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -2201,6 +2252,7 @@
         "hp": 7,
         "ac": 12,
         "speed": 60,
+        "size": "sm",
         "attacks": [
           {
             "name": "Beak",
@@ -2238,6 +2290,7 @@
         "hp": 65,
         "ac": 17,
         "speed": 60,
+        "size": "med",
         "attacks": [
           {
             "name": "Rend",
@@ -2275,6 +2328,7 @@
         "hp": 13,
         "ac": 11,
         "speed": 40,
+        "size": "med",
         "attacks": [
           {
             "name": "Gore",
@@ -2312,6 +2366,7 @@
         "hp": 161,
         "ac": 16,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Claw",
@@ -2367,6 +2422,7 @@
         "hp": 22,
         "ac": 15,
         "speed": 60,
+        "size": "med",
         "attacks": [
           {
             "name": "Rend",
@@ -2407,6 +2463,7 @@
         "hp": 39,
         "ac": 15,
         "speed": 60,
+        "size": "med",
         "attacks": [
           {
             "name": "Rend",
@@ -2446,6 +2503,7 @@
         "hp": 22,
         "ac": 11,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -2494,6 +2552,7 @@
         "hp": 65,
         "ac": 15,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Javelin",
@@ -2550,6 +2609,7 @@
         "hp": 33,
         "ac": 14,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Light Hammer",
@@ -2604,6 +2664,7 @@
         "hp": 94,
         "ac": 17,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -2638,6 +2699,7 @@
         "hp": 17,
         "ac": 10,
         "speed": 50,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -2677,6 +2739,7 @@
         "hp": 2,
         "ac": 12,
         "speed": 40,
+        "size": "tiny",
         "attacks": [],
         "saves": [
           "dexterity"
@@ -2704,6 +2767,7 @@
         "hp": 45,
         "ac": 16,
         "speed": 50,
+        "size": "lg",
         "attacks": [
           {
             "name": "Pike",
@@ -2760,6 +2824,7 @@
         "hp": 85,
         "ac": 15,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Chain",
@@ -2799,6 +2864,7 @@
         "hp": 114,
         "ac": 14,
         "speed": 60,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -2858,6 +2924,7 @@
         "hp": 76,
         "ac": 16,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Pincer",
@@ -2893,6 +2960,7 @@
         "hp": 123,
         "ac": 14,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Slam",
@@ -2929,6 +2997,7 @@
         "hp": 91,
         "ac": 14,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Attach",
@@ -2979,6 +3048,7 @@
         "hp": 200,
         "ac": 14,
         "speed": 40,
+        "size": "huge",
         "attacks": [
           {
             "name": "Thunderous Mace",
@@ -3030,6 +3100,7 @@
         "hp": 22,
         "ac": 11,
         "speed": 40,
+        "size": "sm",
         "attacks": [
           {
             "name": "Petrifying Bite",
@@ -3065,6 +3136,7 @@
         "hp": 4,
         "ac": 10,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Club",
@@ -3104,6 +3176,7 @@
         "hp": 13,
         "ac": 13,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -3141,6 +3214,7 @@
         "hp": 22,
         "ac": 16,
         "speed": 60,
+        "size": "med",
         "attacks": [
           {
             "name": "Rend",
@@ -3178,6 +3252,7 @@
         "hp": 60,
         "ac": 19,
         "speed": 90,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -3217,6 +3292,7 @@
         "hp": 3,
         "ac": 11,
         "speed": 20,
+        "size": "tiny",
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -3241,6 +3317,7 @@
         "hp": 13,
         "ac": 12,
         "speed": 20,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -3280,6 +3357,7 @@
         "hp": 9,
         "ac": 12,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Ritual Sickle",
@@ -3321,6 +3399,7 @@
         "hp": 44,
         "ac": 13,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Pact Blade",
@@ -3361,6 +3440,7 @@
         "hp": 22,
         "ac": 11,
         "speed": 30,
+        "size": "sm",
         "attacks": [
           {
             "name": "Crush",
@@ -3399,6 +3479,7 @@
         "hp": 39,
         "ac": 12,
         "speed": 40,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -3435,6 +3516,7 @@
         "hp": 4,
         "ac": 13,
         "speed": 50,
+        "size": "med",
         "attacks": [
           {
             "name": "Ram",
@@ -3473,6 +3555,7 @@
         "hp": 229,
         "ac": 17,
         "speed": 90,
+        "size": "med",
         "attacks": [
           {
             "name": "Holy Mace",
@@ -3513,6 +3596,7 @@
         "hp": 22,
         "ac": 14,
         "speed": 50,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -3547,6 +3631,7 @@
         "hp": 218,
         "ac": 17,
         "speed": 90,
+        "size": "lg",
         "attacks": [
           {
             "name": "Storm Blade",
@@ -3588,6 +3673,7 @@
         "hp": 52,
         "ac": 14,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Slam",
@@ -3622,6 +3708,7 @@
         "hp": 15,
         "ac": 10,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Hooves",
@@ -3656,6 +3743,7 @@
         "hp": 356,
         "ac": 20,
         "speed": 20,
+        "size": "grg",
         "attacks": [
           {
             "name": "Bite",
@@ -3705,6 +3793,7 @@
         "hp": 18,
         "ac": 11,
         "speed": 20,
+        "size": "sm",
         "attacks": [
           {
             "name": "Rend",
@@ -3742,6 +3831,7 @@
         "hp": 123,
         "ac": 19,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Foreleg",
@@ -3795,6 +3885,7 @@
         "hp": 44,
         "ac": 13,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Vine Staff",
@@ -3833,6 +3924,7 @@
         "hp": 22,
         "ac": 16,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Vine Lash",
@@ -3885,6 +3977,7 @@
         "hp": 17,
         "ac": 12,
         "speed": 30,
+        "size": "sm",
         "attacks": [
           {
             "name": "Claw",
@@ -3921,6 +4014,7 @@
         "hp": 4,
         "ac": 12,
         "speed": 60,
+        "size": "sm",
         "attacks": [
           {
             "name": "Talons",
@@ -3955,6 +4049,7 @@
         "hp": 147,
         "ac": 17,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Slam",
@@ -4004,6 +4099,7 @@
         "hp": 212,
         "ac": 17,
         "speed": 60,
+        "size": "lg",
         "attacks": [
           {
             "name": "Heated Blade",
@@ -4042,6 +4138,7 @@
         "hp": 76,
         "ac": 12,
         "speed": 40,
+        "size": "huge",
         "attacks": [
           {
             "name": "Gore",
@@ -4078,6 +4175,7 @@
         "hp": 11,
         "ac": 11,
         "speed": 50,
+        "size": "lg",
         "attacks": [
           {
             "name": "Ram",
@@ -4116,6 +4214,7 @@
         "hp": 178,
         "ac": 18,
         "speed": 60,
+        "size": "med",
         "attacks": [
           {
             "name": "Withering Sword",
@@ -4160,6 +4259,7 @@
         "hp": 44,
         "ac": 13,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -4207,6 +4307,7 @@
         "hp": 85,
         "ac": 12,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Battleaxe",
@@ -4254,6 +4355,7 @@
         "hp": 93,
         "ac": 13,
         "speed": 50,
+        "size": "lg",
         "attacks": [
           {
             "name": "Burn",
@@ -4291,6 +4393,7 @@
         "hp": 162,
         "ac": 18,
         "speed": 30,
+        "size": "huge",
         "attacks": [
           {
             "name": "Flame Sword",
@@ -4346,6 +4449,7 @@
         "hp": 127,
         "ac": 9,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Slam",
@@ -4380,6 +4484,7 @@
         "hp": 5,
         "ac": 12,
         "speed": 60,
+        "size": "tiny",
         "attacks": [
           {
             "name": "Bite",
@@ -4417,6 +4522,7 @@
         "hp": 1,
         "ac": 11,
         "speed": 20,
+        "size": "tiny",
         "attacks": [
           {
             "name": "Bite",
@@ -4454,6 +4560,7 @@
         "hp": 149,
         "ac": 15,
         "speed": 40,
+        "size": "huge",
         "attacks": [
           {
             "name": "Frost Axe",
@@ -4514,6 +4621,7 @@
         "hp": 67,
         "ac": 15,
         "speed": 60,
+        "size": "med",
         "attacks": [
           {
             "name": "Claw",
@@ -4548,6 +4656,7 @@
         "hp": 63,
         "ac": 6,
         "speed": 15,
+        "size": "lg",
         "attacks": [
           {
             "name": "Pseudopod",
@@ -4583,6 +4692,7 @@
         "hp": 36,
         "ac": 13,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -4630,6 +4740,7 @@
         "hp": 45,
         "ac": 11,
         "speed": 40,
+        "size": "med",
         "attacks": [
           {
             "name": "Withering Touch",
@@ -4664,6 +4775,7 @@
         "hp": 22,
         "ac": 12,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -4713,6 +4825,7 @@
         "hp": 168,
         "ac": 12,
         "speed": 40,
+        "size": "huge",
         "attacks": [
           {
             "name": "Fist",
@@ -4750,6 +4863,7 @@
         "hp": 15,
         "ac": 13,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -4784,6 +4898,7 @@
         "hp": 22,
         "ac": 13,
         "speed": 60,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -4818,6 +4933,7 @@
         "hp": 42,
         "ac": 13,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Gore",
@@ -4854,6 +4970,7 @@
         "hp": 9,
         "ac": 14,
         "speed": 30,
+        "size": "sm",
         "attacks": [
           {
             "name": "Bite",
@@ -4890,6 +5007,7 @@
         "hp": 60,
         "ac": 12,
         "speed": 30,
+        "size": "huge",
         "attacks": [
           {
             "name": "Bite",
@@ -4926,6 +5044,7 @@
         "hp": 13,
         "ac": 15,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Claw",
@@ -4962,6 +5081,7 @@
         "hp": 85,
         "ac": 14,
         "speed": 30,
+        "size": "huge",
         "attacks": [
           {
             "name": "Bite",
@@ -5010,6 +5130,7 @@
         "hp": 26,
         "ac": 13,
         "speed": 80,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -5046,6 +5167,7 @@
         "hp": 42,
         "ac": 14,
         "speed": 60,
+        "size": "huge",
         "attacks": [
           {
             "name": "Ram",
@@ -5084,6 +5206,7 @@
         "hp": 4,
         "ac": 13,
         "speed": 30,
+        "size": "sm",
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -5108,6 +5231,7 @@
         "hp": 18,
         "ac": 11,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -5144,6 +5268,7 @@
         "hp": 19,
         "ac": 11,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Ram",
@@ -5183,6 +5308,7 @@
         "hp": 45,
         "ac": 12,
         "speed": 50,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -5217,6 +5343,7 @@
         "hp": 19,
         "ac": 12,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -5256,6 +5383,7 @@
         "hp": 45,
         "ac": 11,
         "speed": 10,
+        "size": "lg",
         "attacks": [
           {
             "name": "Tentacles",
@@ -5294,6 +5422,7 @@
         "hp": 19,
         "ac": 12,
         "speed": 60,
+        "size": "lg",
         "attacks": [
           {
             "name": "Talons",
@@ -5332,6 +5461,7 @@
         "hp": 7,
         "ac": 13,
         "speed": 30,
+        "size": "sm",
         "attacks": [
           {
             "name": "Bite",
@@ -5368,6 +5498,7 @@
         "hp": 52,
         "ac": 15,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Claw",
@@ -5413,6 +5544,7 @@
         "hp": 16,
         "ac": 14,
         "speed": 5,
+        "size": "lg",
         "attacks": [
           {
             "name": "Ram",
@@ -5450,6 +5582,7 @@
         "hp": 92,
         "ac": 13,
         "speed": 5,
+        "size": "huge",
         "attacks": [
           {
             "name": "Bite",
@@ -5487,6 +5620,7 @@
         "hp": 26,
         "ac": 14,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -5521,6 +5655,7 @@
         "hp": 39,
         "ac": 11,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -5557,6 +5692,7 @@
         "hp": 11,
         "ac": 14,
         "speed": 40,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -5593,6 +5729,7 @@
         "hp": 25,
         "ac": 10,
         "speed": 60,
+        "size": "lg",
         "attacks": [
           {
             "name": "Gouge",
@@ -5628,6 +5765,7 @@
         "hp": 22,
         "ac": 13,
         "speed": 50,
+        "size": "med",
         "attacks": [
           {
             "name": "Sting",
@@ -5666,6 +5804,7 @@
         "hp": 9,
         "ac": 13,
         "speed": 40,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -5703,6 +5842,7 @@
         "hp": 11,
         "ac": 13,
         "speed": 40,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -5737,6 +5877,7 @@
         "hp": 52,
         "ac": 9,
         "speed": 20,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -5774,6 +5915,7 @@
         "hp": 189,
         "ac": 17,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Pincer",
@@ -5817,6 +5959,7 @@
         "hp": 112,
         "ac": 16,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Spear",
@@ -5862,6 +6005,7 @@
         "hp": 27,
         "ac": 15,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Rend",
@@ -5916,6 +6060,7 @@
         "hp": 4,
         "ac": 10,
         "speed": 40,
+        "size": "med",
         "attacks": [
           {
             "name": "Ram",
@@ -5955,6 +6100,7 @@
         "hp": 21,
         "ac": 17,
         "speed": 30,
+        "size": "sm",
         "attacks": [
           {
             "name": "Scimitar",
@@ -6011,6 +6157,7 @@
         "hp": 7,
         "ac": 12,
         "speed": 30,
+        "size": "sm",
         "attacks": [
           {
             "name": "Dagger",
@@ -6054,6 +6201,7 @@
         "hp": 10,
         "ac": 15,
         "speed": 30,
+        "size": "sm",
         "attacks": [
           {
             "name": "Scimitar",
@@ -6111,6 +6259,7 @@
         "hp": 60,
         "ac": 17,
         "speed": 60,
+        "size": "med",
         "attacks": [
           {
             "name": "Rend",
@@ -6150,6 +6299,7 @@
         "hp": 114,
         "ac": 19,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Gore",
@@ -6186,6 +6336,7 @@
         "hp": 22,
         "ac": 9,
         "speed": 10,
+        "size": "med",
         "attacks": [
           {
             "name": "Pseudopod",
@@ -6224,6 +6375,7 @@
         "hp": 38,
         "ac": 17,
         "speed": 60,
+        "size": "med",
         "attacks": [
           {
             "name": "Rend",
@@ -6266,6 +6418,7 @@
         "hp": 82,
         "ac": 17,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Claw",
@@ -6302,6 +6455,7 @@
         "hp": 54,
         "ac": 14,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Beak",
@@ -6350,6 +6504,7 @@
         "hp": 59,
         "ac": 12,
         "speed": 80,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -6388,6 +6543,7 @@
         "hp": 11,
         "ac": 11,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Bone Cudgel",
@@ -6424,6 +6580,7 @@
         "hp": 11,
         "ac": 16,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Spear",
@@ -6467,6 +6624,7 @@
         "hp": 75,
         "ac": 18,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Javelin",
@@ -6521,6 +6679,7 @@
         "hp": 136,
         "ac": 18,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -6565,6 +6724,7 @@
         "hp": 105,
         "ac": 18,
         "speed": 40,
+        "size": "med",
         "attacks": [
           {
             "name": "Claw",
@@ -6603,6 +6763,7 @@
         "hp": 38,
         "ac": 11,
         "speed": 40,
+        "size": "med",
         "attacks": [
           {
             "name": "Claw",
@@ -6639,6 +6800,7 @@
         "hp": 1,
         "ac": 13,
         "speed": 60,
+        "size": "tiny",
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -6663,6 +6825,7 @@
         "hp": 58,
         "ac": 15,
         "speed": 50,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -6697,6 +6860,7 @@
         "hp": 157,
         "ac": 18,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -6737,6 +6901,7 @@
         "hp": 105,
         "ac": 13,
         "speed": 40,
+        "size": "huge",
         "attacks": [
           {
             "name": "Tree Club",
@@ -6789,6 +6954,7 @@
         "hp": 26,
         "ac": 11,
         "speed": 60,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -6825,6 +6991,7 @@
         "hp": 82,
         "ac": 14,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -6861,6 +7028,7 @@
         "hp": 58,
         "ac": 17,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Greatsword",
@@ -6916,6 +7084,7 @@
         "hp": 11,
         "ac": 18,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Longsword",
@@ -6968,6 +7137,7 @@
         "hp": 4,
         "ac": 13,
         "speed": 40,
+        "size": "tiny",
         "attacks": [],
         "saves": [
           "wisdom",
@@ -6993,6 +7163,7 @@
         "hp": 199,
         "ac": 18,
         "speed": 60,
+        "size": "lg",
         "attacks": [
           {
             "name": "Searing Fork",
@@ -7049,6 +7220,7 @@
         "hp": 45,
         "ac": 12,
         "speed": 5,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -7085,6 +7257,7 @@
         "hp": 184,
         "ac": 15,
         "speed": 40,
+        "size": "huge",
         "attacks": [
           {
             "name": "Bite",
@@ -7122,6 +7295,7 @@
         "hp": 5,
         "ac": 11,
         "speed": 50,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -7160,6 +7334,7 @@
         "hp": 228,
         "ac": 18,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Tail",
@@ -7217,6 +7392,7 @@
         "hp": 21,
         "ac": 11,
         "speed": 30,
+        "size": "sm",
         "attacks": [
           {
             "name": "Claw",
@@ -7255,6 +7431,7 @@
         "hp": 21,
         "ac": 13,
         "speed": 40,
+        "size": "tiny",
         "attacks": [
           {
             "name": "Sting",
@@ -7295,6 +7472,7 @@
         "hp": 66,
         "ac": 15,
         "speed": 60,
+        "size": "med",
         "attacks": [
           {
             "name": "Restless Touch",
@@ -7333,6 +7511,7 @@
         "hp": 97,
         "ac": 14,
         "speed": 50,
+        "size": "lg",
         "attacks": [
           {
             "name": "Wind Swipe",
@@ -7367,6 +7546,7 @@
         "hp": 252,
         "ac": 20,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bladed Arm",
@@ -7405,6 +7585,7 @@
         "hp": 3,
         "ac": 12,
         "speed": 40,
+        "size": "sm",
         "attacks": [
           {
             "name": "Bite",
@@ -7442,6 +7623,7 @@
         "hp": 90,
         "ac": 12,
         "speed": 5,
+        "size": "huge",
         "attacks": [
           {
             "name": "Bite",
@@ -7476,6 +7658,7 @@
         "hp": 52,
         "ac": 18,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Greatsword",
@@ -7535,6 +7718,7 @@
         "hp": 7,
         "ac": 14,
         "speed": 30,
+        "size": "sm",
         "attacks": [
           {
             "name": "Dagger",
@@ -7579,6 +7763,7 @@
         "hp": 481,
         "ac": 18,
         "speed": 30,
+        "size": "grg",
         "attacks": [
           {
             "name": "Tentacle",
@@ -7623,6 +7808,7 @@
         "hp": 97,
         "ac": 13,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Claw",
@@ -7657,6 +7843,7 @@
         "hp": 9,
         "ac": 9,
         "speed": 20,
+        "size": "med",
         "attacks": [
           {
             "name": "Vile Slime",
@@ -7697,6 +7884,7 @@
         "hp": 315,
         "ac": 20,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Eldritch Burst",
@@ -7752,6 +7940,7 @@
         "hp": 22,
         "ac": 12,
         "speed": 50,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -7786,6 +7975,7 @@
         "hp": 2,
         "ac": 10,
         "speed": 20,
+        "size": "tiny",
         "attacks": [
           {
             "name": "Bite",
@@ -7824,6 +8014,7 @@
         "hp": 81,
         "ac": 12,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Arcane Burst",
@@ -7864,6 +8055,7 @@
         "hp": 18,
         "ac": 11,
         "speed": 30,
+        "size": "sm",
         "attacks": [
           {
             "name": "Claw",
@@ -7898,6 +8090,7 @@
         "hp": 13,
         "ac": 14,
         "speed": 30,
+        "size": "sm",
         "attacks": [
           {
             "name": "Touch",
@@ -7933,6 +8126,7 @@
         "hp": 126,
         "ac": 13,
         "speed": 50,
+        "size": "huge",
         "attacks": [
           {
             "name": "Gore",
@@ -7971,6 +8165,7 @@
         "hp": 68,
         "ac": 14,
         "speed": 50,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -8021,6 +8216,7 @@
         "hp": 220,
         "ac": 16,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Pact Blade",
@@ -8064,6 +8260,7 @@
         "hp": 5,
         "ac": 12,
         "speed": 40,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -8104,6 +8301,7 @@
         "hp": 127,
         "ac": 15,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Claw",
@@ -8166,6 +8364,7 @@
         "hp": 11,
         "ac": 11,
         "speed": 10,
+        "size": "med",
         "attacks": [
           {
             "name": "Ocean Spear",
@@ -8203,6 +8402,7 @@
         "hp": 45,
         "ac": 13,
         "speed": 10,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -8264,6 +8464,7 @@
         "hp": 58,
         "ac": 12,
         "speed": 20,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -8313,6 +8514,7 @@
         "hp": 85,
         "ac": 14,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Abyssal Glaive",
@@ -8362,6 +8564,7 @@
         "hp": 45,
         "ac": 12,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Gore",
@@ -8407,6 +8610,7 @@
         "hp": 11,
         "ac": 10,
         "speed": 40,
+        "size": "med",
         "attacks": [
           {
             "name": "Hooves",
@@ -8443,6 +8647,7 @@
         "hp": 58,
         "ac": 11,
         "speed": 20,
+        "size": "med",
         "attacks": [
           {
             "name": "Rotting Fist",
@@ -8484,6 +8689,7 @@
         "hp": 187,
         "ac": 17,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Rotting Fist",
@@ -8536,6 +8742,7 @@
         "hp": 184,
         "ac": 18,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -8581,6 +8788,7 @@
         "hp": 112,
         "ac": 17,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Claw",
@@ -8615,6 +8823,7 @@
         "hp": 68,
         "ac": 13,
         "speed": 90,
+        "size": "lg",
         "attacks": [
           {
             "name": "Hooves",
@@ -8653,6 +8862,7 @@
         "hp": 9,
         "ac": 15,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Rapier",
@@ -8689,6 +8899,7 @@
         "hp": 52,
         "ac": 8,
         "speed": 20,
+        "size": "lg",
         "attacks": [
           {
             "name": "Pseudopod",
@@ -8727,6 +8938,7 @@
         "hp": 3,
         "ac": 12,
         "speed": 5,
+        "size": "sm",
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -8749,6 +8961,7 @@
         "hp": 68,
         "ac": 11,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Greatclub",
@@ -8801,6 +9014,7 @@
         "hp": 85,
         "ac": 8,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Slam",
@@ -8842,6 +9056,7 @@
         "hp": 119,
         "ac": 17,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Claw",
@@ -8896,6 +9111,7 @@
         "hp": 104,
         "ac": 14,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -8947,6 +9163,7 @@
         "hp": 1,
         "ac": 11,
         "speed": 60,
+        "size": "tiny",
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -8971,6 +9188,7 @@
         "hp": 59,
         "ac": 13,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -9008,6 +9226,7 @@
         "hp": 13,
         "ac": 13,
         "speed": 50,
+        "size": "med",
         "attacks": [
           {
             "name": "Rend",
@@ -9044,6 +9263,7 @@
         "hp": 59,
         "ac": 12,
         "speed": 90,
+        "size": "lg",
         "attacks": [
           {
             "name": "Hooves",
@@ -9085,6 +9305,7 @@
         "hp": 45,
         "ac": 14,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -9119,6 +9340,7 @@
         "hp": 1,
         "ac": 13,
         "speed": 5,
+        "size": "tiny",
         "attacks": [
           {
             "name": "Bite",
@@ -9153,6 +9375,7 @@
         "hp": 33,
         "ac": 14,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Dagger",
@@ -9200,6 +9423,7 @@
         "hp": 84,
         "ac": 17,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Rapier",
@@ -9261,6 +9485,7 @@
         "hp": 337,
         "ac": 21,
         "speed": 60,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -9323,6 +9548,7 @@
         "hp": 262,
         "ac": 19,
         "speed": 120,
+        "size": "lg",
         "attacks": [
           {
             "name": "Radiant Sword",
@@ -9365,6 +9591,7 @@
         "hp": 68,
         "ac": 13,
         "speed": 20,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -9402,6 +9629,7 @@
         "hp": 42,
         "ac": 12,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -9436,6 +9664,7 @@
         "hp": 11,
         "ac": 10,
         "speed": 40,
+        "size": "med",
         "attacks": [
           {
             "name": "Hooves",
@@ -9476,6 +9705,7 @@
         "hp": 38,
         "ac": 13,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Mace",
@@ -9527,6 +9757,7 @@
         "hp": 11,
         "ac": 13,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Mace",
@@ -9578,6 +9809,7 @@
         "hp": 10,
         "ac": 14,
         "speed": 60,
+        "size": "tiny",
         "attacks": [
           {
             "name": "Bite",
@@ -9614,6 +9846,7 @@
         "hp": 13,
         "ac": 13,
         "speed": 60,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -9648,6 +9881,7 @@
         "hp": 247,
         "ac": 18,
         "speed": 50,
+        "size": "grg",
         "attacks": [
           {
             "name": "Bite",
@@ -9700,6 +9934,7 @@
         "hp": 25,
         "ac": 13,
         "speed": 40,
+        "size": "tiny",
         "attacks": [
           {
             "name": "Rend",
@@ -9738,6 +9973,7 @@
         "hp": 221,
         "ac": 17,
         "speed": 40,
+        "size": "med",
         "attacks": [
           {
             "name": "Cursed Touch",
@@ -9775,6 +10011,7 @@
         "hp": 1,
         "ac": 10,
         "speed": 20,
+        "size": "tiny",
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -9799,6 +10036,7 @@
         "hp": 2,
         "ac": 12,
         "speed": 50,
+        "size": "tiny",
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -9824,6 +10062,7 @@
         "hp": 75,
         "ac": 17,
         "speed": 60,
+        "size": "med",
         "attacks": [
           {
             "name": "Rend",
@@ -9863,6 +10102,7 @@
         "hp": 22,
         "ac": 12,
         "speed": 5,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -9897,6 +10137,7 @@
         "hp": 195,
         "ac": 17,
         "speed": 40,
+        "size": "huge",
         "attacks": [
           {
             "name": "Bite",
@@ -9932,6 +10173,7 @@
         "hp": 45,
         "ac": 13,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Gore",
@@ -9966,6 +10208,7 @@
         "hp": 13,
         "ac": 11,
         "speed": 60,
+        "size": "lg",
         "attacks": [
           {
             "name": "Hooves",
@@ -10002,6 +10245,7 @@
         "hp": 248,
         "ac": 15,
         "speed": 120,
+        "size": "grg",
         "attacks": [
           {
             "name": "Beak",
@@ -10054,6 +10298,7 @@
         "hp": 93,
         "ac": 20,
         "speed": 10,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -10088,6 +10333,7 @@
         "hp": 33,
         "ac": 14,
         "speed": 40,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -10125,6 +10371,7 @@
         "hp": 52,
         "ac": 13,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -10164,6 +10411,7 @@
         "hp": 22,
         "ac": 12,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Claw",
@@ -10198,6 +10446,7 @@
         "hp": 90,
         "ac": 15,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Flame Spear",
@@ -10239,6 +10488,7 @@
         "hp": 31,
         "ac": 13,
         "speed": 40,
+        "size": "med",
         "attacks": [
           {
             "name": "Hooves",
@@ -10273,6 +10523,7 @@
         "hp": 1,
         "ac": 11,
         "speed": 10,
+        "size": "tiny",
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -10300,6 +10551,7 @@
         "hp": 16,
         "ac": 13,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Shortsword",
@@ -10355,6 +10607,7 @@
         "hp": 52,
         "ac": 14,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Claw",
@@ -10392,6 +10645,7 @@
         "hp": 1,
         "ac": 12,
         "speed": 5,
+        "size": "tiny",
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -10416,6 +10670,7 @@
         "hp": 27,
         "ac": 12,
         "speed": 40,
+        "size": "med",
         "attacks": [
           {
             "name": "Draining Swipe",
@@ -10451,6 +10706,7 @@
         "hp": 110,
         "ac": 15,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Charged Tendril",
@@ -10486,6 +10742,7 @@
         "hp": 142,
         "ac": 17,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Fist",
@@ -10521,6 +10778,7 @@
         "hp": 13,
         "ac": 5,
         "speed": 5,
+        "size": "med",
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -10546,6 +10804,7 @@
         "hp": 45,
         "ac": 17,
         "speed": 60,
+        "size": "med",
         "attacks": [
           {
             "name": "Rend",
@@ -10583,6 +10842,7 @@
         "hp": 13,
         "ac": 14,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Shortsword",
@@ -10639,6 +10899,7 @@
         "hp": 297,
         "ac": 21,
         "speed": 150,
+        "size": "lg",
         "attacks": [
           {
             "name": "Flying Sword",
@@ -10674,6 +10935,7 @@
         "hp": 22,
         "ac": 12,
         "speed": 50,
+        "size": "med",
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -10701,6 +10963,7 @@
         "hp": 170,
         "ac": 17,
         "speed": 60,
+        "size": "lg",
         "attacks": [
           {
             "name": "Claw",
@@ -10739,6 +11002,7 @@
         "hp": 199,
         "ac": 17,
         "speed": 60,
+        "size": "lg",
         "attacks": [
           {
             "name": "Claw",
@@ -10782,6 +11046,7 @@
         "hp": 24,
         "ac": 13,
         "speed": 40,
+        "size": "tiny",
         "attacks": [
           {
             "name": "Rend",
@@ -10818,6 +11083,7 @@
         "hp": 1,
         "ac": 12,
         "speed": 20,
+        "size": "tiny",
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -10840,6 +11106,7 @@
         "hp": 135,
         "ac": 17,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -10896,6 +11163,7 @@
         "hp": 10,
         "ac": 15,
         "speed": 40,
+        "size": "tiny",
         "attacks": [
           {
             "name": "Needle Sword",
@@ -10938,6 +11206,7 @@
         "hp": 27,
         "ac": 12,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Shortsword",
@@ -10995,6 +11264,7 @@
         "hp": 17,
         "ac": 10,
         "speed": 30,
+        "size": "sm",
         "attacks": [
           {
             "name": "Claw",
@@ -11029,6 +11299,7 @@
         "hp": 5,
         "ac": 13,
         "speed": 40,
+        "size": "tiny",
         "attacks": [
           {
             "name": "Proboscis",
@@ -11068,6 +11339,7 @@
         "hp": 126,
         "ac": 17,
         "speed": 40,
+        "size": "huge",
         "attacks": [
           {
             "name": "Stone Club",
@@ -11121,6 +11393,7 @@
         "hp": 220,
         "ac": 18,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Slam",
@@ -11174,6 +11447,7 @@
         "hp": 230,
         "ac": 16,
         "speed": 50,
+        "size": "huge",
         "attacks": [
           {
             "name": "Storm Sword",
@@ -11233,6 +11507,7 @@
         "hp": 71,
         "ac": 15,
         "speed": 60,
+        "size": "med",
         "attacks": [
           {
             "name": "Fiendish Touch",
@@ -11268,6 +11543,7 @@
         "hp": 11,
         "ac": 12,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bites",
@@ -11303,6 +11579,7 @@
         "hp": 49,
         "ac": 12,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Swarm of Grasping Hands",
@@ -11338,6 +11615,7 @@
         "hp": 19,
         "ac": 11,
         "speed": 20,
+        "size": "med",
         "attacks": [
           {
             "name": "Bites",
@@ -11373,6 +11651,7 @@
         "hp": 28,
         "ac": 13,
         "speed": 5,
+        "size": "med",
         "attacks": [
           {
             "name": "Bites",
@@ -11408,6 +11687,7 @@
         "hp": 14,
         "ac": 10,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Bites",
@@ -11447,6 +11727,7 @@
         "hp": 11,
         "ac": 12,
         "speed": 50,
+        "size": "med",
         "attacks": [
           {
             "name": "Beaks",
@@ -11481,6 +11762,7 @@
         "hp": 36,
         "ac": 14,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Bites",
@@ -11518,6 +11800,7 @@
         "hp": 697,
         "ac": 25,
         "speed": 60,
+        "size": "grg",
         "attacks": [
           {
             "name": "Bite",
@@ -11585,6 +11868,7 @@
         "hp": 30,
         "ac": 13,
         "speed": 40,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -11619,6 +11903,7 @@
         "hp": 32,
         "ac": 12,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Mace",
@@ -11672,6 +11957,7 @@
         "hp": 82,
         "ac": 16,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Warhammer",
@@ -11731,6 +12017,7 @@
         "hp": 138,
         "ac": 16,
         "speed": 30,
+        "size": "huge",
         "attacks": [
           {
             "name": "Slam",
@@ -11779,6 +12066,7 @@
         "hp": 114,
         "ac": 14,
         "speed": 50,
+        "size": "huge",
         "attacks": [
           {
             "name": "Gore",
@@ -11815,6 +12103,7 @@
         "hp": 94,
         "ac": 15,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -11850,6 +12139,7 @@
         "hp": 14,
         "ac": 13,
         "speed": 20,
+        "size": "sm",
         "attacks": [
           {
             "name": "Rend",
@@ -11886,6 +12176,7 @@
         "hp": 136,
         "ac": 13,
         "speed": 50,
+        "size": "huge",
         "attacks": [
           {
             "name": "Bite",
@@ -11936,6 +12227,7 @@
         "hp": 97,
         "ac": 12,
         "speed": 50,
+        "size": "lg",
         "attacks": [
           {
             "name": "Hooves",
@@ -11985,6 +12277,7 @@
         "hp": 195,
         "ac": 16,
         "speed": 40,
+        "size": "med",
         "attacks": [
           {
             "name": "Grave Strike (Vampire Form Only)",
@@ -12029,6 +12322,7 @@
         "hp": 65,
         "ac": 15,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Umbral Dagger",
@@ -12076,6 +12370,7 @@
         "hp": 90,
         "ac": 16,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Claw",
@@ -12124,6 +12419,7 @@
         "hp": 5,
         "ac": 12,
         "speed": 30,
+        "size": "tiny",
         "attacks": [
           {
             "name": "Bite",
@@ -12158,6 +12454,7 @@
         "hp": 18,
         "ac": 5,
         "speed": 5,
+        "size": "med",
         "attacks": [
           {
             "name": "Rotting Touch",
@@ -12193,6 +12490,7 @@
         "hp": 152,
         "ac": 15,
         "speed": 60,
+        "size": "lg",
         "attacks": [
           {
             "name": "Shred",
@@ -12234,6 +12532,7 @@
         "hp": 5,
         "ac": 10,
         "speed": 50,
+        "size": "med",
         "attacks": [
           {
             "name": "Beak",
@@ -12268,6 +12567,7 @@
         "hp": 19,
         "ac": 11,
         "speed": 60,
+        "size": "lg",
         "attacks": [
           {
             "name": "Hooves",
@@ -12304,6 +12604,7 @@
         "hp": 22,
         "ac": 13,
         "speed": 60,
+        "size": "lg",
         "attacks": [
           {
             "name": "Hooves",
@@ -12338,6 +12639,7 @@
         "hp": 9,
         "ac": 13,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Spear",
@@ -12381,6 +12683,7 @@
         "hp": 65,
         "ac": 17,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Greatsword",
@@ -12437,6 +12740,7 @@
         "hp": 114,
         "ac": 14,
         "speed": 30,
+        "size": "lg",
         "attacks": [
           {
             "name": "Slam",
@@ -12475,6 +12779,7 @@
         "hp": 1,
         "ac": 13,
         "speed": 30,
+        "size": "tiny",
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -12499,6 +12804,7 @@
         "hp": 135,
         "ac": 15,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Handaxe (Humanoid or Hybrid Form Only)",
@@ -12563,6 +12869,7 @@
         "hp": 97,
         "ac": 15,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Javelin (Humanoid or Hybrid Form Only)",
@@ -12628,6 +12935,7 @@
         "hp": 60,
         "ac": 13,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Hand Crossbow (Humanoid or Hybrid Form Only)",
@@ -12695,6 +13003,7 @@
         "hp": 120,
         "ac": 12,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Longbow (Humanoid or Hybrid Form Only)",
@@ -12762,6 +13071,7 @@
         "hp": 71,
         "ac": 15,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Longbow",
@@ -12829,6 +13139,7 @@
         "hp": 32,
         "ac": 16,
         "speed": 60,
+        "size": "med",
         "attacks": [
           {
             "name": "Rend",
@@ -12869,6 +13180,7 @@
         "hp": 82,
         "ac": 14,
         "speed": 30,
+        "size": "med",
         "attacks": [
           {
             "name": "Necrotic Sword",
@@ -12922,6 +13234,7 @@
         "hp": 27,
         "ac": 19,
         "speed": 50,
+        "size": "tiny",
         "attacks": [
           {
             "name": "Shock",
@@ -12960,6 +13273,7 @@
         "hp": 75,
         "ac": 13,
         "speed": 50,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -12997,6 +13311,7 @@
         "hp": 11,
         "ac": 12,
         "speed": 40,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -13033,6 +13348,7 @@
         "hp": 26,
         "ac": 13,
         "speed": 50,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -13067,6 +13383,7 @@
         "hp": 67,
         "ac": 13,
         "speed": 60,
+        "size": "med",
         "attacks": [],
         "saves": [],
         "multiattack": null,
@@ -13091,6 +13408,7 @@
         "hp": 127,
         "ac": 14,
         "speed": 80,
+        "size": "lg",
         "attacks": [
           {
             "name": "Bite",
@@ -13140,6 +13458,7 @@
         "hp": 84,
         "ac": 19,
         "speed": 20,
+        "size": "med",
         "attacks": [
           {
             "name": "Bite",
@@ -13188,6 +13507,7 @@
         "hp": 127,
         "ac": 18,
         "speed": 80,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -13229,6 +13549,7 @@
         "hp": 152,
         "ac": 18,
         "speed": 80,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -13271,6 +13592,7 @@
         "hp": 110,
         "ac": 17,
         "speed": 80,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -13313,6 +13635,7 @@
         "hp": 142,
         "ac": 17,
         "speed": 80,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -13355,6 +13678,7 @@
         "hp": 119,
         "ac": 17,
         "speed": 80,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -13398,6 +13722,7 @@
         "hp": 178,
         "ac": 18,
         "speed": 80,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -13440,6 +13765,7 @@
         "hp": 136,
         "ac": 18,
         "speed": 80,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -13481,6 +13807,7 @@
         "hp": 178,
         "ac": 18,
         "speed": 80,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -13523,6 +13850,7 @@
         "hp": 168,
         "ac": 18,
         "speed": 80,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -13564,6 +13892,7 @@
         "hp": 123,
         "ac": 17,
         "speed": 80,
+        "size": "lg",
         "attacks": [
           {
             "name": "Rend",
@@ -13602,6 +13931,7 @@
         "hp": 15,
         "ac": 8,
         "speed": 20,
+        "size": "med",
         "attacks": [
           {
             "name": "Slam",
@@ -17360,7 +17690,49 @@
     "properties": [],
     "range": null,
     "ability": null,
-    "uuid": "Compendium.dnd5e.equipment24.Item.phbUnarmedStrike"
+    "uuid": "Compendium.dnd5e.equipment24.Item.phbUnarmedStrike",
+    "options": {
+      "grapple": {
+        "save": [
+          "strength",
+          "dexterity"
+        ],
+        "condition": "Grappled",
+        "dc": {
+          "base": 8,
+          "ability": "strength",
+          "proficiency": true
+        },
+        "larger_by_at_most": 1,
+        "free_hand": true
+      },
+      "shove": {
+        "save": [
+          "strength",
+          "dexterity"
+        ],
+        "push_ft": 5,
+        "condition": "Prone",
+        "dc": {
+          "base": 8,
+          "ability": "strength",
+          "proficiency": true
+        },
+        "larger_by_at_most": 1
+      },
+      "cite": "Rules Glossary › Unarmed Strike"
+    }
+  },
+  "sizes": {
+    "order": [
+      "tiny",
+      "sm",
+      "med",
+      "lg",
+      "huge",
+      "grg"
+    ],
+    "cite": "Rules Glossary › Creature Size; dnd5e config actorSizes"
   },
   "spellcasting": {
     "slots_by_caster_level": [

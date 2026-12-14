@@ -153,7 +153,10 @@ class RPGCombatExtension(AbstractStaticExtension):
         those a move first brings closer (take_combat_action with approach=true). An attack roll's
         outcomes, by target, say before it is rolled what it can bring under the pack: {target_ac,
         hit_at, on_hit, on_miss, on_crit, on_fumble, save_dc}, plain sentences; a saving-throw spell's
-        are the target's save against its DC. The campaign's GM only."""
+        are the target's save against its DC. Unarmed Strike's Grapple and Shove come as kind "unarmed"
+        (unarmed:grapple, unarmed:shove-prone, unarmed:shove-push): the target's Strength or Dexterity
+        save, its better, against 8 + Strength modifier + Proficiency Bonus; none on a target more than
+        a size larger, and a push only where the square straight behind is free. The campaign's GM only."""
         body = CombatOptionsRequest(person_id=person_id)
         return cls.encounters(requester_id).combat_options_for(encounter_id, body).model_dump()
 
@@ -179,7 +182,10 @@ class RPGCombatExtension(AbstractStaticExtension):
         reaches; otherwise it takes the Dash toward it instead (name "Dash", no attack, the action spent).
         Either way ``moved`` says where it went. An attack or harmful spell on someone who wasn't an
         enemy makes the two enemies, both ways (``provoked`` true): each is then offered the other as a
-        hostile target. The campaign's GM only."""
+        hostile target. A grapple or shove (kind "unarmed") returns the save (saved, save_dc,
+        save_ability, roll, total; hit is a failed save) and what it did: ``condition`` (Grappled or
+        Prone, written to the character's lasting state as set_condition does) or ``pushed_to`` (the
+        token's new square). The campaign's GM only."""
         body = CombatActionRequest(
             person_id=person_id, action_id=action_id, target_ids=target_ids or [], slot_level=slot_level, use_reaction=use_reaction,
             approach=approach,

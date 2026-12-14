@@ -24,10 +24,12 @@ from pydantic import Field
 from zephyrex.extensions.genealogy.BLL_Genealogy import PersonManager, PersonModel
 from zephyrex.extensions.rpg_core.BLL_RPGCore import CampaignManager, CampaignModel  # type: ignore[import-not-found]
 from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
-from zephyrex.extensions.rpg_combat.Attacks import Attack, Outcome, armor_class, attacks_for, outcome_of, outcome_of_many, resolve
+from zephyrex.extensions.rpg_combat.Attacks import Attack, Outcome, armor_class, attacks_for, modifier, outcome_of, outcome_of_many, resolve
 from zephyrex.extensions.rpg_combat.Spells import KnownSpell, SpellAction, resolve_damage, resolve_heal, resolve_save, save_outcome_of, slots_for, spell_actions
 from zephyrex.extensions.rpg_combat.Multiattack import plan_of, sequence, summary as multiattack_summary
 from zephyrex.extensions.rpg_combat.Approach import Approach, approach, occupied_by, routes
+from zephyrex.extensions.rpg_combat.Maneuvers import Maneuver, maneuvers_for, push_square, size_allows
+from zephyrex.extensions.rpg_combat.Maneuvers import outcome_of as maneuver_outcome_of, resolve as resolve_maneuver
 from zephyrex.extensions.rpg_combat.Reach import Reached, feet_between, spell_reaches, spot_of, weapon_reaches
 from zephyrex.extensions.rpg_combat.Stances import STANCES, Fighter, Stance, hostile_between, work_out
 from zephyrex.extensions.rpg_dice.BLL_RPGDice import DiceManager, InitiativeRequest, live_draw  # type: ignore[import-not-found]
@@ -325,7 +327,7 @@ class AttackOutcomeOut(PlainModel):
 
 class CombatActionOut(PlainModel):
     id: str
-    kind: Literal["attack", "spell", "other"]
+    kind: Literal["attack", "spell", "unarmed", "other"]
     name: str
     needs_target: bool
     targets: list[str] = Field(default_factory=list, description="The person ids it may target (in reach or range, on a scene)")
@@ -425,6 +427,8 @@ class CombatActionResultOut(PlainModel):
     target_hp: Optional[int] = Field(None, description="The target's hit points after the damage")
     target_defeated: bool = False
     encounter_ended: bool = Field(False, description="No enemies are left standing, so the encounter ended (status \"ended\")")
+    condition: Optional[str] = Field(None, description="A grapple or shove that landed: the condition the target now has (Grappled, Prone)")
+    pushed_to: Optional[list[int]] = Field(None, description="A shove that pushed: the target token's new top-left square [column, row]")
     provoked: bool = Field(
         False, description="The target wasn't hostile to the attacker before this: the attack made them enemies, both ways"
     )
@@ -1131,8 +1135,63 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         if multiattack is not None and action_id == multiattack[0]:
             reaches = [next(one for one in attacks if one.name == name).reach_ft for name in multiattack[1]]
             return None if any(one is None for one in reaches) else min(int(one) for one in reaches)  # type: ignore[arg-type]
+        if action_id.startswith("unarmed:"):
+            # A grapple or shove reaches as the Unarmed Strike does.
+            made = next((one for one in attacks if one.id.startswith("attack:") and one.name == "Unarmed Strike"), None)
+            return None if made is None else made.reach_ft
         made = next((one for one in attacks if one.id == action_id), None)
         return None if made is None else made.reach_ft
+
+    @staticmethod
+    def _unarmed_of(pack: dict[str, Any], attacks: list[Attack]) -> Optional[Attack]:
+        """The fighter's Unarmed Strike attack (the pack's), if it has one."""
+        slug = (pack.get("unarmed_strike") or {}).get("slug")
+        return next((one for one in attacks if one.id == f"attack:{slug}"), None) if slug else None
+
+    def _maneuvers(self, pack: dict[str, Any], attacks: list[Attack]) -> list[Maneuver]:
+        """Its Grapple and Shoves (Maneuvers.py), with its Unarmed Strike's own ability modifier and
+        Proficiency Bonus; none without an Unarmed Strike or the pack's options for it."""
+        unarmed = self._unarmed_of(pack, attacks)
+        if unarmed is None:
+            return []
+        modifiers = {str(step["ability"]): int(step["value"]) for step in unarmed.steps if step.get("step") == "ability_modifier"}
+        proficiency = next((int(step["value"]) for step in unarmed.steps if step.get("step") == "proficiency"), 0)
+        return maneuvers_for(pack, modifiers, proficiency)
+
+    def _size_of(self, pack: dict[str, Any], person_id: str) -> Optional[str]:
+        """A creature's size from the stat block it was built from; None when none is on record."""
+        block = DiceManager.trusted(self.model_registry).stat_block_of(person_id, pack)
+        return (block or {}).get("size")
+
+    def _save_bonuses(self, campaign: Any, pack: dict[str, Any], person_id: str, abilities: tuple[str, ...]) -> Optional[dict[str, int]]:
+        """A target's total saving-throw bonus in each of ``abilities`` (modifier plus Proficiency Bonus
+        when proficient, _save_bonus_of's reading); None when the person is gone."""
+        found: dict[str, int] = {}
+        for ability in abilities:
+            reading = self._save_bonus_of(campaign, pack, person_id, ability)
+            if reading is None:
+                return None
+            scores, proficiency = reading
+            found[ability] = modifier(scores.get(ability, pack["test"].get("no_sheet_score", 10))) + int(proficiency)
+        return found
+
+    @staticmethod
+    def _push_to(ground: Optional[dict[str, Any]], target_id: str, push_ft: int) -> Optional[tuple[int, int]]:
+        """Where a shove's push puts the target on the scene (Maneuvers.push_square), or None."""
+        from zephyrex.extensions.rpg_scene.Vision import blocks_move  # type: ignore[import-not-found]
+
+        if ground is None or target_id not in ground["targets"]:
+            return None
+        mover, spot, grid = ground["mover"], ground["targets"][target_id], ground["grid_size"]
+
+        def centre(cell: tuple[int, int]) -> tuple[float, float]:
+            return ((cell[0] + spot.width / 2) * grid, (cell[1] + spot.height / 2) * grid)
+
+        return push_square(
+            (mover.column, mover.row, mover.width, mover.height), (spot.column, spot.row, spot.width, spot.height),
+            max(1, int(push_ft // ground["grid_distance"])), ground["occupied"], int(ground["columns"]), int(ground["rows"]),
+            lambda here, there: blocks_move(centre(here), centre(there), ground["walls"]) is not None,
+        )
 
     @staticmethod
     def _weapon_reach(rule: Optional[dict[str, Any]], feet: Optional[dict[str, int]], close: bool, attack: Attack, target_id: str) -> Reached:
@@ -1276,6 +1335,42 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                 outcomes(out, lambda ac, made=spell.attack: outcome_of(pack, made, ac))
             elif spell.kind == "save" and spell.save_ability:
                 saves(out, spell)
+        # Unarmed Strike's Grapple and Shoves (Zephyrex RPG, scen200: a trip had no action to resolve as):
+        # the Unarmed Strike's targets and approach targets, less any more than a size larger, and for a
+        # push on a scene, those with a free square straight behind them.
+        unarmed = self._unarmed_of(pack, attacks)
+        unarmed_out = next((out for out, one in zip(weapons, attacks) if unarmed is not None and one.id == unarmed.id), None)
+        handled: list[CombatActionOut] = []
+        sizes: dict[str, Optional[str]] = {}
+        read_bonuses: dict[tuple[str, tuple[str, ...]], Optional[dict[str, int]]] = {}
+
+        def size_of(person_id: str) -> Optional[str]:
+            if person_id not in sizes:
+                sizes[person_id] = self._size_of(pack, person_id)
+            return sizes[person_id]
+
+        for maneuver in self._maneuvers(pack, attacks) if unarmed_out is not None else []:
+            fits = {
+                target: size_allows(pack, size_of(body.person_id), size_of(target), maneuver.larger_by_at_most)
+                for target in unarmed_out.targets + unarmed_out.approach_targets  # type: ignore[union-attr]
+            }
+            reached = [target for target in unarmed_out.targets if fits[target] is not False]  # type: ignore[union-attr]
+            if maneuver.effect == "push" and ground is not None:
+                reached = [target for target in reached if self._push_to(ground, target, maneuver.push_ft) is not None]
+            out = CombatActionOut(
+                id=maneuver.id, kind="unarmed", name=maneuver.name, needs_target=True, summary=maneuver.summary(), targets=reached,
+                approach_targets=[target for target in unarmed_out.approach_targets if fits[target] is not False],  # type: ignore[union-attr]
+            )
+            for target in out.targets + out.approach_targets:
+                key = (target, maneuver.saves)
+                if key not in read_bonuses:  # the three share one reading per target (probe198's lesson)
+                    read_bonuses[key] = self._save_bonuses(campaign, pack, target, maneuver.saves)
+                bonuses = read_bonuses[key]
+                if bonuses is None:
+                    continue
+                note = "a size isn't on record, so the one-size limit isn't checked" if fits[target] is None else None
+                out.outcomes[target] = AttackOutcomeOut(**maneuver_outcome_of(pack, maneuver, bonuses, note).as_dict())
+            handled.append(out)
         del self._rows_cache  # a caller that goes on to write (take_combat_action after a move) reads fresh
         return CombatOptionsOut(
             encounter_id=encounter.id,
@@ -1283,11 +1378,70 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             turn=turn,
             action_available=turn and combatant.action_round != round_now,
             reaction=ReactionOut(available=encounter.status == "running" and combatant.reaction_round != round_now),
-            actions=multi + weapons + spelled,
+            actions=multi + weapons + handled + spelled,
             targets=targets,
             reach="checked" if feet is not None else "unchecked",
             hp=combatant.hp,
             hp_max=combatant.hp_max,
+        )
+
+    def _provoke(self, encounter: Any, combatant: Any, target: Any, person_id: str) -> bool:
+        """An attack, harmful spell or maneuver on someone who wasn't an enemy makes the two enemies,
+        both ways; True when it did."""
+        mine, theirs = _hostile_of(combatant), _hostile_of(target)
+        if not target.person_id or target.person_id == person_id or hostile_between(
+            {person_id: mine, str(target.person_id): theirs}, person_id, str(target.person_id)
+        ):
+            return False
+        self.assign_stances(encounter, {person_id: {"hostile_to": sorted({*mine, str(target.person_id)})}})
+        return True
+
+    def _take_maneuver(
+        self, encounter: Any, campaign: Any, body: CombatActionRequest, action: CombatActionOut, moved: Optional[MovedOut]
+    ) -> CombatActionResultOut:
+        """A grapple or shove (Maneuvers.py): the target's save against the DC, the one it chooses; on a
+        failure the condition is written to its lasting state (as set_condition does), or its token is
+        pushed straight away. Uses the action (or the reaction), and counts as a hostile act."""
+        from zephyrex.extensions.rpg_combat.Recovery import Recovery
+
+        combatant, _, pack, attacks, _, _ = self._fighter(encounter, campaign, body.person_id)
+        maneuver = next(one for one in self._maneuvers(pack, attacks) if one.id == action.id)
+        target, target_person, _, _, target_ac, _ = self._fighter(encounter, campaign, body.target_ids[0])
+        made = resolve_maneuver(pack, maneuver, self._save_bonuses(campaign, pack, str(target_person.id), maneuver.saves) or {}, live_draw)
+        condition: Optional[str] = None
+        pushed: Optional[list[int]] = None
+        if not made.saved and maneuver.effect == "push":
+            everyone = self._trusted(CombatantManager).list(encounter_id=encounter.id)
+            ground = self._ground(encounter, everyone, body.person_id)
+            cell = self._push_to(ground, str(target.person_id), maneuver.push_ft)
+            token = None
+            if ground is not None and cell is not None:
+                tokens = list(self._trusted(SceneTokenManager).list(scene_id=ground["scene"].id))
+                token = next((one for one in tokens if getattr(target, "scene_token_id", None) and one.id == target.scene_token_id), None) or next(
+                    (one for one in tokens if one.person_id == target.person_id), None
+                )
+            if ground is not None and token is not None and cell is not None:
+                grid = ground["grid_size"]
+                moved_token = self._trusted(SceneTokenManager).update(id=token.id, x=cell[0] * grid, y=cell[1] * grid)
+                SceneManager(requester_id=str(self.requester.id), model_registry=self.model_registry).sync_location(moved_token, ground["scene"])
+                pushed = [cell[0], cell[1]]
+                made.steps.append({"step": "push", "to": pushed, "feet": maneuver.push_ft})
+            else:
+                made.steps.append({"step": "push", "to": None, "reason": "no scene token to move, or no free square straight away"})
+        elif not made.saved:
+            Recovery(self.model_registry, campaign).set_condition(str(target.person_id), maneuver.effect)
+            condition = maneuver.effect
+        round_now = int(encounter.round or 0)
+        self._trusted(CombatantManager).update_trusted(
+            id=combatant.id, **({"reaction_round": round_now} if body.use_reaction else {"action_round": round_now})
+        )
+        self._trusted(EncounterManager).update_trusted(id=encounter.id, last_hostile_round=round_now)
+        provoked = self._provoke(encounter, combatant, target, body.person_id)
+        return CombatActionResultOut(
+            encounter_id=encounter.id, person_id=body.person_id, action_id=action.id, name=action.name, target_id=body.target_ids[0],
+            hit=not made.saved, critical=False, roll=made.roll, total=made.total, target_ac=target_ac, damage=0,
+            target_hp=target.hp, target_defeated=bool(target.is_defeated), save_ability=made.ability, save_dc=maneuver.dc,
+            saved=made.saved, condition=condition, pushed_to=pushed, provoked=provoked, moved=moved, steps=made.steps,
         )
 
     def _approach_move(
@@ -1359,6 +1513,8 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             action = next(one for one in options.actions if one.id == body.action_id)
         if len(body.target_ids) != 1 or body.target_ids[0] not in action.targets:
             raise _refuse("Name one target from the action's targets")
+        if action.kind == "unarmed":
+            return self._take_maneuver(encounter, campaign, body, action, moved)
         combatant, _, pack, attacks, _, cantrips = self._fighter(encounter, campaign, body.person_id)
         reading = dict(self._slot_reading)
         multiattack = self._multiattack(attacks)
@@ -1424,12 +1580,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             # Attacking someone who wasn't an enemy makes the two enemies, both ways (Zephyrex RPG,
             # scen199: a neutral NPC stabbed by a player character was never offered them as a hostile
             # target, so it never fought back).
-            mine, theirs = _hostile_of(combatant), _hostile_of(target)
-            if target.person_id and target.person_id != body.person_id and not hostile_between(
-                {body.person_id: mine, str(target.person_id): theirs}, body.person_id, str(target.person_id)
-            ):
-                self.assign_stances(encounter, {body.person_id: {"hostile_to": sorted({*mine, str(target.person_id)})}})
-                provoked = True
+            provoked = self._provoke(encounter, combatant, target, body.person_id)
         hp = target.hp
         defeated = bool(target.is_defeated)
         dropped = 0

@@ -87,7 +87,7 @@ def _move_guard(field: dict[str, Any], x: int) -> None:
 
 
 def _offered(options: dict[str, Any]) -> dict[str, tuple[list[str], dict[str, str]]]:
-    return {one["id"]: (one["targets"], one["disadvantage"]) for one in options["actions"]}
+    return {one["id"]: (one["targets"], one["disadvantage"]) for one in options["actions"] if one["kind"] == "attack"}
 
 
 def test_targets_are_those_in_reach_or_range(field: dict[str, Any]) -> None:

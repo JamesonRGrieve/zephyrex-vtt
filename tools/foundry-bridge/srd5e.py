@@ -285,7 +285,69 @@ def unarmed_strike(root: Path) -> dict[str, Any]:
         "range": None,
         "ability": None,
         "uuid": f"Compendium.dnd5e.equipment24.Item.{document['_id']}",
+        # Its other two effects, Grapple and Shove (Zephyrex RPG, scen200: a trip had no action to resolve as).
+        "options": unarmed_options(root),
     }
+
+
+_COUNT = {"one": 1, "two": 2}
+
+
+def unarmed_options(root: Path) -> dict[str, Any]:
+    """Unarmed Strike's Grapple and Shove (Rules Glossary › Unarmed Strike), parsed from the SRD's text:
+    the target saves with Strength or Dexterity, its choice, against 8 + the attacker's Strength
+    modifier and Proficiency Bonus; a failed save gives the condition (Grappled), or the push or
+    the condition (Prone); neither works on a target more than one size larger, and a grapple needs
+    a free hand."""
+    glossary = _plain(yaml.safe_load((root / "packs" / "_source" / "content24" / "appendices" / "rules-glossary.yml").read_text(encoding="utf-8")))
+    save = _ABILITY + r" or " + _ABILITY + r" saving throw \(it chooses which\)"
+    dc = r"equals (\d+) plus your " + _ABILITY + r" modifier and Proficiency Bonus\."
+    grapple = re.search(
+        r"Grapple\. The target must succeed on a " + save + r", or it has the @UUID\[[^\]]+\]\{(\w+)\} condition\. "
+        r"The DC for the saving throw and any escape attempts " + dc + r" This grapple is possible only if the target is no more than "
+        r"(\w+) size larger than you and if you have a hand free",
+        glossary,
+    )
+    shove = re.search(
+        r"Shove\. The target must succeed on a " + save + r", or you either push it (\d+) feet away or cause it to have the "
+        r"@UUID\[[^\]]+\]\{(\w+)\} condition\. The DC for the saving throw " + dc + r" This shove is possible only if the target is no "
+        r"more than (\w+) size larger than you",
+        glossary,
+    )
+    if grapple is None or shove is None or grapple.group(6) not in _COUNT or shove.group(7) not in _COUNT:
+        raise RulesTextError("the SRD's Unarmed Strike no longer states its Grapple and Shove as the pack reads them")
+
+    def dc_of(found: re.Match[str], at: int) -> dict[str, Any]:
+        return {"base": int(found.group(at)), "ability": found.group(at + 1).lower(), "proficiency": True}
+
+    return {
+        "grapple": {
+            "save": [grapple.group(1).lower(), grapple.group(2).lower()],
+            "condition": grapple.group(3),
+            "dc": dc_of(grapple, 4),
+            "larger_by_at_most": _COUNT[grapple.group(6)],
+            "free_hand": True,
+        },
+        "shove": {
+            "save": [shove.group(1).lower(), shove.group(2).lower()],
+            "push_ft": int(shove.group(3)),
+            "condition": shove.group(4),
+            "dc": dc_of(shove, 5),
+            "larger_by_at_most": _COUNT[shove.group(7)],
+        },
+        "cite": "Rules Glossary › Unarmed Strike",
+    }
+
+
+def sizes(root: Path) -> list[str]:
+    """The system's creature sizes, smallest first (module/config.mjs actorSizes: tiny … grg), the
+    keys a stat block's size uses."""
+    config = (root / "module" / "config.mjs").read_text(encoding="utf-8")
+    body = re.search(r"actorSizes\s*=\s*\{(.*?)\n\};", config, re.S)
+    found = re.findall(r"^\s+(\w+):\s*\{", body.group(1), re.M) if body else []
+    if len(found) != 6:
+        raise RulesTextError("dnd5e's config no longer lists six creature sizes")
+    return found
 
 
 def weapons(root: Path) -> list[dict[str, Any]]:
@@ -482,6 +544,8 @@ def npc_stat_blocks(root: Path, abilities: list[dict[str, Any]]) -> list[dict[st
                 # Its Speed in feet, walking or flying, whichever is faster (rpg_combat: how far it moves on its
                 # turn); none when it has neither.
                 "speed": _walk_speed(attributes),
+                # Its size (the system's key: tiny, sm, med, lg, huge, grg), for a grapple's or shove's limit.
+                "size": (system.get("traits") or {}).get("size"),
                 # The block's own weapon attacks (its items), as its document states them.
                 "attacks": [
                     weapon for item in document.get("items") or [] if item.get("type") == "weapon" and (weapon := _weapon(item) or _natural(item))
@@ -1029,6 +1093,8 @@ def test_pack(root: Path) -> dict[str, Any]:
         "armor": armor(root),
         # The Unarmed Strike any creature can make, beside whatever it carries (rpg_combat).
         "unarmed_strike": unarmed_strike(root),
+        # Creature sizes, smallest first (rpg_combat: a grapple or shove only on one at most a size larger).
+        "sizes": {"order": sizes(root), "cite": "Rules Glossary › Creature Size; dnd5e config actorSizes"},
         # A caster's spell slots by level, and Pact Magic's (rpg_combat: levelled spells spend them).
         "spellcasting": spell_slots(root),
         # Character creation's three methods (Step 3), from the same text the module's rules step reads.

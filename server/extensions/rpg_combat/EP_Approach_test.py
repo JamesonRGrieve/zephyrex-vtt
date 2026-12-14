@@ -233,3 +233,76 @@ def test_options_search_the_ground_once_and_read_the_trait_table_once_however_ma
     shown = {one["person_id"]: (one["hp"], one["hp_max"]) for one in current["combatants"]}
     assert shown[hero["id"]] == (12, 12) and all(shown[guard][1] is not None for guard in guards)
     assert {target["person_id"]: target["hp"] for target in options["targets"]} == {guard: shown[guard][0] for guard in guards}
+
+
+def test_a_shove_knocks_prone_or_pushes_and_a_grapple_grapples_on_a_failed_save(server: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Zephyrex RPG's scen200 (2026-12-14): "knocks the half-orc's mate off his feet" had no action to
+    resolve as, so a trip dealt a shortsword's damage. Unarmed Strike's Grapple and Shove (Rules
+    Glossary): the target's Strength or Dexterity save, its better, against 8 + Strength modifier +
+    Proficiency Bonus; on a failure Prone, a push 5 feet straight away, or Grappled; on a success,
+    nothing. A grapple out of reach moves into reach first, as an attack does."""
+    from zephyrex.extensions.rpg_combat import BLL_RPGCombat
+
+    gm, player = create_user(server), create_user(server)
+    g = str(gm.id)
+    system_id = {one["slug"]: one for one in _run(RPGSystemsExtension.game_systems(g))}["srd-5e"]["id"]
+    campaign = _create(server, gm, "campaign", name="The Quay", user_id=gm.id, game_system_id=system_id)
+    hero = _create(server, gm, "person", name="Fennick", kind="pc", user_id=player.id, campaign_id=campaign["id"])
+    for slug, value in (("strength", 14), ("dexterity", 14), ("hit-points", 12), ("proficiency-bonus", 2), ("longsword", None)):
+        fields = {"value": value} if value is not None else {}
+        _create(server, gm, "person_trait", person_id=hero["id"], trait_id=_template(server, gm, system_id, slug), **fields)
+    scene = _create(server, gm, "scene", name="Quay", campaign_id=campaign["id"], width=3000, height=3000)
+    _create(server, gm, "scene_token", name="Fennick", scene_id=scene["id"], person_id=hero["id"], x=1000, y=1000)
+    mate = _create(server, gm, "person", name="The half-orc's mate", kind="npc", campaign_id=campaign["id"])
+    _run(RPGBuilderExtension.npc_sheet(g, mate["id"], "guard"))
+    _create(server, gm, "disposition", person_id=mate["id"], target_kind="party", attitude="hostile", is_default=True)
+    _create(server, gm, "scene_token", name=mate["name"], scene_id=scene["id"], person_id=mate["id"], x=1100, y=1000)
+    started = _run(RPGCombatExtension.start_encounter(g, campaign["id"], scene_id=scene["id"], person_ids=[hero["id"], mate["id"]]))
+    encounter = started["id"]
+
+    def options() -> dict[str, Any]:
+        return _run(RPGCombatExtension.combat_options(g, encounter, hero["id"]))
+
+    def heros_turn() -> None:
+        _run(RPGCombatExtension.next_turn(g, encounter))
+        while not options()["turn"]:
+            _run(RPGCombatExtension.next_turn(g, encounter))
+
+    def conditions() -> list[str]:
+        # Taking off a condition it doesn't have changes nothing, and returns the state.
+        return list(_run(RPGCombatExtension.set_condition(g, mate["id"], "Blinded", False))["conditions"])
+
+    offered = {one["id"]: one for one in options()["actions"] if one["kind"] == "unarmed"}
+    assert list(offered) == ["unarmed:grapple", "unarmed:shove-prone", "unarmed:shove-push"]
+    assert all(one["targets"] == [mate["id"]] for one in offered.values())
+    told = offered["unarmed:shove-prone"]["outcomes"][mate["id"]]
+    # Fennick: Strength 14 (+2) and Proficiency +2, DC 12; the Guard's better save: Strength 13 or Dexterity 12, +1.
+    assert told["save_dc"] == 12 and told["target_ac"] is None
+    assert told["hit_at"].startswith("DC 12 Strength saving throw, the target's better of Strength or Dexterity: it saves on a total of 12 or more (+1: a d20 of 11 or more)")
+    assert told["on_hit"] == "On a failed save: the target has the Prone condition"
+
+    monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 1)
+    if not options()["turn"]:
+        heros_turn()
+    trip = _run(RPGCombatExtension.take_combat_action(g, encounter, hero["id"], "unarmed:shove-prone", target_ids=[mate["id"]]))
+    assert (trip["saved"], trip["hit"], trip["condition"], trip["save_dc"], trip["damage"]) == (False, True, "Prone", 12, 0)
+    assert trip["save_ability"] == "strength" and trip["total"] == 2
+    assert "Prone" in conditions()
+    shove = _run(RPGCombatExtension.take_combat_action(g, encounter, hero["id"], "unarmed:shove-push", target_ids=[mate["id"]], use_reaction=True))
+    assert (shove["saved"], shove["pushed_to"], shove["condition"]) == (False, [12, 10], None)
+    assert {one["person_id"]: one["distance_ft"] for one in options()["targets"]}[mate["id"]] == 10, "pushed 5 feet straight away"
+
+    # Next round: 10 feet off, the grapple moves Fennick into reach first, then grapples.
+    heros_turn()
+    assert mate["id"] in {one["id"]: one for one in options()["actions"]}["unarmed:grapple"]["approach_targets"]
+    grab = _run(RPGCombatExtension.take_combat_action(g, encounter, hero["id"], "unarmed:grapple", target_ids=[mate["id"]], approach=True))
+    assert (grab["condition"], grab["moved"]["reached"]) == ("Grappled", True)
+    assert {"Prone", "Grappled"} <= set(conditions())
+
+    # A made save does nothing.
+    monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 20)
+    heros_turn()
+    _run(RPGCombatExtension.set_condition(g, mate["id"], "Prone", False))
+    held = _run(RPGCombatExtension.take_combat_action(g, encounter, hero["id"], "unarmed:shove-prone", target_ids=[mate["id"]]))
+    assert (held["saved"], held["hit"], held["condition"]) == (True, False, None)
+    assert "Prone" not in conditions()
