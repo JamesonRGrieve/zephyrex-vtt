@@ -316,6 +316,19 @@ def unarmed_options(root: Path) -> dict[str, Any]:
     )
     if grapple is None or shove is None or grapple.group(6) not in _COUNT or shove.group(7) not in _COUNT:
         raise RulesTextError("the SRD's Unarmed Strike no longer states its Grapple and Shove as the pack reads them")
+    # Ending a Grapple (Rules References): the Grappled creature's action, an Athletics or Acrobatics
+    # check against the escape DC; it also ends when the grappler is Incapacitated or the two are
+    # farther apart than the grapple's range.
+    references = _plain(yaml.safe_load((root / "packs" / "_source" / "content24" / "appendices" / "appendix-d-rule-references.yml").read_text(encoding="utf-8")))
+    ending = re.search(
+        r"Ending a Grapple\. A Grappled creature can use its action to make a \[\[/check (\w+)\]\] or \[\[/check (\w+)\]\] against the "
+        r"grapple[’']s escape DC, ending the condition on itself on a success\. The condition also ends if the grappler has the "
+        r"(\w+) condition or if the distance between the Grappled target and the grappler exceeds the grapple[’']s range\.",
+        references,
+    )
+    keys = _skill_keys(root)
+    if ending is None or ending.group(1) not in keys or ending.group(2) not in keys:
+        raise RulesTextError("the SRD's Ending a Grapple no longer reads as the pack reads it")
 
     def dc_of(found: re.Match[str], at: int) -> dict[str, Any]:
         return {"base": int(found.group(at)), "ability": found.group(at + 1).lower(), "proficiency": True}
@@ -327,6 +340,14 @@ def unarmed_options(root: Path) -> dict[str, Any]:
             "dc": dc_of(grapple, 4),
             "larger_by_at_most": _COUNT[grapple.group(6)],
             "free_hand": True,
+            # The escape: its action, the better of these skill checks against the grapple's DC.
+            "escape": {
+                "action": True,
+                "checks": [keys[ending.group(1)], keys[ending.group(2)]],
+                "ends_if_grappler": ending.group(3),
+                "ends_beyond_range": True,
+                "cite": "Rules References › Ending a Grapple",
+            },
         },
         "shove": {
             "save": [shove.group(1).lower(), shove.group(2).lower()],

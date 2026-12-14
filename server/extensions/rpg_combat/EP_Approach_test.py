@@ -306,3 +306,89 @@ def test_a_shove_knocks_prone_or_pushes_and_a_grapple_grapples_on_a_failed_save(
     held = _run(RPGCombatExtension.take_combat_action(g, encounter, hero["id"], "unarmed:shove-prone", target_ids=[mate["id"]]))
     assert (held["saved"], held["hit"], held["condition"]) == (True, False, None)
     assert "Prone" not in conditions()
+
+
+def test_prone_and_grappled_change_rolls_and_moves_and_a_grapple_can_be_escaped(server: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Phase 2 of Grapple and Shove (Rules Glossary › Prone, Grappled; Ending a Grapple): an attack
+    roll against a Prone target within 5 feet has Advantage, and a Prone attacker has Disadvantage,
+    the two cancelling; the grappled one's escape is its action, the better of Athletics and
+    Acrobatics against the grappler's DC; a Prone mover stands first with half its Speed; the fight's
+    end lets every grapple go."""
+    from zephyrex.extensions.rpg_combat import BLL_RPGCombat
+
+    gm, player = create_user(server), create_user(server)
+    g = str(gm.id)
+    system_id = {one["slug"]: one for one in _run(RPGSystemsExtension.game_systems(g))}["srd-5e"]["id"]
+    campaign = _create(server, gm, "campaign", name="The Quay", user_id=gm.id, game_system_id=system_id)
+    hero = _create(server, gm, "person", name="Fennick", kind="pc", user_id=player.id, campaign_id=campaign["id"])
+    for slug, value in (("strength", 14), ("dexterity", 14), ("hit-points", 40), ("proficiency-bonus", 2), ("longsword", None)):
+        fields = {"value": value} if value is not None else {}
+        _create(server, gm, "person_trait", person_id=hero["id"], trait_id=_template(server, gm, system_id, slug), **fields)
+    scene = _create(server, gm, "scene", name="Quay", campaign_id=campaign["id"], width=3000, height=3000)
+    _create(server, gm, "scene_token", name="Fennick", scene_id=scene["id"], person_id=hero["id"], x=1000, y=1000)
+    mate = _create(server, gm, "person", name="The half-orc's mate", kind="npc", campaign_id=campaign["id"])
+    _run(RPGBuilderExtension.npc_sheet(g, mate["id"], "guard"))
+    _create(server, gm, "disposition", person_id=mate["id"], target_kind="party", attitude="hostile", is_default=True)
+    _create(server, gm, "scene_token", name=mate["name"], scene_id=scene["id"], person_id=mate["id"], x=1100, y=1000)
+    encounter = _run(RPGCombatExtension.start_encounter(g, campaign["id"], scene_id=scene["id"], person_ids=[hero["id"], mate["id"]]))["id"]
+
+    def options(who: str) -> dict[str, Any]:
+        return _run(RPGCombatExtension.combat_options(g, encounter, who))
+
+    def turn_of(who: str) -> None:
+        _run(RPGCombatExtension.next_turn(g, encounter))
+        while not options(who)["turn"]:
+            _run(RPGCombatExtension.next_turn(g, encounter))
+
+    def conditions(who: str) -> list[str]:
+        return list(_run(RPGCombatExtension.set_condition(g, who, "Blinded", False))["conditions"])
+
+    def action(who: str, action_id: str) -> dict[str, Any]:
+        return {one["id"]: one for one in options(who)["actions"]}[action_id]
+
+    if not options(hero["id"])["turn"]:
+        turn_of(hero["id"])
+    # The mate Prone, 5 feet off: Fennick's longsword has Advantage.
+    _run(RPGCombatExtension.set_condition(g, mate["id"], "Prone"))
+    sword = action(hero["id"], "attack:longsword")
+    assert sword["advantage"] == {mate["id"]: "the target is Prone, within 5 ft"} and sword["disadvantage"] == {}
+    assert sword["outcomes"][mate["id"]]["hit_at"].endswith("; rolled with Advantage (the target is Prone, within 5 ft): 2 d20, the higher kept")
+    # Fennick Prone too: Disadvantage, and the two cancel to one d20.
+    _run(RPGCombatExtension.set_condition(g, hero["id"], "Prone"))
+    sword = action(hero["id"], "attack:longsword")
+    assert sword["advantage"] == {} and sword["disadvantage"] == {}
+    assert sword["outcomes"][mate["id"]]["hit_at"].endswith(
+        "; Advantage (the target is Prone, within 5 ft) and Disadvantage (the attacker is Prone) cancel: one d20"
+    )
+    _run(RPGCombatExtension.set_condition(g, hero["id"], "Prone", False))
+
+    # Grappled: the mate's escape is offered against Fennick's DC 12, with its better check.
+    monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 1)
+    grab = _run(RPGCombatExtension.take_combat_action(g, encounter, hero["id"], "unarmed:grapple", target_ids=[mate["id"]]))
+    assert grab["condition"] == "Grappled"
+    turn_of(mate["id"])
+    escape = action(mate["id"], "unarmed:escape")
+    assert (escape["kind"], escape["needs_target"], escape["targets"]) == ("unarmed", False, [hero["id"]])
+    # The Guard: Strength 13 and Dexterity 12, both +1, no Athletics or Acrobatics; Athletics first on a tie.
+    assert escape["outcomes"][hero["id"]]["hit_at"] == "DC 12 Athletics check: escapes on a total of 12 or more (+1: a d20 of 11 or more)"
+    monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 20)
+    out = _run(RPGCombatExtension.take_combat_action(g, encounter, mate["id"], "unarmed:escape"))
+    assert (out["hit"], out["total"], out["save_dc"], out["ended_condition"], out["released"]) == (True, 21, 12, "Grappled", [mate["id"]])
+    assert "Grappled" not in conditions(mate["id"]) and "unarmed:escape" not in {one["id"] for one in options(mate["id"])["actions"]}
+
+    # Pushed 10 feet off while still Prone, the mate stands with half its Speed, then closes in.
+    turn_of(hero["id"])
+    monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 1)
+    _run(RPGCombatExtension.take_combat_action(g, encounter, hero["id"], "unarmed:shove-push", target_ids=[mate["id"]]))
+    turn_of(mate["id"])
+    assert hero["id"] in action(mate["id"], "attack:unarmed-strike")["approach_targets"]
+    closed = _run(RPGCombatExtension.take_combat_action(g, encounter, mate["id"], "attack:unarmed-strike", target_ids=[hero["id"]], approach=True))
+    assert (closed["moved"]["stood_up"], closed["moved"]["reached"], closed["moved"]["squares"]) == (True, True, 1)
+    assert "Prone" not in conditions(mate["id"])
+
+    # A grapple lasts only the fight.
+    turn_of(hero["id"])
+    _run(RPGCombatExtension.take_combat_action(g, encounter, hero["id"], "unarmed:grapple", target_ids=[mate["id"]]))
+    assert "Grappled" in conditions(mate["id"])
+    _run(RPGCombatExtension.end_encounter(g, encounter))
+    assert "Grappled" not in conditions(mate["id"])

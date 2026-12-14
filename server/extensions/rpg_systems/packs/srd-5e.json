@@ -17733,7 +17733,17 @@
           "proficiency": true
         },
         "larger_by_at_most": 1,
-        "free_hand": true
+        "free_hand": true,
+        "escape": {
+          "action": true,
+          "checks": [
+            "athletics",
+            "acrobatics"
+          ],
+          "ends_if_grappler": "Incapacitated",
+          "ends_beyond_range": true,
+          "cite": "Rules References › Ending a Grapple"
+        }
       },
       "shove": {
         "save": [

@@ -28,6 +28,7 @@ from zephyrex.extensions.rpg_combat.Attacks import Attack, Outcome, armor_class,
 from zephyrex.extensions.rpg_combat.Spells import KnownSpell, SpellAction, resolve_damage, resolve_heal, resolve_save, save_outcome_of, slots_for, spell_actions
 from zephyrex.extensions.rpg_combat.Multiattack import plan_of, sequence, summary as multiattack_summary
 from zephyrex.extensions.rpg_combat.Approach import Approach, approach, occupied_by, routes
+from zephyrex.extensions.rpg_combat.Conditions import GRAPPLED, attack_mode, conditions_named, escape_of, footing
 from zephyrex.extensions.rpg_combat.Maneuvers import Maneuver, maneuvers_for, push_square, size_allows
 from zephyrex.extensions.rpg_combat.Maneuvers import outcome_of as maneuver_outcome_of, resolve as resolve_maneuver
 from zephyrex.extensions.rpg_combat.Reach import Reached, feet_between, spell_reaches, spot_of, weapon_reaches
@@ -112,6 +113,9 @@ class CombatantModel(
     action_round: Optional[int] = Field(None, description="The round it took its action in, on its turn")
     disposition: Optional[Stance] = Field(None, description="Its stance toward the party in this fight (friendly, neutral, hostile)")
     hostile_to: Optional[str] = Field(None, description="Whom it is hostile to, person ids as JSON text; hostility runs both ways")
+    grappled_by: Optional[str] = Field(
+        None, description="Who grapples it in this fight (a person id): set by a grapple, cleared when it escapes or the grapple or fight ends"
+    )
     table_comment: ClassVar[str] = "A character in an encounter, with their initiative"
 
     class Create(
@@ -333,6 +337,10 @@ class CombatActionOut(PlainModel):
     targets: list[str] = Field(default_factory=list, description="The person ids it may target (in reach or range, on a scene)")
     slot_levels: list[int] = Field(default_factory=list, description="A levelled spell's castable slot levels (cantrips need none; slots aren't tracked yet)")
     summary: str
+    advantage: dict[str, str] = Field(
+        default_factory=dict,
+        description="Targets its attack roll has Advantage against, by person id, and why (the target is Prone within 5 ft)",
+    )
     disadvantage: dict[str, str] = Field(
         default_factory=dict, description="Targets its attack roll has Disadvantage against, by person id, and why (beyond normal range; an enemy close by)"
     )
@@ -401,6 +409,7 @@ class MovedOut(PlainModel):
     dashed: bool
     distance_ft: int
     reached: bool = Field(description="Whether the attack reaches the target from where it ended")
+    stood_up: bool = Field(False, description="It was Prone and stood first, spending half its Speed (no longer Prone)")
 
 
 class CombatActionEnvelope(PlainModel):
@@ -420,7 +429,7 @@ class CombatActionResultOut(PlainModel):
         None, description="A natural 20 (always hits, a Critical Hit) or 1 (always misses), as the SRD rules an attack roll"
     )
     total: int
-    target_ac: int
+    target_ac: Optional[int] = Field(None, description="The target's AC the roll was against; none for an escape (a skill check against a DC)")
     damage: int
     damage_roll: Optional[dict[str, Any]] = None
     dropped: int = Field(0, description="Things the target carried that now lie where it fell (defeated by this attack)")
@@ -429,6 +438,10 @@ class CombatActionResultOut(PlainModel):
     encounter_ended: bool = Field(False, description="No enemies are left standing, so the encounter ended (status \"ended\")")
     condition: Optional[str] = Field(None, description="A grapple or shove that landed: the condition the target now has (Grappled, Prone)")
     pushed_to: Optional[list[int]] = Field(None, description="A shove that pushed: the target token's new top-left square [column, row]")
+    ended_condition: Optional[str] = Field(None, description="An escape that worked: the condition it ended on the one who acted (\"Grappled\")")
+    released: list[str] = Field(
+        default_factory=list, description="Person ids no longer Grappled because of this action (their grappler fell, or moved or was pushed out of range)"
+    )
     provoked: bool = Field(
         False, description="The target wasn't hostile to the attacker before this: the attack made them enemies, both ways"
     )
@@ -543,6 +556,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         if over_by_sides(encounter, self._members(encounter)) != "foes_down":
             return False
         self._trusted(EncounterManager).update_trusted(id=encounter.id, status="ended", current_combatant_id=None)
+        self._end_grapples(encounter, self._campaign_of(encounter), lambda one: True)  # a grapple lasts only the fight
         return True
 
     def order_for(self, encounter_id: str, unrolled: Optional[list[Unrolled]] = None) -> OrderOut:
@@ -690,8 +704,9 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         return self.order_for(encounter.id)
 
     def end_for(self, encounter_id: str) -> OrderOut:
-        encounter, _ = self._gm_encounter(encounter_id)
+        encounter, campaign = self._gm_encounter(encounter_id)
         self._trusted(EncounterManager).update_trusted(id=encounter.id, status="ended", current_combatant_id=None)
+        self._end_grapples(encounter, campaign, lambda one: True)  # a grapple lasts only the fight
         return self.order_for(encounter.id)
 
     def current_for(self, campaign_id: str) -> Optional[OrderOut]:
@@ -1219,14 +1234,103 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         return spell_reaches(rule, spell.range_ft, spell.kind == "attack", feet[target_id], close)
 
     @staticmethod
-    def _with_disadvantage(pack: dict[str, Any], reason: Optional[str]) -> tuple[Optional[int], Optional[dict[str, Any]]]:
-        """The d20 for an attack roll with Disadvantage (the pack's dice, the lower kept) and its step;
-        none without a reason."""
-        if not reason:
+    def _with_mode(pack: dict[str, Any], mode: Optional[str], reason: Optional[str]) -> tuple[Optional[int], Optional[dict[str, Any]]]:
+        """The d20 for an attack roll with Advantage or Disadvantage (the pack's dice, the higher or the
+        lower kept) and its step; none with neither."""
+        rule = pack["test"].get("advantage") or {}
+        if mode not in ("advantage", "disadvantage") or not rule.get(mode):
             return None, None
         die = int(pack["test"].get("die", 20))
-        rolls = [live_draw(die) for _ in range(int((pack["test"].get("advantage") or {}).get("dice", 2)))]
-        return min(rolls), {"step": "disadvantage", "reason": reason, "rolls": rolls}
+        rolls = [live_draw(die) for _ in range(int(rule.get("dice", 2)))]
+        return (max(rolls) if rule[mode] == "higher" else min(rolls)), {"step": mode, "reason": reason, "rolls": rolls}
+
+    @staticmethod
+    def _mode_of(action: "CombatActionOut", target_id: str) -> tuple[Optional[str], Optional[str]]:
+        """The mode combat_options gave an action's roll against one target, and why."""
+        if target_id in action.advantage:
+            return "advantage", action.advantage[target_id]
+        if target_id in action.disadvantage:
+            return "disadvantage", action.disadvantage[target_id]
+        return None, None
+
+    def _conditions_of(self, campaign: Any, person_id: str) -> set[str]:
+        """A person's conditions, by name, from their lasting state (Recovery.set_condition); read once
+        per person within combat_options."""
+        from zephyrex.extensions.rpg_combat.Recovery import Recovery
+
+        cache: Optional[dict[str, set[str]]] = self.__dict__.get("_conditions_cache")
+        if cache is not None and person_id in cache:
+            return cache[person_id]
+        row = Recovery(self.model_registry, campaign).row(person_id)
+        found = conditions_named(getattr(row, "conditions", None) if row is not None else None)
+        if cache is not None:
+            cache[person_id] = found
+        return found
+
+    def _skill_bonus(self, campaign: Any, pack: dict[str, Any], person_id: str, slug: str) -> Optional[int]:
+        """A person's bonus to a skill check: the skill's ability modifier, and its Proficiency Bonus
+        times the pack's multiple for the sheet's rank in it (a stat block's skills are sheet rows too,
+        npc_sheet). None when the person or the skill is gone."""
+        person = self._find(PersonManager, person_id)
+        skill = next((one for one in pack.get("skills") or [] if one.get("slug") == slug), None)
+        if person is None or skill is None:
+            return None
+        system_id = str(DiceManager.trusted(self.model_registry).system_id_of(campaign))
+        scores, resources, _ = self._sheet(person, system_id)
+        ids = {trait.id for trait in self._system_traits(system_id) if trait.kind == "skill" and trait.slug == slug and trait.campaign_id is None}
+        rank = max((int(row.rank or 0) for row in self._rows_of(person.id) if row.trait_id in ids), default=0)
+        times = int(((pack.get("skill_ranks") or {}).get("by_rank") or {}).get(str(rank), 0)) if rank else 0
+        score = scores.get(skill["characteristic"], pack["test"].get("no_sheet_score", 10))
+        return modifier(score) + times * self._proficiency_of(pack, resources)
+
+    def _grapple_dc(self, encounter: Any, campaign: Any, grappler_id: str) -> Optional[int]:
+        """The grapple's escape DC: the grappler's Grapple DC (8 + Strength modifier + Proficiency
+        Bonus, Maneuvers.py); None when it has no Unarmed Strike or is gone."""
+        try:
+            _, _, pack, attacks, _, _ = self._fighter(encounter, campaign, grappler_id)
+        except HTTPException:
+            return None
+        grapple = next((one for one in self._maneuvers(pack, attacks) if one.option == "grapple"), None)
+        return None if grapple is None else int(grapple.dc)
+
+    def _end_grapples(self, encounter: Any, campaign: Any, ends: Callable[[Any], bool]) -> list[str]:
+        """End the grapples ``ends`` picks among this fight's (combatants.grappled_by): the row is
+        cleared and the Grappled condition leaves the grappled one's lasting state. Their person ids."""
+        from zephyrex.extensions.rpg_combat.Recovery import Recovery
+
+        released = []
+        combatants = self._trusted(CombatantManager)
+        for one in combatants.list(encounter_id=encounter.id):
+            if not getattr(one, "grappled_by", None) or not one.person_id or not ends(one):
+                continue
+            combatants.update_trusted(id=one.id, grappled_by=None)
+            Recovery(self.model_registry, campaign).set_condition(str(one.person_id), GRAPPLED, False)
+            released.append(str(one.person_id))
+        return released
+
+    def _grapples_out_of_range(self, encounter: Any, campaign: Any, pack: dict[str, Any]) -> list[str]:
+        """End the grapples whose two are now farther apart than the grapple's range (the grappler's
+        Unarmed Strike reach; Ending a Grapple): after a push or a move. Dragging isn't modelled, so a
+        grappler moving away ends its grapple too. Unchecked off a scene."""
+        if not (escape_of(pack) or {}).get("ends_beyond_range"):
+            return []
+        everyone = self._trusted(CombatantManager).list(encounter_id=encounter.id)
+        apart: dict[str, bool] = {}
+        for one in everyone:
+            grappler = getattr(one, "grappled_by", None)
+            if not grappler or not one.person_id:
+                continue
+            _, feet, _ = self._reach_reading(encounter, pack, everyone, str(grappler))
+            distance = (feet or {}).get(str(one.person_id))
+            if distance is None:
+                continue
+            try:
+                _, _, _, attacks, _, _ = self._fighter(encounter, campaign, str(grappler))
+            except HTTPException:
+                continue
+            unarmed = self._unarmed_of(pack, attacks)
+            apart[str(one.person_id)] = distance > int((unarmed.reach_ft if unarmed is not None else None) or 5)
+        return self._end_grapples(encounter, campaign, lambda one: apart.get(str(one.person_id), False))
 
     def combat_options_for(self, encounter_id: str, body: CombatOptionsRequest) -> CombatOptionsOut:
         """A combatant's legal choices now, from its sheet and the system pack: whether it's its turn
@@ -1235,7 +1339,10 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         range (Reach.py), with the ones its roll has Disadvantage against. The campaign's GM only."""
         encounter, campaign = self._gm_encounter(encounter_id)
         self._rows_cache: dict[str, list[Any]] = {}  # read only: each person's sheet rows once (_rows_of)
+        self._conditions_cache: dict[str, set[str]] = {}  # and their conditions once (_conditions_of)
         combatant, person, pack, attacks, _, cantrips = self._fighter(encounter, campaign, body.person_id)
+        mine = self._conditions_of(campaign, body.person_id)
+        held_by = getattr(combatant, "grappled_by", None)
         multiattack = self._multiattack(attacks)
         round_now = int(encounter.round or 0)
         everyone = self._trusted(CombatantManager).list(encounter_id=encounter.id)
@@ -1291,6 +1398,10 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         # A melee attack's targets out of reach that a move first brings closer (Approach.py).
         ground = self._ground(encounter, everyone, body.person_id) if feet is not None and pack.get("movement") else None
         speed = self._speed(pack) if ground is not None else None
+        if speed is not None:
+            # Grappled: Speed 0, no approach; Prone: half its Speed goes to standing first.
+            stance = footing(pack, mine, speed)
+            speed = stance.feet if stance.held is None and stance.feet > 0 else None
         closer: dict[tuple[str, int], bool] = {}
 
         def approachable(out: CombatActionOut, reach_ft: Optional[int]) -> list[str]:
@@ -1311,6 +1422,27 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             out.approach_targets = approachable(out, one.reach_ft)
         for out in multi:
             out.approach_targets = approachable(out, self._action_reach(attacks, out.id))
+        # Each attack roll's Advantage or Disadvantage by target: the reasons reach gave, and both sides'
+        # conditions (Prone, Grappled), from where the roll is made (an approach ends within reach).
+        notes: dict[tuple[str, str], str] = {}
+
+        def moded(out: CombatActionOut, reach_ft: Optional[int]) -> None:
+            for target in out.targets + out.approach_targets:
+                at = (feet or {}).get(target) if target in out.targets else reach_ft
+                made = attack_mode(
+                    pack, mine, self._conditions_of(campaign, target), at, held_by, target, disadvantage=out.disadvantage.get(target)
+                )
+                out.disadvantage.pop(target, None)
+                if made.mode == "disadvantage":
+                    out.disadvantage[target] = str(made.reason())
+                elif made.mode == "advantage":
+                    out.advantage[target] = str(made.reason())
+                notes[(out.id, target)] = made.note(pack)
+
+        for out, one in zip(weapons, attacks):
+            moded(out, one.reach_ft)
+        for out in multi:
+            moded(out, self._action_reach(attacks, out.id))
         # What each attack roll can bring, by target, before it is rolled (Zephyrex RPG, 2026-12-13: the
         # operator wants every roll's possible outcomes in its details, and pages never know the edition).
         armor: dict[str, Optional[int]] = {}
@@ -1326,7 +1458,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                 if ac is None:
                     continue
                 made = reckon(ac)
-                hit_at = made.hit_at + self._disadvantage_note(pack, out.disadvantage.get(target))
+                hit_at = made.hit_at + notes.get((out.id, target), self._disadvantage_note(pack, out.disadvantage.get(target)))
                 out.outcomes[target] = AttackOutcomeOut(**{**made.as_dict(), "hit_at": hit_at})
 
         def saves(out: CombatActionOut, spell: SpellAction) -> None:
@@ -1345,6 +1477,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         spelled = [spell_out(one) for one in cantrips]
         for out, spell in zip(spelled, cantrips):
             if spell.kind == "attack" and spell.attack is not None:
+                moded(out, None)
                 outcomes(out, lambda ac, made=spell.attack: outcome_of(pack, made, ac))
             elif spell.kind == "save" and spell.save_ability:
                 saves(out, spell)
@@ -1384,7 +1517,29 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                 note = "a size isn't on record, so the one-size limit isn't checked" if fits[target] is None else None
                 out.outcomes[target] = AttackOutcomeOut(**maneuver_outcome_of(pack, maneuver, bonuses, note).as_dict())
             handled.append(out)
+        # Escaping a grapple (Ending a Grapple): its action, the better of the pack's skill checks
+        # against the grappler's escape DC. Only with a grappler on record in this fight.
+        escape = escape_of(pack)
+        if escape and GRAPPLED in mine and held_by:
+            dc = self._grapple_dc(encounter, campaign, str(held_by))
+            bonuses = {slug: self._skill_bonus(campaign, pack, body.person_id, slug) for slug in escape.get("checks") or []}
+            bonuses = {slug: bonus for slug, bonus in bonuses.items() if bonus is not None}
+            if dc is not None and bonuses:
+                names = {one["slug"]: one["name"] for one in pack.get("skills") or []}
+                best = max(bonuses, key=lambda slug: bonuses[slug])  # first on a tie
+                checks = " or ".join(names.get(slug, slug) for slug in bonuses)
+                out = CombatActionOut(
+                    id="unarmed:escape", kind="unarmed", name="Escape the grapple", needs_target=False,
+                    summary=f"{checks} check, its better, against DC {dc} (the grapple's escape DC); on a success, no longer Grappled",
+                    targets=[str(held_by)],
+                )
+                out.outcomes[str(held_by)] = AttackOutcomeOut(
+                    hit_at=f"DC {dc} {names.get(best, best)} check: escapes on a total of {dc} or more ({bonuses[best]:+d}: a d20 of {dc - bonuses[best]} or more)",
+                    on_hit="On a success: no longer Grappled", on_miss="On a failure: still Grappled", save_dc=dc,
+                )
+                handled.append(out)
         del self._rows_cache  # a caller that goes on to write (take_combat_action after a move) reads fresh
+        del self._conditions_cache
         return CombatOptionsOut(
             encounter_id=encounter.id,
             person_id=body.person_id,
@@ -1444,6 +1599,10 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         elif not made.saved:
             Recovery(self.model_registry, campaign).set_condition(str(target.person_id), maneuver.effect)
             condition = maneuver.effect
+            if maneuver.effect == GRAPPLED:
+                # Who holds it, for this fight: its attacks at anyone else, and its escape DC.
+                self._trusted(CombatantManager).update_trusted(id=target.id, grappled_by=body.person_id)
+        released = self._grapples_out_of_range(encounter, campaign, pack) if pushed is not None else []
         round_now = int(encounter.round or 0)
         self._trusted(CombatantManager).update_trusted(
             id=combatant.id, **({"reaction_round": round_now} if body.use_reaction else {"action_round": round_now})
@@ -1454,7 +1613,35 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             encounter_id=encounter.id, person_id=body.person_id, action_id=action.id, name=action.name, target_id=body.target_ids[0],
             hit=not made.saved, critical=False, roll=made.roll, total=made.total, target_ac=target_ac, damage=0,
             target_hp=target.hp, target_defeated=bool(target.is_defeated), save_ability=made.ability, save_dc=maneuver.dc,
-            saved=made.saved, condition=condition, pushed_to=pushed, provoked=provoked, moved=moved, steps=made.steps,
+            saved=made.saved, condition=condition, pushed_to=pushed, provoked=provoked, moved=moved, steps=made.steps, released=released,
+        )
+
+    def _take_escape(self, encounter: Any, campaign: Any, body: CombatActionRequest, action: CombatActionOut) -> CombatActionResultOut:
+        """Escaping a grapple (Ending a Grapple): the better of the pack's skill checks (Athletics or
+        Acrobatics) against the grappler's escape DC; on a success the grapple ends (grappled_by and the
+        Grappled condition). Uses the action (or the reaction, as combat_options allows)."""
+        combatant, _, pack, _, _, _ = self._fighter(encounter, campaign, body.person_id)
+        grappler = str(combatant.grappled_by)
+        dc = int(action.outcomes[grappler].save_dc or 0)
+        names = {one["slug"]: one["name"] for one in pack.get("skills") or []}
+        bonuses = {slug: self._skill_bonus(campaign, pack, body.person_id, slug) for slug in (escape_of(pack) or {}).get("checks") or []}
+        bonuses = {slug: bonus for slug, bonus in bonuses.items() if bonus is not None}
+        best = max(bonuses, key=lambda slug: bonuses[slug])
+        roll = live_draw(int(pack["test"].get("die", 20)))
+        total = roll + bonuses[best]
+        escaped = total >= dc
+        released = self._end_grapples(encounter, campaign, lambda one: one.id == combatant.id) if escaped else []
+        round_now = int(encounter.round or 0)
+        self._trusted(CombatantManager).update_trusted(
+            id=combatant.id, **({"reaction_round": round_now} if body.use_reaction else {"action_round": round_now})
+        )
+        grappler_row = next((one for one in self._trusted(CombatantManager).list(encounter_id=encounter.id) if one.person_id == grappler), None)
+        step = {"step": "escape", "check": best, "roll": roll, "bonus": bonuses[best], "total": total, "dc": dc, "escaped": escaped}
+        return CombatActionResultOut(
+            encounter_id=encounter.id, person_id=body.person_id, action_id=action.id, name=action.name, target_id=grappler,
+            hit=escaped, critical=False, roll=roll, total=total, target_ac=None, damage=0,
+            target_hp=getattr(grappler_row, "hp", None), target_defeated=bool(getattr(grappler_row, "is_defeated", False)),
+            save_ability=names.get(best, best), save_dc=dc, ended_condition=GRAPPLED if escaped else None, released=released, steps=[step],
         )
 
     def _approach_move(
@@ -1466,9 +1653,18 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         combatant, _, pack, attacks, _, _ = self._fighter(encounter, campaign, person_id)
         everyone = self._trusted(CombatantManager).list(encounter_id=encounter.id)
         ground = self._ground(encounter, everyone, person_id)
-        made = self._approach_on(ground, self._speed(pack), target_id, self._action_reach(attacks, action_id))
+        speed = self._speed(pack)
+        stance = footing(pack, self._conditions_of(campaign, person_id), speed) if speed is not None else None
+        if stance is not None and (stance.held is not None or stance.feet <= 0):
+            raise _refuse(f"This combatant can't move: {stance.held or 'no Speed left'}")
+        made = self._approach_on(ground, stance.feet if stance is not None else None, target_id, self._action_reach(attacks, action_id))
         if ground is None or made is None:
             raise _refuse("No move brings this combatant any closer to that target")
+        if stance is not None and stance.stands:
+            # Prone: it stands first, spending half its Speed (the move above had only the rest).
+            from zephyrex.extensions.rpg_combat.Recovery import Recovery
+
+            Recovery(self.model_registry, campaign).set_condition(person_id, "Prone", False)
         end = made.path[-1]
         grid = ground["grid_size"]
         token = self._trusted(SceneTokenManager).update(id=ground["token"].id, x=end[0] * grid, y=end[1] * grid)
@@ -1477,7 +1673,10 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         moved = MovedOut(
             start=[start[0], start[1]], end=[end[0], end[1]], squares=made.squares,
             feet=int(round(made.squares * ground["grid_distance"])), dashed=made.dashed, distance_ft=made.distance_ft, reached=made.reached,
+            stood_up=bool(stance is not None and stance.stands),
         )
+        # A grappler that moved away lets go (dragging isn't modelled).
+        self._grapples_out_of_range(encounter, campaign, pack)
         if not made.dashed:
             return moved, None
         round_now = int(encounter.round or 0)
@@ -1505,6 +1704,8 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                 raise _refuse("Its reaction is already used this round")
         elif not options.action_available:
             raise _refuse("It isn't this combatant's turn, or its action is already taken this round")
+        if action.id == "unarmed:escape":
+            return self._take_escape(encounter, campaign, body, action)
         if action.slot_levels:
             slot = body.slot_level if body.slot_level is not None else action.slot_levels[0]
             if slot not in action.slot_levels:
@@ -1558,9 +1759,15 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             # Its Multiattack: each attack in turn against the one target, until it falls.
             left = target.hp
             rule, feet, close = self._reach_reading(encounter, pack, self._trusted(CombatantManager).list(encounter_id=encounter.id), body.person_id)
+            # Each strike's own reach, and both sides' conditions (Prone, Grappled), set its d20.
+            mine, theirs = self._conditions_of(campaign, body.person_id), self._conditions_of(campaign, body.target_ids[0])
             for name in multiattack[1]:
                 made = next(one for one in attacks if one.name == name)
-                face, hampered = self._with_disadvantage(pack, self._weapon_reach(rule, feet, close, made, body.target_ids[0]).disadvantage)
+                mode = attack_mode(
+                    pack, mine, theirs, (feet or {}).get(body.target_ids[0]), getattr(combatant, "grappled_by", None), body.target_ids[0],
+                    disadvantage=self._weapon_reach(rule, feet, close, made, body.target_ids[0]).disadvantage,
+                )
+                face, hampered = self._with_mode(pack, mode.mode, mode.reason())
                 struck = resolve(pack, made, target_ac, live_draw, natural=face)
                 if hampered is not None:
                     struck.steps.insert(0, hampered)
@@ -1572,7 +1779,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             attack = spell.attack if spell is not None and spell.attack is not None else next(one for one in attacks if one.id == body.action_id)
             if spell is not None and slot is not None:
                 attack = Attack(**{**vars(attack), "damage": spell.at(slot)})
-            face, hampered = self._with_disadvantage(pack, action.disadvantage.get(body.target_ids[0]))
+            face, hampered = self._with_mode(pack, *self._mode_of(action, body.target_ids[0]))
             outcome = resolve(pack, attack, target_ac, live_draw, natural=face)
             if hampered is not None:
                 outcome.steps.insert(0, hampered)
@@ -1620,6 +1827,12 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                 from zephyrex.extensions.rpg_scene.BLL_RPGScene import drop_where_fallen
 
                 dropped = drop_where_fallen(self.model_registry, str(target.person_id), str(encounter.scene_id))
+        # A grappler that falls (0 hit points: Incapacitated) lets go; one that falls held is let go too.
+        released = (
+            self._end_grapples(encounter, campaign, lambda one: str(one.grappled_by) == str(target.person_id) or one.id == target.id)
+            if defeated and target.person_id
+            else []
+        )
         # The last enemy down ends the fight (the VTT's mechanics decide it, not the narrator).
         ended = defeated and self._end_if_won(self._trusted(EncounterManager).get(id=encounter.id))
         return CombatActionResultOut(
@@ -1649,6 +1862,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             dropped=dropped,
             encounter_ended=ended,
             provoked=provoked,
+            released=released,
             moved=moved,
             steps=(
                 spell.steps

@@ -156,7 +156,13 @@ class RPGCombatExtension(AbstractStaticExtension):
         are the target's save against its DC. Unarmed Strike's Grapple and Shove come as kind "unarmed"
         (unarmed:grapple, unarmed:shove-prone, unarmed:shove-push): the target's Strength or Dexterity
         save, its better, against 8 + Strength modifier + Proficiency Bonus; none on a target more than
-        a size larger, and a push only where the square straight behind is free. The campaign's GM only."""
+        a size larger, and a push only where the square straight behind is free. Conditions count: an
+        action's ``advantage`` and ``disadvantage`` name, by target, why its roll has either (a Prone
+        target within 5 ft, a Prone attacker, a Grappled one attacking anyone but its grappler, beyond
+        normal range); both on one roll cancel, and hit_at says so. A Grappled combatant has no
+        approach (Speed 0) and is offered unarmed:escape (kind "unarmed", needs_target false): the
+        better of Athletics or Acrobatics against its grappler's DC. A Prone one's approach stands up
+        first with half its Speed. The campaign's GM only."""
         body = CombatOptionsRequest(person_id=person_id)
         return cls.encounters(requester_id).combat_options_for(encounter_id, body).model_dump()
 
@@ -185,7 +191,11 @@ class RPGCombatExtension(AbstractStaticExtension):
         hostile target. A grapple or shove (kind "unarmed") returns the save (saved, save_dc,
         save_ability, roll, total; hit is a failed save) and what it did: ``condition`` (Grappled or
         Prone, written to the character's lasting state as set_condition does) or ``pushed_to`` (the
-        token's new square). The campaign's GM only."""
+        token's new square). unarmed:escape returns the check (roll, total, save_dc, save_ability the
+        skill used; hit is an escape) and, on a success, ``ended_condition`` "Grappled". ``released``
+        lists anyone no longer Grappled because of the action (an escape, a grappler that fell, or that
+        moved or was pushed out of range); ending the fight releases every grapple. An approach by a
+        Prone combatant says ``moved.stood_up``. The campaign's GM only."""
         body = CombatActionRequest(
             person_id=person_id, action_id=action_id, target_ids=target_ids or [], slot_level=slot_level, use_reaction=use_reaction,
             approach=approach,
