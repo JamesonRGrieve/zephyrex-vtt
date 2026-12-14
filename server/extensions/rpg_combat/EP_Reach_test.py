@@ -115,7 +115,7 @@ def test_targets_are_those_in_reach_or_range(field: dict[str, Any]) -> None:
     _move_guard(field, 3100)
     brann = _options(field, field["brann"])
     assert brann["targets"][0]["distance_ft"] == 155
-    assert _offered(brann)["attack:longbow"] == ([guard_id], {guard_id: "beyond normal range"})
+    assert _offered(brann)["attack:longbow"] == ([guard_id], {guard_id: "beyond normal range (155 ft away, normal 150 ft)"})
     assert _offered(_options(field, field["guard"]))["attack:spear"] == ([], {})
 
 
@@ -133,6 +133,6 @@ def test_an_attack_out_of_reach_is_refused_and_one_at_long_range_keeps_the_lower
     faces = iter([18, 4])
     monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: next(faces) if sides == 20 else 1)
     shot = _run(RPGCombatExtension.take_combat_action(gm, encounter, brann, "attack:longbow", target_ids=[guard], use_reaction=True))
-    assert shot["steps"][0] == {"step": "disadvantage", "reason": "beyond normal range", "rolls": [18, 4]}
+    assert shot["steps"][0] == {"step": "disadvantage", "reason": "beyond normal range (155 ft away, normal 150 ft)", "rolls": [18, 4]}
     # The lower die: 4 + 2 Dexterity + 2 Proficiency = 8 against the Guard's AC 16.
     assert (shot["roll"], shot["total"], shot["hit"]) == (4, 8, False)

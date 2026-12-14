@@ -21,6 +21,14 @@ def test_melee_uses_strength_ranged_dexterity_and_finesse_the_better() -> None:
     assert (agile.ability, agile.to_hit, agile.damage) == ("dexterity", 4 + 2, "1d8+4")
 
 
+def test_a_thrown_melee_weapons_summary_says_it_is_both() -> None:
+    """Zephyrex RPG, scen199: a dagger summarised as "range 20/60 ft" read as a ranged weapon only."""
+    sword, bow, dagger = attacks_for(PACK, [WEAPONS["longsword"], WEAPONS["shortbow"], WEAPONS["dagger"]], SCORES, True, 1)
+    assert sword.summary() == "+5 to hit, 1d8+3 slashing; melee"
+    assert bow.summary() == "+4 to hit, 1d6+2 piercing; range 80/320 ft"
+    assert dagger.summary() == "+5 to hit, 1d4+3 piercing; melee, or thrown 20/60 ft"
+
+
 def test_no_level_adds_no_proficiency_and_says_so() -> None:
     sword = attacks_for(PACK, [WEAPONS["longsword"]], SCORES, True, None)[0]
     assert sword.to_hit == 3 and {"step": "proficiency", "value": 0} in sword.steps

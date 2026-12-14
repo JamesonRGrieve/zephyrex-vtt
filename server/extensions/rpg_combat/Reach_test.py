@@ -37,14 +37,14 @@ def test_a_weapon_reaches_in_melee_or_at_range_with_disadvantage_beyond_normal_r
     assert weapon_reaches(RULE, 5, None, 10, False) == Reached(False)
     assert weapon_reaches(RULE, 10, None, 10, False) == Reached(True), "a Reach weapon"
     assert weapon_reaches(RULE, None, longbow, 150, False) == Reached(True)
-    assert weapon_reaches(RULE, None, longbow, 155, False) == Reached(True, "beyond normal range")
+    assert weapon_reaches(RULE, None, longbow, 155, False) == Reached(True, "beyond normal range (155 ft away, normal 150 ft)")
     assert weapon_reaches(RULE, None, longbow, 605, False) == Reached(False)
     assert weapon_reaches(RULE, None, longbow, 5, True) == Reached(True, "an enemy within 5 feet")
-    assert weapon_reaches(RULE, None, longbow, 200, True) == Reached(True, "beyond normal range; an enemy within 5 feet")
+    assert weapon_reaches(RULE, None, longbow, 200, True) == Reached(True, "beyond normal range (200 ft away, normal 150 ft); an enemy within 5 feet")
     # A thrown melee weapon: in reach it's a melee attack (no close-combat Disadvantage); past it, thrown.
     assert weapon_reaches(RULE, 5, dagger, 5, True) == Reached(True)
     assert weapon_reaches(RULE, 5, dagger, 20, False) == Reached(True)
-    assert weapon_reaches(RULE, 5, dagger, 40, False) == Reached(True, "beyond normal range")
+    assert weapon_reaches(RULE, 5, dagger, 40, False) == Reached(True, "beyond normal range (40 ft away, normal 20 ft)")
 
 
 def test_a_spells_range_is_its_limit_and_a_spell_attack_up_close_has_disadvantage() -> None:

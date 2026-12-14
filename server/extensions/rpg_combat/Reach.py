@@ -85,7 +85,9 @@ def weapon_reaches(
         return Reached(False)
     close = f"an enemy within {int(rule['close_combat'])} feet" if enemy_close else None
     if feet > normal:
-        return Reached(True, "beyond normal range" + (f"; {close}" if close else ""))
+        # The distance read off the scene, so a surprising one shows where it came from (Zephyrex RPG,
+        # scen199: "beyond normal range" on a target the story had adjacent).
+        return Reached(True, f"beyond normal range ({feet} ft away, normal {normal} ft)" + (f"; {close}" if close else ""))
     return Reached(True, close)
 
 

@@ -40,7 +40,10 @@ class Attack:
     reach_ft: Optional[int] = None
 
     def summary(self) -> str:
-        reach = f"range {self.range['normal']}/{self.range['long']} ft" if self.range else "melee"
+        # A thrown melee weapon (a dagger, a spear) is both: a decision model reading "range 20/60 ft"
+        # alone took it for a ranged weapon (Zephyrex RPG, scen199).
+        thrown = f"{self.range['normal']}/{self.range['long']} ft" if self.range else None
+        reach = ("melee, or thrown " + thrown if self.reach_ft is not None else "range " + thrown) if thrown else "melee"
         kind = f" {self.damage_type}" if self.damage_type else ""
         return f"{self.to_hit:+d} to hit, {self.damage}{kind}; {reach}"
 
