@@ -14,6 +14,7 @@ from zephyrex.extensions.rpg_table.BLL_RPGTable import (
 from fastapi import HTTPException
 from zephyrex.extensions.rpg_dice.EXT_RPGDice import RPGDiceExtension  # type: ignore[import-not-found]
 from zephyrex.lib.Dependencies import Dependencies, EXT_Dependency
+from zephyrex.lib.OffLoop import call_off_loop, off_loop
 
 
 def _row(record: Any) -> dict[str, Any]:
@@ -56,7 +57,8 @@ class RPGTableExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("table_seats")
-    async def table_seats(cls, requester_id: str, table_conversation_id: str) -> list[dict[str, Any]]:
+    @off_loop
+    def table_seats(cls, requester_id: str, table_conversation_id: str) -> list[dict[str, Any]]:
         """The characters seated at a table: each seat's name, character, and player (none for an
         NPC the GM voices)."""
         seats = cls.as_requester(TableSeatManager, requester_id)
@@ -64,7 +66,8 @@ class RPGTableExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("seat_whispers")
-    async def seat_whispers(cls, requester_id: str, seat_id: str) -> list[dict[str, Any]]:
+    @off_loop
+    def seat_whispers(cls, requester_id: str, seat_id: str) -> list[dict[str, Any]]:
         """A seat's whispers that the requester can read, each with its lines in order."""
         whispers = cls.as_requester(TableWhisperManager, requester_id)
         lines = cls.as_requester(TableLineManager, requester_id)
@@ -76,7 +79,8 @@ class RPGTableExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("say")
-    async def say(
+    @off_loop
+    def say(
         cls,
         requester_id: str,
         seat_id: str,
@@ -114,8 +118,8 @@ class RPGTableExtension(AbstractStaticExtension):
         the requester, so the same people may post it. Returns {result, line}."""
         if (name is None) == (formula is None):
             raise HTTPException(status_code=422, detail={"message": "Give either a test's name or a formula"})
-        seats = cls.as_requester(TableSeatManager, requester_id).list(
-            conversation_id=table_conversation_id, person_id=person_id
+        seats = await call_off_loop(
+            cls.as_requester(TableSeatManager, requester_id).list, conversation_id=table_conversation_id, person_id=person_id
         )
         if not seats:
             raise HTTPException(status_code=422, detail={"message": "That character isn't seated at this table"})
@@ -141,7 +145,8 @@ class RPGTableExtension(AbstractStaticExtension):
         else:
             result = await RPGDiceExtension.roll(requester_id, formula or "")
             text = f"Rolled {result['formula']}: {result['total']}"
-        line = cls.as_requester(TableLineManager, requester_id).create(
-            conversation_id=table_conversation_id, seat_id=seats[0].id, text=text, channel="ooc"
+        line = await call_off_loop(
+            cls.as_requester(TableLineManager, requester_id).create,
+            conversation_id=table_conversation_id, seat_id=seats[0].id, text=text, channel="ooc",
         )
         return {"result": result, "line": _row(line)}

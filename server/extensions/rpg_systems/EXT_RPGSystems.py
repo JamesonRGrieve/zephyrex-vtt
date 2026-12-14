@@ -8,6 +8,7 @@ from zephyrex.extensions.AbstractExtensionProvider import AbstractStaticExtensio
 from zephyrex.extensions.rpg_systems.BLL_RPGSystems import GameSystemManager
 from zephyrex.lib.Environment import env
 from zephyrex.lib.Dependencies import Dependencies, EXT_Dependency
+from zephyrex.lib.OffLoop import off_loop
 
 
 class RPGSystemsExtension(AbstractStaticExtension):
@@ -33,7 +34,8 @@ class RPGSystemsExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("game_systems")
-    async def game_systems(cls, requester_id: str, setting_id: Optional[str] = None) -> list[dict[str, Any]]:
+    @off_loop
+    def game_systems(cls, requester_id: str, setting_id: Optional[str] = None) -> list[dict[str, Any]]:
         """The game systems vtt knows, by name, optionally only those of one of the wiki's settings:
         [{id, slug, name, setting_id}]. The catalog is the rules, public to anyone signed in, so it is
         read as the system. A campaign's system is its game_system_id; checks run under it through
@@ -61,7 +63,8 @@ class RPGSystemsExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("sweep_orphans")
-    async def sweep_orphans(cls, requester_id: str, dry_run: bool = True) -> dict[str, Any]:
+    @off_loop
+    def sweep_orphans(cls, requester_id: str, dry_run: bool = True) -> dict[str, Any]:
         """The VTT rows left behind by a campaign or person already gone (a playthrough deleted
         before the wiki's remove hook): {"vtt.<table>": count}, soft-deleted only when ``dry_run`` is
         false. The server's own accounts only (ROOT, SYSTEM); on prod, the operator runs it."""

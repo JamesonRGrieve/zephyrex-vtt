@@ -2109,7 +2109,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         openapi_tags=("Combat",),
         summary="A combatant's legal choices now: its turn, reaction, attacks and targets (the campaign's GM)",
     )
-    async def options_route(self, encounter_id: str, body: CombatOptionsEnvelope) -> CombatOptionsResultEnvelope:
+    def options_route(self, encounter_id: str, body: CombatOptionsEnvelope) -> CombatOptionsResultEnvelope:
         return CombatOptionsResultEnvelope(combat_options=self.combat_options_for(encounter_id, body.combat_options))
 
     @custom_route(
@@ -2122,7 +2122,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         openapi_tags=("Combat",),
         summary="Take one of combat_options' actions, resolved by the pack's rules on the server (the campaign's GM)",
     )
-    async def action_route(self, encounter_id: str, body: CombatActionEnvelope) -> CombatActionResultEnvelope:
+    def action_route(self, encounter_id: str, body: CombatActionEnvelope) -> CombatActionResultEnvelope:
         return CombatActionResultEnvelope(combat_action=self.take_combat_action_for(encounter_id, body.combat_action))
 
     @custom_route(
@@ -2134,7 +2134,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         openapi_tags=("Combat",),
         summary="An encounter in initiative order, as the requester may see it",
     )
-    async def order_route(self, encounter_id: str) -> OrderEnvelope:
+    def order_route(self, encounter_id: str) -> OrderEnvelope:
         return OrderEnvelope(encounter=self.order_for(encounter_id))
 
     @custom_route(
@@ -2147,7 +2147,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         openapi_tags=("Combat",),
         summary="Roll initiative under the campaign's pack (the campaign's GM)",
     )
-    async def initiative_route(self, encounter_id: str, body: RollEnvelope) -> OrderEnvelope:
+    def initiative_route(self, encounter_id: str, body: RollEnvelope) -> OrderEnvelope:
         return OrderEnvelope(encounter=self.roll_initiative_for(encounter_id, body.roll))
 
     @custom_route(
@@ -2160,7 +2160,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         openapi_tags=("Combat",),
         summary="Start an encounter: round 1, the first in the order to act (the campaign's GM)",
     )
-    async def start_route(self, encounter_id: str, body: ControlEnvelope) -> OrderEnvelope:
+    def start_route(self, encounter_id: str, body: ControlEnvelope) -> OrderEnvelope:
         return OrderEnvelope(encounter=self.start_for(encounter_id))
 
     @custom_route(
@@ -2173,7 +2173,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         openapi_tags=("Combat",),
         summary="Pass the turn; after the last combatant a new round begins (the campaign's GM)",
     )
-    async def next_route(self, encounter_id: str, body: ControlEnvelope) -> OrderEnvelope:
+    def next_route(self, encounter_id: str, body: ControlEnvelope) -> OrderEnvelope:
         return OrderEnvelope(encounter=self.next_turn_for(encounter_id))
 
     @custom_route(
@@ -2186,7 +2186,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         openapi_tags=("Combat",),
         summary="End an encounter (the campaign's GM)",
     )
-    async def end_route(self, encounter_id: str, body: ControlEnvelope) -> OrderEnvelope:
+    def end_route(self, encounter_id: str, body: ControlEnvelope) -> OrderEnvelope:
         return OrderEnvelope(encounter=self.end_for(encounter_id))
 
     @custom_route(
@@ -2199,7 +2199,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         openapi_tags=("Combat",),
         summary="A campaign's fight in progress, in initiative order, or none",
     )
-    async def current_route(self, body: CurrentEnvelope) -> CurrentOut:
+    def current_route(self, body: CurrentEnvelope) -> CurrentOut:
         return CurrentOut(encounter=self.current_for(body.current.campaign_id))
 
 

@@ -32,6 +32,7 @@ from typing import Any, ClassVar, Literal, Optional, Type
 from fastapi import HTTPException, Response
 from pydantic import BaseModel as PlainModel
 from pydantic import AliasChoices, Field
+from zephyrex.lib.OffLoop import call_off_loop
 from zephyrex.lib.Rooms import room_of
 from zephyrex.extensions.genealogy.BLL_Genealogy import PersonManager, PersonModel
 from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
@@ -750,7 +751,7 @@ class SceneTokenManager(AbstractBLLManager, RouterMixin):
         openapi_tags=("Scenes",),
         summary="Move a token: the GM's any token anywhere; a player's own, never through a wall",
     )
-    async def move_route(self, token_id: str, body: MoveEnvelope) -> MovedEnvelope:
+    def move_route(self, token_id: str, body: MoveEnvelope) -> MovedEnvelope:
         return MovedEnvelope(scene_token=self.move_for(token_id, body.move))
 
     @custom_route(
@@ -763,7 +764,7 @@ class SceneTokenManager(AbstractBLLManager, RouterMixin):
         openapi_tags=("Scenes",),
         summary="Move a token to another scene of its campaign, at the entry on a free cell (the campaign's GM)",
     )
-    async def move_scene_route(self, token_id: str, body: MoveSceneEnvelope) -> PilotOut:
+    def move_scene_route(self, token_id: str, body: MoveSceneEnvelope) -> PilotOut:
         scenes = SceneManager(requester_id=str(self.requester.id), model_registry=self.model_registry)
         return scenes.move_token_to_scene_for(token_id, body.move_scene.scene_id)
 
@@ -1707,6 +1708,18 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         """A campaign person's uploaded portrait, for the campaign's GM and players: the upload the
         wiki names as their picture, read as the system once membership is checked. A portrait by
         link, none, or a GM-only person (to a player) has nothing here (404)."""
+        from zephyrex.extensions.cloud.EXT_Cloud import EXT_Cloud  # type: ignore[import-not-found]
+
+        asset = await call_off_loop(self._portrait_asset, person_id)
+        content = await EXT_Cloud.download_file(asset.provider, asset.path)
+        return Response(
+            content=content,
+            media_type=asset.content_type,
+            headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"},
+        )
+
+    def _portrait_asset(self, person_id: str) -> Any:
+        """portrait_for's asset: membership checked, the wiki's picture for the person, read as the system; 404 otherwise."""
         person = self._get(PersonManager, person_id)
         campaign_id = None if person is None else getattr(person, "campaign_id", None)
         campaign = None if campaign_id is None else self._get(CampaignManager, campaign_id)
@@ -1721,18 +1734,11 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         if match is None:
             raise _not_found("PersonModel")
         from zephyrex.extensions.attachments.BLL_Attachments import AssetManager  # type: ignore[import-not-found]
-        from zephyrex.extensions.cloud.EXT_Cloud import EXT_Cloud  # type: ignore[import-not-found]
 
         try:
-            asset = AssetManager(requester_id=env("SYSTEM_ID"), model_registry=self.model_registry).get(id=match.group(1))
+            return AssetManager(requester_id=env("SYSTEM_ID"), model_registry=self.model_registry).get(id=match.group(1))
         except HTTPException:
             raise _not_found("PersonModel") from None
-        content = await EXT_Cloud.download_file(asset.provider, asset.path)
-        return Response(
-            content=content,
-            media_type=asset.content_type,
-            headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"},
-        )
 
     def import_uvtt_for(self, scene_id: str, body: UvttRequest) -> UvttOut:
         """A Universal VTT map's walls, doors and lights onto a scene (rpg_scene.Uvtt), which takes
@@ -1965,6 +1971,17 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         to the place as its map. A plain picture takes its own size, at ``grid_size`` (100) a square.
         Again with the same file it updates the same scene; the same picture is uploaded once. A
         start copies the scene (copy_scenes), so a playthrough opens on it. The campaign's GM only."""
+        location, campaign = await call_off_loop(self._map_place, body)
+        uploaded = await self._uploaded_map(body.asset_id) if body.asset_id else None
+        made = await call_off_loop(self._map_scene, body, location, campaign, uploaded)
+        art, shape = made["art"], made["shape"]
+        if made["asset_id"] is None and art and shape:
+            made["asset_id"] = await self._stored_map(art, shape[0], body.image_name or f"{location.name or 'map'}", location.id)
+            await call_off_loop(self._trusted(SceneManager).update, id=made["scene"].id, background_url=f"/v1/asset/{made['asset_id']}/content")
+        return await call_off_loop(self._map_out, body, campaign, made)
+
+    def _map_place(self, body: LocationMapRequest) -> tuple[Any, Any]:
+        """map_location_for's place and campaign, for its GM; a 404 for anyone else, a 422 for nothing to map."""
         location = self._get(LocationManager, body.location_id)
         campaign_id = None if location is None else getattr(location, "campaign_id", None)
         campaign = None if campaign_id is None else self._get(CampaignManager, campaign_id)
@@ -1972,7 +1989,12 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             raise _not_found("LocationModel")
         if body.uvtt is None and not body.image_base64 and not body.asset_id:
             raise HTTPException(status_code=422, detail={"message": "Give a Universal VTT file, a picture, or both"})
-        uploaded = await self._uploaded_map(body.asset_id) if body.asset_id else None
+        return location, campaign
+
+    def _map_scene(self, body: LocationMapRequest, location: Any, campaign: Any, uploaded: Optional[bytes]) -> dict[str, Any]:
+        """map_location_for's synchronous work on a worker thread: the picture read, the floor's scene
+        found or made, the UVTT's walls, the stamps and pins, and an uploaded picture attached. The art
+        still to store (no asset_id yet) is left for the caller, which awaits the cloud."""
         try:
             if uploaded is not None:
                 art, shape = None, picture(uploaded)
@@ -2003,19 +2025,12 @@ class SceneManager(AbstractBLLManager, RouterMixin):
                 scene = self._trusted(SceneManager).update(id=scene.id, name=body.name)
         counts = {"walls": 0, "doors": 0, "lights": 0}
         if body.uvtt is not None:
-            # Off the event loop: a big map's walls are many writes, and every request on this worker
-            # waits on the loop meanwhile.
-            import asyncio
-
-            imported = await asyncio.to_thread(self.import_uvtt_for, scene.id, UvttRequest(uvtt=body.uvtt, replace=True))
+            imported = self.import_uvtt_for(scene.id, UvttRequest(uvtt=body.uvtt, replace=True))
             counts = {"walls": imported.walls, "doors": imported.doors, "lights": imported.lights}
         elif shape is not None:
             self._trusted(SceneManager).update(id=scene.id, width=shape[1], height=shape[2], grid_size=body.grid_size or scene.grid_size or DEFAULT_GRID_SIZE)
         if body.stamps is not None:
-            # Off the event loop too: a re-import updates every stamp in place.
-            import asyncio
-
-            await asyncio.to_thread(self.set_stamps_for, scene.id, body.stamps, True)
+            self.set_stamps_for(scene.id, body.stamps, True)
             counts["stamps"] = len(body.stamps)
         if body.pins is not None:
             self.set_pins_for(scene.id, body.pins)
@@ -2027,15 +2042,17 @@ class SceneManager(AbstractBLLManager, RouterMixin):
             asset_id = self._same_map(str(body.asset_id), uploaded, location.id)
             self._attach_map(asset_id, location.id)
             self._trusted(SceneManager).update(id=scene.id, background_url=f"/v1/asset/{asset_id}/content")
-        elif art and shape:
-            asset_id = await self._stored_map(art, shape[0], body.image_name or f"{location.name or 'map'}", location.id)
-            self._trusted(SceneManager).update(id=scene.id, background_url=f"/v1/asset/{asset_id}/content")
+        return {"art": art, "shape": shape, "scene": scene, "created": created, "counts": counts, "asset_id": asset_id}
+
+    def _map_out(self, body: LocationMapRequest, campaign: Any, made: dict[str, Any]) -> LocationMapOut:
+        """map_location_for's answer: a template's scene and art kept shared, the scene read again."""
+        scene, asset_id = made["scene"], made["asset_id"]
         if str(getattr(campaign, "created_by_user_id", None) or "") == str(env("TEMPLATE_ID")):
             self._keep_shared(scene.id, asset_id)
         scene = self._get(SceneManager, scene.id) or scene
         return LocationMapOut(
-            scene_id=scene.id, floor=body.floor, created=created, name=scene.name or "", width=int(scene.width or 0), height=int(scene.height or 0),
-            grid_size=float(scene.grid_size or DEFAULT_GRID_SIZE), background_url=self._drawn_background(scene), asset_id=asset_id, **counts,
+            scene_id=scene.id, floor=body.floor, created=made["created"], name=scene.name or "", width=int(scene.width or 0), height=int(scene.height or 0),
+            grid_size=float(scene.grid_size or DEFAULT_GRID_SIZE), background_url=self._drawn_background(scene), asset_id=asset_id, **made["counts"],
         )
 
     async def _uploaded_map(self, asset_id: str) -> bytes:
@@ -2044,7 +2061,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         from zephyrex.extensions.cloud.EXT_Cloud import EXT_Cloud  # type: ignore[import-not-found]
 
         try:
-            asset = AssetManager(requester_id=str(self.requester.id), model_registry=self.model_registry).get(id=asset_id)
+            asset = await call_off_loop(AssetManager(requester_id=str(self.requester.id), model_registry=self.model_registry).get, id=asset_id)
         except HTTPException:
             raise HTTPException(status_code=422, detail={"message": "No uploaded picture by that id is yours to use"}) from None
         if not str(asset.content_type or "").startswith("image/"):
@@ -2128,25 +2145,35 @@ class SceneManager(AbstractBLLManager, RouterMixin):
 
         gm = str(self.requester.id)
         digest = hashlib.sha256(art).hexdigest()
-        assets = AssetManager(requester_id=gm, model_registry=self.model_registry)
-        links = AttachmentManager(requester_id=gm, model_registry=self.model_registry)
-        for link in self._trusted(AttachmentManager).list(target_entity_type="location", target_entity_id=location_id):
-            if getattr(link, "role", None) != "map" or getattr(link, "deleted_at", None):
-                continue
-            try:
-                held = self._trusted(AssetManager).get(id=link.asset_id)
-            except HTTPException:
-                continue
-            if held.sha256 == digest:
-                return str(held.id)
+
+        def held() -> Optional[str]:
+            for link in self._trusted(AttachmentManager).list(target_entity_type="location", target_entity_id=location_id):
+                if getattr(link, "role", None) != "map" or getattr(link, "deleted_at", None):
+                    continue
+                try:
+                    one = self._trusted(AssetManager).get(id=link.asset_id)
+                except HTTPException:
+                    continue
+                if one.sha256 == digest:
+                    return str(one.id)
+            return None
+
+        def keep(stored: dict[str, Any], path: str) -> str:
+            asset = AssetManager(requester_id=gm, model_registry=self.model_registry).create(
+                name=name[:200], content_type=content_type, size=len(art), sha256=digest,
+                provider=str(stored["provider"]), path=str(stored.get("path", path)),
+            )
+            AttachmentManager(requester_id=gm, model_registry=self.model_registry).create(
+                asset_id=asset.id, target_entity_type="location", target_entity_id=location_id, role="map"
+            )
+            return str(asset.id)
+
+        found = await call_off_loop(held)
+        if found is not None:
+            return found
         path = f"attachments/{gm}/{uuid.uuid4().hex}"
         stored = await EXT_Cloud.upload_file(path=path, content=art)
-        asset = assets.create(
-            name=name[:200], content_type=content_type, size=len(art), sha256=digest,
-            provider=str(stored["provider"]), path=str(stored.get("path", path)),
-        )
-        links.create(asset_id=asset.id, target_entity_type="location", target_entity_id=location_id, role="map")
-        return str(asset.id)
+        return str(await call_off_loop(keep, stored, path))
 
     def _summarize(self, scene: Any) -> SceneSummary:
         """A scene's summary with what its map draws under the grid (_background_of)."""
@@ -2185,6 +2212,18 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         """A scene's uploaded map art, for its campaign's GM and players: the asset its background
         names, read as the system once membership is checked. A scene whose art is a link elsewhere,
         or has none, has nothing here (404), as does anyone outside the campaign."""
+        from zephyrex.extensions.cloud.EXT_Cloud import EXT_Cloud  # type: ignore[import-not-found]
+
+        asset = await call_off_loop(self._background_asset, scene_id)
+        content = await EXT_Cloud.download_file(asset.provider, asset.path)
+        return Response(
+            content=content,
+            media_type=asset.content_type,
+            headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"},
+        )
+
+    def _background_asset(self, scene_id: str) -> Any:
+        """background_for's asset, read as the system once membership is checked; 404 otherwise."""
         scene = self._get(SceneManager, scene_id)
         campaign = None if scene is None or scene.campaign_id is None else self._get(CampaignManager, scene.campaign_id)
         if scene is None or campaign is None or not self._is_member(campaign):
@@ -2193,18 +2232,11 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         if found is None:
             raise _not_found("SceneModel")
         from zephyrex.extensions.attachments.BLL_Attachments import AssetManager  # type: ignore[import-not-found]
-        from zephyrex.extensions.cloud.EXT_Cloud import EXT_Cloud  # type: ignore[import-not-found]
 
         try:
-            asset = AssetManager(requester_id=env("SYSTEM_ID"), model_registry=self.model_registry).get(id=found.group(1))
+            return AssetManager(requester_id=env("SYSTEM_ID"), model_registry=self.model_registry).get(id=found.group(1))
         except HTTPException:
             raise _not_found("SceneModel") from None
-        content = await EXT_Cloud.download_file(asset.provider, asset.path)
-        return Response(
-            content=content,
-            media_type=asset.content_type,
-            headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"},
-        )
 
     def _tiles_of(self, scene: Any, gm: bool) -> list[ViewTile]:
         """The scene's stamps as drawn, in depth order: each with its art for its state now (a state
@@ -3208,7 +3240,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         openapi_tags=("Scenes",),
         summary="Make a scene its campaign's current scene (the campaign's GM)",
     )
-    async def activate_route(self, scene_id: str, body: ActivateEnvelope) -> SceneSummary:
+    def activate_route(self, scene_id: str, body: ActivateEnvelope) -> SceneSummary:
         return self.activate_scene_for(scene_id)
 
     @custom_route(
@@ -3221,7 +3253,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         openapi_tags=("Scenes",),
         summary="A Universal VTT map's walls, doors and lights onto a scene, which takes its size and grid (the campaign's GM)",
     )
-    async def import_uvtt_route(self, scene_id: str, body: UvttEnvelope) -> UvttOut:
+    def import_uvtt_route(self, scene_id: str, body: UvttEnvelope) -> UvttOut:
         return self.import_uvtt_for(scene_id, body.import_uvtt)
 
     @custom_route(
@@ -3271,7 +3303,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         openapi_tags=("Scenes",),
         summary="A place at its scope: the places inside it that people are in, as group markers, and the party",
     )
-    async def scope_route(self, body: ScopeEnvelope) -> ScopeOut:
+    def scope_route(self, body: ScopeEnvelope) -> ScopeOut:
         return self.scope_for(body.scope)
 
     @custom_route(
@@ -3284,7 +3316,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         openapi_tags=("Scenes",),
         summary="Pin a place's marker on its parent's map (the campaign's GM); returns the parent's scope",
     )
-    async def place_on_scope_route(self, body: PlaceOnScopeEnvelope) -> ScopeOut:
+    def place_on_scope_route(self, body: PlaceOnScopeEnvelope) -> ScopeOut:
         return self.place_on_scope_for(body.place_on_scope)
 
     @custom_route(
@@ -3297,7 +3329,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         openapi_tags=("Scenes",),
         summary="A campaign's current scene, or none",
     )
-    async def current_route(self, body: CurrentEnvelope) -> CurrentOut:
+    def current_route(self, body: CurrentEnvelope) -> CurrentOut:
         return CurrentOut(scene=self.current_scene_for(body.current.campaign_id))
 
     @custom_route(
@@ -3310,7 +3342,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         openapi_tags=("Scenes",),
         summary="Put a person on a scene beside another's token, at a point, or at the entry (the campaign's GM)",
     )
-    async def place_route(self, scene_id: str, body: PlaceEnvelope) -> PilotOut:
+    def place_route(self, scene_id: str, body: PlaceEnvelope) -> PilotOut:
         return self.place_person_for(scene_id, body.place)
 
     @custom_route(
@@ -3323,7 +3355,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         openapi_tags=("Scenes",),
         summary="Take a person's token off a scene, their wiki location left as it is (the campaign's GM)",
     )
-    async def remove_route(self, scene_id: str, body: RemoveEnvelope) -> RemoveOut:
+    def remove_route(self, scene_id: str, body: RemoveEnvelope) -> RemoveOut:
         return self.remove_person_for(scene_id, body.remove)
 
     @custom_route(
@@ -3336,7 +3368,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         openapi_tags=("Scenes",),
         summary="Copy a campaign's scenes into another (a scenario's maps into its playthrough; the target's GM)",
     )
-    async def copy_route(self, body: CopyEnvelope) -> CopiedEnvelope:
+    def copy_route(self, body: CopyEnvelope) -> CopiedEnvelope:
         request = body.copy_scenes
         return CopiedEnvelope(scenes=self.copy_scenes_for(request.from_campaign_id, request.to_campaign_id, request.id_map))
 
@@ -3349,7 +3381,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         openapi_tags=("Scenes",),
         summary="Who is on a scene: tokens and the wiki persons they stand for (hidden ones for the GM, flagged)",
     )
-    async def tokens_route(self, scene_id: str) -> SceneTokensOut:
+    def tokens_route(self, scene_id: str) -> SceneTokensOut:
         return SceneTokensOut(scene_tokens=self.tokens_for(scene_id))
 
     @custom_route(
@@ -3362,7 +3394,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         openapi_tags=("Scenes",),
         summary="What to draw of a scene for the requester: the GM's whole view, or a player's token's sight",
     )
-    async def view_route(self, scene_id: str, body: ViewEnvelope) -> ViewResultEnvelope:
+    def view_route(self, scene_id: str, body: ViewEnvelope) -> ViewResultEnvelope:
         return ViewResultEnvelope(view=self.view_for(scene_id, body.view))
 
     @custom_route(
@@ -3375,7 +3407,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         openapi_tags=("Scenes",),
         summary="Reset fog memory on a scene: one character's, or everyone's (the campaign's GM)",
     )
-    async def reset_fog_route(self, scene_id: str, body: ResetFogEnvelope) -> ResetFogOut:
+    def reset_fog_route(self, scene_id: str, body: ResetFogEnvelope) -> ResetFogOut:
         return self.reset_fog_for(scene_id, body.reset_fog)
 
     @custom_route(
@@ -3388,7 +3420,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         openapi_tags=("Scenes",),
         summary="A scene's stamps with their states, hidden or gone ones too (the campaign's GM)",
     )
-    async def stamps_route(self, scene_id: str, body: StampsRequestEnvelope) -> StampsEnvelope:
+    def stamps_route(self, scene_id: str, body: StampsRequestEnvelope) -> StampsEnvelope:
         return StampsEnvelope(stamps=self.stamps_for(scene_id))
 
     @custom_route(
@@ -3401,7 +3433,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         openapi_tags=("Scenes",),
         summary="Change one stamp in play: its state, or hidden or shown (the campaign's GM; set_stamp's route)",
     )
-    async def stamp_route(self, scene_id: str, body: StampChangeEnvelope) -> StampChangedEnvelope:
+    def stamp_route(self, scene_id: str, body: StampChangeEnvelope) -> StampChangedEnvelope:
         changed = self.set_stamp_for(scene_id, body.stamp.stamp, body.stamp.state, body.stamp.is_hidden)
         return StampChangedEnvelope(stamp=next(one for one in self.stamps_for(scene_id) if one.id == changed["id"]))
 
@@ -3415,7 +3447,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
         openapi_tags=("Scenes",),
         summary="What a token perceives in its scene, decided on the server (A23)",
     )
-    async def snapshot_route(self, scene_id: str, body: SnapshotEnvelope) -> SnapshotResultEnvelope:
+    def snapshot_route(self, scene_id: str, body: SnapshotEnvelope) -> SnapshotResultEnvelope:
         return SnapshotResultEnvelope(snapshot=self.snapshot_for(scene_id, body.snapshot))
 
 

@@ -7,6 +7,7 @@ from typing import Any, ClassVar, Literal, Optional
 from zephyrex.extensions.AbstractExtensionProvider import AbstractStaticExtension, ability, backend_selector, loaded_ability
 from zephyrex.extensions.rpg_dice.BLL_RPGDice import InitiativeRequest, SheetRequest, TestOptionsRequest, TestRequest, CheckRequest, DiceManager
 from zephyrex.lib.Dependencies import Dependencies, EXT_Dependency
+from zephyrex.lib.OffLoop import off_loop
 
 
 class RPGDiceExtension(AbstractStaticExtension):
@@ -50,7 +51,7 @@ class RPGDiceExtension(AbstractStaticExtension):
 
     @classmethod
     @backend_selector
-    async def backend_for(cls, ability_name: str, arguments: dict[str, Any]) -> Optional[str]:
+    def backend_for(cls, ability_name: str, arguments: dict[str, Any]) -> Optional[str]:
         """Which backend serves this call (the operator's framework selector, sf 72f51160): the
         campaign's, as the wiki says (by campaign_id or a person's), for a campaign kept in an external tabletop; None (this
         extension's own) for a native campaign, an unknown one, or a wiki with no campaign_backend.
@@ -71,7 +72,9 @@ class RPGDiceExtension(AbstractStaticExtension):
             return None
         answer = ask(registry, str(env("SYSTEM_ID")), campaign_id=campaign_id, person_id=person_id)
         if hasattr(answer, "__await__"):
-            answer = await answer
+            from zephyrex.logic.AbstractLogicManager.manager import _cache_sync_run
+
+            answer = _cache_sync_run(answer)
         backend = (answer or {}).get("backend")
         return None if backend in (None, "", "native") else str(backend)
 
@@ -82,13 +85,15 @@ class RPGDiceExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("roll")
-    async def roll(cls, requester_id: str, formula: str) -> dict[str, Any]:
+    @off_loop
+    def roll(cls, requester_id: str, formula: str) -> dict[str, Any]:
         """Roll dice notation on the server (e.g. ``2d20kh1 + 3``): the total and every die."""
         return cls.dice(requester_id).roll_formula(formula).model_dump()
 
     @classmethod
     @ability("check")
-    async def check(
+    @off_loop
+    def check(
         cls,
         requester_id: str,
         person_id: str,
@@ -107,7 +112,8 @@ class RPGDiceExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("test")
-    async def test(
+    @off_loop
+    def test(
         cls,
         requester_id: str,
         person_id: str,
@@ -136,7 +142,8 @@ class RPGDiceExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("initiative")
-    async def initiative(cls, requester_id: str, person_id: str) -> dict[str, Any]:
+    @off_loop
+    def initiative(cls, requester_id: str, person_id: str) -> dict[str, Any]:
         """Roll a character's initiative under the campaign's system pack, on the server (a percentile
         pack: 1d10 + a characteristic's tens; 5e: a Dexterity check): the roll, the bonus, the total,
         and the characteristic's value, which breaks ties. For the campaign's GM or the character's
@@ -145,7 +152,8 @@ class RPGDiceExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("test_options")
-    async def test_options(cls, requester_id: str, person_id: str) -> dict[str, Any]:
+    @off_loop
+    def test_options(cls, requester_id: str, person_id: str) -> dict[str, Any]:
         """What a test can name for this character under the campaign's system pack: its
         characteristics, its skills (and which can't be attempted untrained) and its difficulties.
         For the campaign's GM or the character's own player."""
@@ -153,7 +161,8 @@ class RPGDiceExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("character_sheet")
-    async def character_sheet(cls, requester_id: str, person_id: str) -> dict[str, Any]:
+    @off_loop
+    def character_sheet(cls, requester_id: str, person_id: str) -> dict[str, Any]:
         """A character's sheet, read-only: characteristics, skills (rank and specialisation),
         resources (wounds, fate…), origin steps, other abilities and owned gear, with has_sheet false
         when they have no characteristics yet. For the campaign's GM or the character's own player."""
@@ -161,7 +170,8 @@ class RPGDiceExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("grant_inspiration")
-    async def grant_inspiration(cls, requester_id: str, person_id: str, reason: Optional[str] = None) -> dict[str, Any]:
+    @off_loop
+    def grant_inspiration(cls, requester_id: str, person_id: str, reason: Optional[str] = None) -> dict[str, Any]:
         """Give a player character inspiration under the campaign's pack (srd-5e: Heroic Inspiration,
         at most one; the operator, 2026-11-30: inspiration for excellent in-canon roleplay), with why.
         Idempotent: a grant while held gives nothing more (``already``: the SRD's rule is that it's
@@ -172,7 +182,8 @@ class RPGDiceExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("spend_inspiration")
-    async def spend_inspiration(cls, requester_id: str, person_id: str, test_id: str, die: Optional[int] = None) -> dict[str, Any]:
+    @off_loop
+    def spend_inspiration(cls, requester_id: str, person_id: str, test_id: str, die: Optional[int] = None) -> dict[str, Any]:
         """Spend the character's inspiration on their latest test (``test_id``, as ``test`` returned
         it): one die rerolled on the server (``die``, an index into its ``rolls``; the kept die when
         none) and the new roll stands, as the SRD's Heroic Inspiration says; the test is decided again
@@ -183,7 +194,8 @@ class RPGDiceExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("roll_chance")
-    async def roll_chance(
+    @off_loop
+    def roll_chance(
         cls, requester_id: str, campaign_id: str, chance: int, label: str, person_id: Optional[str] = None
     ) -> dict[str, Any]:
         """A luck roll on the server (the operator, 2026-12-03: an item nobody modelled that might be
@@ -196,7 +208,8 @@ class RPGDiceExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("roll_location_loot")
-    async def roll_location_loot(cls, requester_id: str, campaign_id: str, dry_run: bool = False) -> dict[str, Any]:
+    @off_loop
+    def roll_location_loot(cls, requester_id: str, campaign_id: str, dry_run: bool = False) -> dict[str, Any]:
         """Generated loot at every location of a campaign, rolled once a playthrough (call it after a
         start's copy): the pack's homebrew table over the SRD's own (srd-5e, the operator's rule of
         2026-11-29: a Trinket always, trade goods 1 in 2, a magic item 1 in 10 of the rarity the

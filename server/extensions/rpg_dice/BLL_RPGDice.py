@@ -1481,7 +1481,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         openapi_tags=("Dice",),
         summary="Roll a formula on the server (A21)",
     )
-    async def roll_route(self, body: RollEnvelope) -> RollResultEnvelope:
+    def roll_route(self, body: RollEnvelope) -> RollResultEnvelope:
         return RollResultEnvelope(roll=self.roll_formula(body.roll.formula))
 
     @custom_route(
@@ -1494,7 +1494,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         openapi_tags=("Dice",),
         summary="Roll a check for a character, their @stats resolved from their traits (A21)",
     )
-    async def check_route(self, body: CheckEnvelope) -> CheckResultEnvelope:
+    def check_route(self, body: CheckEnvelope) -> CheckResultEnvelope:
         return CheckResultEnvelope(check=self.check_for(body.check))
 
     @custom_route(
@@ -1507,7 +1507,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         openapi_tags=("Dice",),
         summary="Roll a test under the campaign's system pack (d100 with degrees, or a d20 test)",
     )
-    async def test_route(self, body: TestEnvelope) -> TestResultEnvelope:
+    def test_route(self, body: TestEnvelope) -> TestResultEnvelope:
         return TestResultEnvelope(test=self.test_for(body.test))
 
     @custom_route(
@@ -1520,7 +1520,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         openapi_tags=("Dice",),
         summary="A character's sheet, read-only: characteristics, skills, resources, origins, abilities and gear",
     )
-    async def sheet_route(self, body: SheetEnvelope) -> SheetResultEnvelope:
+    def sheet_route(self, body: SheetEnvelope) -> SheetResultEnvelope:
         return SheetResultEnvelope(sheet=self.sheet_for(body.sheet))
 
     @custom_route(
@@ -1533,7 +1533,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         openapi_tags=("Dice",),
         summary="What a test can name for a character under the campaign's system pack (a dice tray's choices)",
     )
-    async def test_options_route(self, body: TestOptionsEnvelope) -> TestOptionsResultEnvelope:
+    def test_options_route(self, body: TestOptionsEnvelope) -> TestOptionsResultEnvelope:
         return TestOptionsResultEnvelope(options=self.test_options_for(body.options))
 
     @custom_route(
@@ -1546,5 +1546,5 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         openapi_tags=("Dice",),
         summary="Roll a character's initiative under the campaign's system pack (its dice plus a characteristic's bonus)",
     )
-    async def initiative_route(self, body: InitiativeEnvelope) -> InitiativeResultEnvelope:
+    def initiative_route(self, body: InitiativeEnvelope) -> InitiativeResultEnvelope:
         return InitiativeResultEnvelope(initiative=self.initiative_for(body.initiative))

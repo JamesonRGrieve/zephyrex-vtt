@@ -17,6 +17,7 @@ from zephyrex.extensions.rpg_combat.BLL_RPGCombat import (
 )
 from zephyrex.extensions.rpg_scene.BLL_RPGScene import SceneManager  # type: ignore[import-not-found]
 from zephyrex.lib.Dependencies import Dependencies, EXT_Dependency
+from zephyrex.lib.OffLoop import off_loop
 
 
 class RPGCombatExtension(AbstractStaticExtension):
@@ -54,7 +55,7 @@ class RPGCombatExtension(AbstractStaticExtension):
 
     @classmethod
     @backend_selector
-    async def backend_for(cls, ability_name: str, arguments: dict[str, Any]) -> Optional[str]:
+    def backend_for(cls, ability_name: str, arguments: dict[str, Any]) -> Optional[str]:
         """Which backend serves this call (the operator's framework selector, sf 72f51160): the
         campaign's, as the wiki says (by campaign_id, an encounter's campaign or a person's), for a campaign kept in an external tabletop; None (this
         extension's own) for a native campaign, an unknown one, or a wiki with no campaign_backend.
@@ -78,7 +79,9 @@ class RPGCombatExtension(AbstractStaticExtension):
             return None
         answer = ask(registry, str(env("SYSTEM_ID")), campaign_id=campaign_id, person_id=person_id)
         if hasattr(answer, "__await__"):
-            answer = await answer
+            from zephyrex.logic.AbstractLogicManager.manager import _cache_sync_run
+
+            answer = _cache_sync_run(answer)
         backend = (answer or {}).get("backend")
         return None if backend in (None, "", "native") else str(backend)
 
@@ -89,7 +92,8 @@ class RPGCombatExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("start_encounter")
-    async def start_encounter(
+    @off_loop
+    def start_encounter(
         cls,
         requester_id: str,
         campaign_id: str,
@@ -144,7 +148,8 @@ class RPGCombatExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("combat_options")
-    async def combat_options(cls, requester_id: str, encounter_id: str, person_id: str) -> dict[str, Any]:
+    @off_loop
+    def combat_options(cls, requester_id: str, encounter_id: str, person_id: str) -> dict[str, Any]:
         """A combatant's legal choices now, for a decision model to pick among: {turn, action_available,
         reaction: {available, trigger}, actions: [{id, kind, name, needs_target, targets, slot_levels,
         summary, approach_targets, outcomes}], targets: [{person_id, name, hostile, hp, distance_ft}],
@@ -168,7 +173,8 @@ class RPGCombatExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("take_combat_action")
-    async def take_combat_action(
+    @off_loop
+    def take_combat_action(
         cls,
         requester_id: str,
         encounter_id: str,
@@ -204,7 +210,8 @@ class RPGCombatExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("set_disposition")
-    async def set_disposition(
+    @off_loop
+    def set_disposition(
         cls,
         requester_id: str,
         encounter_id: str,
@@ -221,40 +228,46 @@ class RPGCombatExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("roll_initiative")
-    async def roll_initiative(cls, requester_id: str, encounter_id: str, reroll: bool = False) -> dict[str, Any]:
+    @off_loop
+    def roll_initiative(cls, requester_id: str, encounter_id: str, reroll: bool = False) -> dict[str, Any]:
         """Roll initiative for an encounter's combatants who have none (everyone with ``reroll``),
         under the campaign's pack. The campaign's GM only. Returns the order, and who couldn't roll."""
         return cls.encounters(requester_id).roll_initiative_for(encounter_id, RollRequest(reroll=reroll)).model_dump()
 
     @classmethod
     @ability("start_combat")
-    async def start_combat(cls, requester_id: str, encounter_id: str) -> dict[str, Any]:
+    @off_loop
+    def start_combat(cls, requester_id: str, encounter_id: str) -> dict[str, Any]:
         """Begin an encounter in setup: round 1, the first in initiative order to act."""
         return cls.encounters(requester_id).start_for(encounter_id).model_dump()
 
     @classmethod
     @ability("next_turn")
-    async def next_turn(cls, requester_id: str, encounter_id: str) -> dict[str, Any]:
+    @off_loop
+    def next_turn(cls, requester_id: str, encounter_id: str) -> dict[str, Any]:
         """Pass the turn to the next combatant still fighting; after the last, a new round begins.
         Returns the order with ``current_combatant_id`` and ``round``."""
         return cls.encounters(requester_id).next_turn_for(encounter_id).model_dump()
 
     @classmethod
     @ability("end_encounter")
-    async def end_encounter(cls, requester_id: str, encounter_id: str) -> dict[str, Any]:
+    @off_loop
+    def end_encounter(cls, requester_id: str, encounter_id: str) -> dict[str, Any]:
         """End an encounter. The campaign's GM only."""
         return cls.encounters(requester_id).end_for(encounter_id).model_dump()
 
     @classmethod
     @ability("encounter_order")
-    async def encounter_order(cls, requester_id: str, encounter_id: str) -> dict[str, Any]:
+    @off_loop
+    def encounter_order(cls, requester_id: str, encounter_id: str) -> dict[str, Any]:
         """An encounter in initiative order: round, whose turn it is, each combatant's initiative and
         whether they're defeated (hidden ones for the GM only)."""
         return cls.encounters(requester_id).order_for(encounter_id).model_dump()
 
     @classmethod
     @ability("current_encounter")
-    async def current_encounter(cls, requester_id: str, campaign_id: str) -> Optional[dict[str, Any]]:
+    @off_loop
+    def current_encounter(cls, requester_id: str, campaign_id: str) -> Optional[dict[str, Any]]:
         """A campaign's fight in progress in initiative order, or None. Each combatant carries its hp and
         hp_max for the GM (a player sees their own). For the GM, ``over_by_sides`` and
         ``over_reason`` say when it is over by its sides: "foes_down" (its enemies are down; the VTT ends
@@ -265,7 +278,8 @@ class RPGCombatExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("rest")
-    async def rest(
+    @off_loop
+    def rest(
         cls, requester_id: str, campaign_id: str, person_ids: list[str], kind: str, hit_dice: Optional[int] = None
     ) -> dict[str, Any]:
         """A rest for characters of the campaign, as its rules pack says (srd-5e: ``short`` or
@@ -287,7 +301,8 @@ class RPGCombatExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("set_condition")
-    async def set_condition(cls, requester_id: str, person_id: str, condition: str, present: bool = True) -> dict[str, Any]:
+    @off_loop
+    def set_condition(cls, requester_id: str, person_id: str, condition: str, present: bool = True) -> dict[str, Any]:
         """Give a character a condition (``present``), or take it off: the pack's conditions (srd-5e:
         Blinded … Unconscious), named in any case. Exhaustion goes up or down one level instead, ends
         at 0, and ``dies`` is true at its last. Returns the character's state: {person_id, condition,
@@ -300,7 +315,8 @@ class RPGCombatExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("use_item")
-    async def use_item(cls, requester_id: str, person_id: str, item_instance_id: str, quantity: int = 1) -> dict[str, Any]:
+    @off_loop
+    def use_item(cls, requester_id: str, person_id: str, item_instance_id: str, quantity: int = 1) -> dict[str, Any]:
         """A character uses ``quantity`` of an item they carry (items_carried's item_instance_id). A
         consumable the rules pack knows does what it says, once per unit (srd-5e: a Potion of
         Healing heals 2d4+2, up to the maximum, and ends Unconscious), and is spent (the wiki's
@@ -315,7 +331,8 @@ class RPGCombatExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("cast_spell")
-    async def cast_spell(
+    @off_loop
+    def cast_spell(
         cls, requester_id: str, person_id: str, spell: str, slot_level: Optional[int] = None, target_ids: Optional[list[str]] = None
     ) -> dict[str, Any]:
         """A spell cast outside a fight (the operator, 2026-12-14): ``spell`` is its slug, as
@@ -334,7 +351,8 @@ class RPGCombatExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("person_actions")
-    async def person_actions(cls, requester_id: str, person_id: str) -> dict[str, Any]:
+    @off_loop
+    def person_actions(cls, requester_id: str, person_id: str) -> dict[str, Any]:
         """What a character can use outside a fight, for an actions bar's menus (the operator,
         2026-12-14: "we need an actual spell and ability menus in the actions bar"): {person_id, name,
         encounter_id (a fight they're in that isn't over: its turn's choices are combat_options'),

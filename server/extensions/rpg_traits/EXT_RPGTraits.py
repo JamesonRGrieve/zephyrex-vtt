@@ -8,6 +8,7 @@ from zephyrex.extensions.AbstractExtensionProvider import AbstractStaticExtensio
 from zephyrex.extensions.rpg_traits.BLL_RPGTraits import PersonTraitManager
 from zephyrex.extensions.rpg_traits.Party import PartyChecks
 from zephyrex.lib.Dependencies import Dependencies, EXT_Dependency
+from zephyrex.lib.OffLoop import off_loop
 
 
 class RPGTraitsExtension(AbstractStaticExtension):
@@ -69,7 +70,8 @@ class RPGTraitsExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("check_requirements")
-    async def check_requirements(cls, requester_id: str, campaign_id: str, hook_id: str) -> dict[str, Any]:
+    @off_loop
+    def check_requirements(cls, requester_id: str, campaign_id: str, hook_id: str) -> dict[str, Any]:
         """A plot hook's state for the campaign's party: resolved, available or blocked, with the
         character checks it fails (``unmet_checks``). A check gates whether the party may attempt the
         hook, never a roll's outcome. For the campaign's GM or one of its players."""
@@ -78,7 +80,8 @@ class RPGTraitsExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("spells_for_campaign")
-    async def spells_for_campaign(cls, requester_id: str, campaign_id: str) -> dict[str, Any]:
+    @off_loop
+    def spells_for_campaign(cls, requester_id: str, campaign_id: str) -> dict[str, Any]:
         """The spells of the campaign's game system, ``{"spells": [{"name", "slug", "description"}]}``
         (descriptions as stored), for the AI GM's "x casts y (its effects) on z" (the operator,
         2026-11-26). For the campaign's GM, its players, and anyone for a shared scenario."""

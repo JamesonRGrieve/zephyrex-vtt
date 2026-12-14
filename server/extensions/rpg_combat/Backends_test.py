@@ -73,7 +73,9 @@ def wiki_says(monkeypatch: pytest.MonkeyPatch, table: dict[str, Any]) -> list[di
 
 
 def _select(extension: Any, ability: str, **arguments: Any) -> Any:
-    return asyncio.run(extension.backend_for(ability, arguments))
+    # A plain def since the selectors moved off the loop (the framework runs one on its threadpool).
+    chosen = extension.backend_for(ability, arguments)
+    return asyncio.run(chosen) if asyncio.iscoroutine(chosen) else chosen
 
 
 def test_each_extension_routes_a_foundry_campaigns_calls_and_keeps_its_own(table: dict[str, Any], wiki_says: list[dict[str, Any]]) -> None:

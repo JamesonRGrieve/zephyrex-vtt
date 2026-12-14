@@ -18,6 +18,7 @@ from zephyrex.extensions.rpg_builder.BLL_RPGBuilder import (
     RollRequest,
 )
 from zephyrex.lib.Dependencies import Dependencies, EXT_Dependency
+from zephyrex.lib.OffLoop import off_loop
 
 
 class RPGBuilderExtension(AbstractStaticExtension):
@@ -49,7 +50,7 @@ class RPGBuilderExtension(AbstractStaticExtension):
 
     @classmethod
     @backend_selector
-    async def backend_for(cls, ability_name: str, arguments: dict[str, Any]) -> Optional[str]:
+    def backend_for(cls, ability_name: str, arguments: dict[str, Any]) -> Optional[str]:
         """Which backend serves this call (the operator's framework selector, sf 72f51160): the
         campaign's, as the wiki says (by campaign_id or a person's), for a campaign kept in an external tabletop; None (this
         extension's own) for a native campaign, an unknown one, or a wiki with no campaign_backend.
@@ -70,7 +71,9 @@ class RPGBuilderExtension(AbstractStaticExtension):
             return None
         answer = ask(registry, str(env("SYSTEM_ID")), campaign_id=campaign_id, person_id=person_id)
         if hasattr(answer, "__await__"):
-            answer = await answer
+            from zephyrex.logic.AbstractLogicManager.manager import _cache_sync_run
+
+            answer = _cache_sync_run(answer)
         backend = (answer or {}).get("backend")
         return None if backend in (None, "", "native") else str(backend)
 
@@ -81,7 +84,8 @@ class RPGBuilderExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("builder_options")
-    async def builder_options(cls, requester_id: str, person_id: str) -> dict[str, Any]:
+    @off_loop
+    def builder_options(cls, requester_id: str, person_id: str) -> dict[str, Any]:
         """A character's ability score methods under the campaign's pack (the 5e SRD: standard array,
         point buy with its costs and pool, 4d6 keep 3 six times), their current scores, any kept
         roll, and whether the requester may set them now."""
@@ -89,14 +93,16 @@ class RPGBuilderExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("roll_abilities")
-    async def roll_abilities(cls, requester_id: str, person_id: str, again: bool = False) -> dict[str, Any]:
+    @off_loop
+    def roll_abilities(cls, requester_id: str, person_id: str, again: bool = False) -> dict[str, Any]:
         """Roll a character's ability scores by the pack's random generation, on the server, and keep
         the roll (one per character for a player; ``again`` lets the GM roll a new set)."""
         return cls.builder(requester_id).roll_for(RollRequest(person_id=person_id, again=again)).model_dump()
 
     @classmethod
     @ability("set_abilities")
-    async def set_abilities(cls, requester_id: str, person_id: str, method: str, scores: dict[str, int]) -> dict[str, Any]:
+    @off_loop
+    def set_abilities(cls, requester_id: str, person_id: str, method: str, scores: dict[str, int]) -> dict[str, Any]:
         """Set a character's ability scores by ``method`` (standard_array, point_buy, or roll: their
         kept roll), one score per ability slug, checked against the method's rule."""
         body = ApplyRequest(person_id=person_id, method=method, scores=scores)  # type: ignore[arg-type]
@@ -104,7 +110,8 @@ class RPGBuilderExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("builder_choices")
-    async def builder_choices(
+    @off_loop
+    def builder_choices(
         cls,
         requester_id: str,
         person_id: str,
@@ -125,14 +132,16 @@ class RPGBuilderExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("choose")
-    async def choose(cls, requester_id: str, person_id: str, kind: str, trait_id: str) -> dict[str, Any]:
+    @off_loop
+    def choose(cls, requester_id: str, person_id: str, kind: str, trait_id: str) -> dict[str, Any]:
         """Record a creation choice: ``kind`` one the steps name (class, background, species) and
         ``trait_id`` one of its options. A player chooses once; the GM may change it."""
         return cls.builder(requester_id).choose_for(ChooseRequest(person_id=person_id, kind=kind, trait_id=trait_id)).model_dump()
 
     @classmethod
     @ability("starting_levels")
-    async def starting_levels(cls, requester_id: str, campaign_id: str) -> dict[str, Any]:
+    @off_loop
+    def starting_levels(cls, requester_id: str, campaign_id: str) -> dict[str, Any]:
         """The levels a campaign's characters can start at, for a slider: {campaign_id, system,
         max_level, starting_level_max, starting_level}. max_level is the pack's (20 for srd-5e; 1 with
         no pack); starting_level_max is the campaign's own cap within it (``starting_level_max``, a
@@ -142,7 +151,8 @@ class RPGBuilderExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("build_campaign_pregens")
-    async def build_campaign_pregens(
+    @off_loop
+    def build_campaign_pregens(
         cls, requester_id: str, campaign_id: str, level: Optional[int] = None, fill: bool = False, dry_run: bool = False
     ) -> dict[str, Any]:
         """Build a campaign's (a scenario's) pregens to its starting level, as a starting-level slider
@@ -157,7 +167,8 @@ class RPGBuilderExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("build_pregen")
-    async def build_pregen(
+    @off_loop
+    def build_pregen(
         cls, requester_id: str, person_id: str, replace: bool = False, dry_run: bool = False, level: Optional[int] = None, fill: bool = False
     ) -> dict[str, Any]:
         """Give a pregen its starting sheet by the SRD's creation rules (a setting's pc with no campaign,
@@ -177,7 +188,8 @@ class RPGBuilderExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("finish_build")
-    async def finish_build(
+    @off_loop
+    def finish_build(
         cls,
         requester_id: str,
         person_id: str,
@@ -202,7 +214,8 @@ class RPGBuilderExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("npc_sheet_options")
-    async def npc_sheet_options(cls, requester_id: str, campaign_id: str) -> dict[str, Any]:
+    @off_loop
+    def npc_sheet_options(cls, requester_id: str, campaign_id: str) -> dict[str, Any]:
         """What the campaign's pack can build an NPC from, for a caller to choose among (a decision
         model picks by each option's summary) and pass to npc_sheet as option_id: {system, options:
         [{id, name, level_or_cr, class, subclass, summary}]}. srd-5e offers the SRD's creature stat
@@ -212,7 +225,8 @@ class RPGBuilderExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("npc_sheet")
-    async def npc_sheet(
+    @off_loop
+    def npc_sheet(
         cls, requester_id: str, person_id: str, role: str, hint: str = "", replace: bool = False, option_id: Optional[str] = None
     ) -> dict[str, Any]:
         """Give an NPC a sheet from the closest compendium stat block of the campaign's pack (srd-5e:
@@ -227,7 +241,8 @@ class RPGBuilderExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("sheet_for_npc")
-    async def sheet_for_npc(
+    @off_loop
+    def sheet_for_npc(
         cls, requester_id: str, person_id: str, role: str, campaign_id: Optional[str] = None, hint: str = ""
     ) -> dict[str, Any]:
         """The same as npc_sheet, with the campaign checked against the person's."""

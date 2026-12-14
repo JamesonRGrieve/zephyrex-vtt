@@ -7,6 +7,7 @@ from typing import Any, ClassVar, Optional
 from zephyrex.extensions.AbstractExtensionProvider import AbstractStaticExtension, ability, backend_selector, loaded_ability
 from zephyrex.extensions.rpg_scene.BLL_RPGScene import PlaceOnScopeRequest, ResetFogRequest, SceneManager, ScopeRequest, SnapshotRequest, UvttRequest
 from zephyrex.lib.Dependencies import Dependencies, EXT_Dependency
+from zephyrex.lib.OffLoop import off_loop
 
 
 class RPGSceneExtension(AbstractStaticExtension):
@@ -62,7 +63,7 @@ class RPGSceneExtension(AbstractStaticExtension):
 
     @classmethod
     @backend_selector
-    async def backend_for(cls, ability_name: str, arguments: dict[str, Any]) -> Optional[str]:
+    def backend_for(cls, ability_name: str, arguments: dict[str, Any]) -> Optional[str]:
         """Which backend serves this call (the operator's framework selector, sf 72f51160): the
         campaign's, as the wiki says (by campaign_id, a scene's campaign or a person's), for a campaign kept in an external tabletop; None (this
         extension's own) for a native campaign, an unknown one, or a wiki with no campaign_backend.
@@ -86,7 +87,9 @@ class RPGSceneExtension(AbstractStaticExtension):
             return None
         answer = ask(registry, str(env("SYSTEM_ID")), campaign_id=campaign_id, person_id=person_id)
         if hasattr(answer, "__await__"):
-            answer = await answer
+            from zephyrex.logic.AbstractLogicManager.manager import _cache_sync_run
+
+            answer = _cache_sync_run(answer)
         backend = (answer or {}).get("backend")
         return None if backend in (None, "", "native") else str(backend)
 
@@ -97,7 +100,8 @@ class RPGSceneExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("scene_snapshot")
-    async def scene_snapshot(cls, requester_id: str, scene_id: str, token_id: str) -> dict[str, Any]:
+    @off_loop
+    def scene_snapshot(cls, requester_id: str, scene_id: str, token_id: str) -> dict[str, Any]:
         """What a token perceives in its scene, decided on the server: the tokens it sees (nearest
         first, with their distance in the scene's units) and the doors. Hidden tokens and what walls
         cut off are never included."""
@@ -105,7 +109,8 @@ class RPGSceneExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("import_uvtt")
-    async def import_uvtt(cls, requester_id: str, scene_id: str, uvtt: dict[str, Any], replace: bool = True) -> dict[str, Any]:
+    @off_loop
+    def import_uvtt(cls, requester_id: str, scene_id: str, uvtt: dict[str, Any], replace: bool = True) -> dict[str, Any]:
         """A Universal VTT map's (.uvtt / .dd2vtt JSON) walls, doors and lights onto a scene, which
         takes the map's size and grid: {scene_id, level, width, height, grid_size, walls, doors,
         lights, removed}. replace takes off the scene's hand-placed and imported walls and lights
@@ -115,7 +120,8 @@ class RPGSceneExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("reset_fog")
-    async def reset_fog(cls, requester_id: str, scene_id: str, person_id: Optional[str] = None) -> dict[str, Any]:
+    @off_loop
+    def reset_fog(cls, requester_id: str, scene_id: str, person_id: Optional[str] = None) -> dict[str, Any]:
         """Reset fog memory on a scene: what one character (person_id) has seen there, or every
         character's: {scene_id, removed}. Importing a scene's walls resets it too. The campaign's GM only."""
         return cls.scenes(requester_id).reset_fog_for(scene_id, ResetFogRequest(person_id=person_id)).model_dump()
@@ -182,7 +188,8 @@ class RPGSceneExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("set_stamp")
-    async def set_stamp(
+    @off_loop
+    def set_stamp(
         cls,
         requester_id: str,
         scene_id: str,
@@ -204,7 +211,8 @@ class RPGSceneExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("scene_scope")
-    async def scene_scope(cls, requester_id: str, campaign_id: str, location_id: Optional[str] = None, as_player: bool = False) -> dict[str, Any]:
+    @off_loop
+    def scene_scope(cls, requester_id: str, campaign_id: str, location_id: Optional[str] = None, as_player: bool = False) -> dict[str, Any]:
         """The map at a place's scope (a building, its town, the region): {campaign_id, location,
         scope (its kind), parent (scope out to it; none at the top), path (top down), background
         {url, scene_id, label}, markers [{location_id, name, kind, picture, x, y (0 to 1 across
@@ -219,7 +227,8 @@ class RPGSceneExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("place_on_scope")
-    async def place_on_scope(cls, requester_id: str, campaign_id: str, location_id: str, x: float, y: float) -> dict[str, Any]:
+    @off_loop
+    def place_on_scope(cls, requester_id: str, campaign_id: str, location_id: str, x: float, y: float) -> dict[str, Any]:
         """Pin a place's marker on its parent's map (x and y 0 to 1 across and down it); returns the
         parent's scope, as scene_scope. The campaign's GM only."""
         body = PlaceOnScopeRequest(campaign_id=campaign_id, location_id=location_id, x=x, y=y)
@@ -227,7 +236,8 @@ class RPGSceneExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("scene_tokens")
-    async def scene_tokens(cls, requester_id: str, scene_id: str) -> list[dict[str, Any]]:
+    @off_loop
+    def scene_tokens(cls, requester_id: str, scene_id: str) -> list[dict[str, Any]]:
         """Who is on a scene: each token (token_id, name) and the wiki person it stands for
         (entity_id, or none). The campaign's GM gets every token, hidden ones flagged (hidden: true);
         a player of the campaign gets only the ones not hidden."""
@@ -235,7 +245,8 @@ class RPGSceneExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("current_scene")
-    async def current_scene(cls, requester_id: str, campaign_id: str) -> dict[str, Any] | None:
+    @off_loop
+    def current_scene(cls, requester_id: str, campaign_id: str) -> dict[str, Any] | None:
         """A campaign's current scene ({id, name, campaign_id, location_id, width, height,
         grid_size}) for its GM or players: the active one, else its first, else a default grid scene
         made at the party's wiki location with their tokens; None only for a non-member. A chat on a split party may override it with its
@@ -245,7 +256,8 @@ class RPGSceneExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("set_scene_background")
-    async def set_scene_background(cls, requester_id: str, scene_id: str, background_url: str | None) -> dict[str, Any]:
+    @off_loop
+    def set_scene_background(cls, requester_id: str, scene_id: str, background_url: str | None) -> dict[str, Any]:
         """Set a scene's own map picture (a generated battlemap's link, e.g. /v1/asset/{id}/content),
         drawn under its grid over its place's picture; None clears it. Returns the scene's summary,
         background_url included. The campaign's GM."""
@@ -253,7 +265,8 @@ class RPGSceneExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("move_token_to_scene")
-    async def move_token_to_scene(cls, requester_id: str, token_id: str, scene_id: str) -> dict[str, Any]:
+    @off_loop
+    def move_token_to_scene(cls, requester_id: str, token_id: str, scene_id: str) -> dict[str, Any]:
         """Move a token to another scene of its campaign (the story moves someone): off this scene, at
         the target's entry on the nearest free cell; a character's token moves as pilot_token moves
         them (one token per person, their wiki location following). The campaign's GM."""
@@ -261,7 +274,8 @@ class RPGSceneExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("place_person")
-    async def place_person(
+    @off_loop
+    def place_person(
         cls,
         requester_id: str,
         scene_id: str,
@@ -280,7 +294,8 @@ class RPGSceneExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("items_here")
-    async def items_here(cls, requester_id: str, scene_id: str) -> dict[str, Any]:
+    @off_loop
+    def items_here(cls, requester_id: str, scene_id: str) -> dict[str, Any]:
         """What lies on a scene, as its map draws it: the wiki's items_at for the scene's place and
         the places its regions show, each where it's drawn (a fallen body's things where it fell).
         Returns {scene_id, items: [{item_instance_id, item_id, name, quantity, x, y, location_id}]}.
@@ -290,7 +305,8 @@ class RPGSceneExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("remove_person_from_scene")
-    async def remove_person_from_scene(cls, requester_id: str, scene_id: str, person_id: str) -> dict[str, Any]:
+    @off_loop
+    def remove_person_from_scene(cls, requester_id: str, scene_id: str, person_id: str) -> dict[str, Any]:
         """Take a person's token off a scene (they left, the story not saying where): their wiki
         location is left as it is. Returns {scene_id, person_id, removed}; removed is false when they
         had no token there. The campaign's GM only."""
@@ -300,7 +316,8 @@ class RPGSceneExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("copy_scenes")
-    async def copy_scenes(
+    @off_loop
+    def copy_scenes(
         cls, requester_id: str, from_campaign_id: str, to_campaign_id: str, id_map: dict[str, str] | None = None
     ) -> list[dict[str, Any]]:
         """Copy a campaign's scenes with everything on them into another campaign (a scenario's maps
@@ -311,13 +328,15 @@ class RPGSceneExtension(AbstractStaticExtension):
 
     @classmethod
     @ability("activate_scene")
-    async def activate_scene(cls, requester_id: str, scene_id: str) -> dict[str, Any]:
+    @off_loop
+    def activate_scene(cls, requester_id: str, scene_id: str) -> dict[str, Any]:
         """Make a scene its campaign's current scene, and no other (the campaign's GM)."""
         return cls.scenes(requester_id).activate_scene_for(scene_id).model_dump()
 
     @classmethod
     @ability("pilot_token")
-    async def pilot_token(
+    @off_loop
+    def pilot_token(
         cls,
         requester_id: str,
         person_id: str,

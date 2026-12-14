@@ -1118,7 +1118,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         openapi_tags=("Builder",),
         summary="The levels a campaign's characters can start at: the pack's highest and the campaign's own (its GM)",
     )
-    async def levels_route(self, body: LevelsEnvelope) -> LevelsResultEnvelope:
+    def levels_route(self, body: LevelsEnvelope) -> LevelsResultEnvelope:
         builder = BuilderManager(requester_id=str(self.requester.id), model_registry=self.model_registry)
         return LevelsResultEnvelope(levels=builder.levels_for(body.levels))
 
@@ -1132,7 +1132,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         openapi_tags=("Builder",),
         summary="A campaign's pregens built or re-levelled to its starting level, set first if given (its GM)",
     )
-    async def pregens_route(self, body: PregensEnvelope) -> PregensResultEnvelope:
+    def pregens_route(self, body: PregensEnvelope) -> PregensResultEnvelope:
         builder = BuilderManager(requester_id=str(self.requester.id), model_registry=self.model_registry)
         return PregensResultEnvelope(pregens=builder.campaign_pregens_for(body.pregens))
 
@@ -1146,7 +1146,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         openapi_tags=("Builder",),
         summary="A setting pregen's starting sheet by the SRD's creation rules; open choices reported (its owner)",
     )
-    async def pregen_route(self, body: PregenEnvelope) -> PregenResultEnvelope:
+    def pregen_route(self, body: PregenEnvelope) -> PregenResultEnvelope:
         builder = BuilderManager(requester_id=str(self.requester.id), model_registry=self.model_registry)
         return PregenResultEnvelope(pregen=builder.build_pregen_for(body.pregen))
 
@@ -1160,7 +1160,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         openapi_tags=("Builder",),
         summary="A character made step by step finished from its chosen class, background and species by the SRD's rules (its GM or player)",
     )
-    async def finish_route(self, body: FinishEnvelope) -> PregenResultEnvelope:
+    def finish_route(self, body: FinishEnvelope) -> PregenResultEnvelope:
         builder = BuilderManager(requester_id=str(self.requester.id), model_registry=self.model_registry)
         return PregenResultEnvelope(pregen=builder.finish_build_for(body.finish))
 
@@ -1174,7 +1174,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         openapi_tags=("Builder",),
         summary="An NPC's sheet from the closest compendium stat block by role (the campaign's GM)",
     )
-    async def npc_sheet_route(self, body: NpcSheetEnvelope) -> NpcSheetResultEnvelope:
+    def npc_sheet_route(self, body: NpcSheetEnvelope) -> NpcSheetResultEnvelope:
         return self.npc_sheet_for(body.npc)
 
     @custom_route(
@@ -1187,7 +1187,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         openapi_tags=("Builder",),
         summary="What the campaign's pack can build an NPC from, to choose among for npc-sheet (the campaign's GM)",
     )
-    async def npc_options_route(self, body: NpcOptionsEnvelope) -> NpcOptionsResultEnvelope:
+    def npc_options_route(self, body: NpcOptionsEnvelope) -> NpcOptionsResultEnvelope:
         builder = BuilderManager(requester_id=str(self.requester.id), model_registry=self.model_registry)
         return NpcOptionsResultEnvelope(npc_options=builder.npc_options_for(body.npc_options))
 
@@ -1201,7 +1201,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         openapi_tags=("Builder",),
         summary="A character's creation steps under the pack, each choice's options and what's chosen",
     )
-    async def choices_route(self, body: ChoicesEnvelope) -> ChoicesResultEnvelope:
+    def choices_route(self, body: ChoicesEnvelope) -> ChoicesResultEnvelope:
         return ChoicesResultEnvelope(builder=self.choices_for(body.choices.person_id))
 
     @custom_route(
@@ -1214,7 +1214,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         openapi_tags=("Builder",),
         summary="Record a creation choice (the 5e SRD: a class, background or species)",
     )
-    async def choose_route(self, body: ChooseEnvelope) -> ChoicesResultEnvelope:
+    def choose_route(self, body: ChooseEnvelope) -> ChoicesResultEnvelope:
         return ChoicesResultEnvelope(builder=self.choose_for(body.choose))
 
     @custom_route(
@@ -1227,7 +1227,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         openapi_tags=("Builder",),
         summary="A character's ability score methods under the pack, their scores and any kept roll",
     )
-    async def options_route(self, body: OptionsEnvelope) -> BuilderOptionsEnvelope:
+    def options_route(self, body: OptionsEnvelope) -> BuilderOptionsEnvelope:
         return BuilderOptionsEnvelope(builder=self.options_for(body.options.person_id))
 
     @custom_route(
@@ -1240,7 +1240,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         openapi_tags=("Builder",),
         summary="Roll a character's ability scores by the pack's random generation, kept on the server",
     )
-    async def roll_route(self, body: RollEnvelope) -> RolledOut:
+    def roll_route(self, body: RollEnvelope) -> RolledOut:
         return self.roll_for(body.roll)
 
     @custom_route(
@@ -1253,7 +1253,7 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         openapi_tags=("Builder",),
         summary="Set a character's ability scores by a method (standard array, point buy, or their roll)",
     )
-    async def abilities_route(self, body: ApplyEnvelope) -> BuilderOptionsEnvelope:
+    def abilities_route(self, body: ApplyEnvelope) -> BuilderOptionsEnvelope:
         return BuilderOptionsEnvelope(builder=self.apply_for(body.abilities))
 
 
@@ -1274,6 +1274,6 @@ class NpcSheetManager(AbstractBLLManager[Any], RouterMixin):
         openapi_tags=("Builder",),
         summary="An NPC's sheet from the closest compendium stat block by role (the campaign's GM)",
     )
-    async def npc_route(self, body: NpcSheetEnvelope) -> NpcSheetResultEnvelope:
+    def npc_route(self, body: NpcSheetEnvelope) -> NpcSheetResultEnvelope:
         builder = BuilderManager(requester_id=str(self.requester.id), model_registry=self.model_registry)
         return builder.npc_sheet_for(body.npc)
