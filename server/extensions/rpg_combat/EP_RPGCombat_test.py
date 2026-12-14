@@ -41,7 +41,23 @@ def _create(server: TestClient, user: Any, resource: str, **fields: Any) -> dict
 def _template(server: TestClient, user: Any, system_id: str, slug: str) -> str:
     response = server.get("/v1/trait", params={"slug": slug, "game_system_id": system_id}, headers=_headers(user))
     assert response.status_code == 200, response.text
-    return str(response.json()["traits"][0]["id"])
+    found = response.json()["traits"]
+    if not found:
+        # Flaky in full runs only (lq11, lq14; no single module before it reproduces it, lr1): say what
+        # the database holds, so the next occurrence names the cause.
+        from zephyrex.extensions.rpg_systems.BLL_RPGSystems import GameSystemManager
+        from zephyrex.extensions.rpg_traits.BLL_RPGTraits import TraitManager
+        from zephyrex.lib.Environment import env
+
+        registry = server.app.state.model_registry  # type: ignore[attr-defined]
+        systems = GameSystemManager(requester_id=env("ROOT_ID"), model_registry=registry).list(slug="percentile-test")
+        rows = TraitManager(requester_id=env("ROOT_ID"), model_registry=registry).list(slug=slug)
+        raise AssertionError(
+            f"no {slug!r} template for {user.id} in {system_id}; systems "
+            f"{[(one.id, one.deleted_at, one.setting_id) for one in systems]}; {slug} rows "
+            f"{[(one.id, one.game_system_id, one.campaign_id, one.deleted_at, one.created_by_user_id) for one in rows]}"
+        )
+    return str(found[0]["id"])
 
 
 @pytest.fixture(scope="module")
