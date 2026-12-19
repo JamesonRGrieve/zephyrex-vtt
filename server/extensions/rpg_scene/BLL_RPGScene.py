@@ -3124,6 +3124,16 @@ class SceneManager(AbstractBLLManager, RouterMixin):
                 # A player character is the party's (drawn friendly), as the start's placement draws them.
                 disposition="friendly" if getattr(person, "kind", None) == "pc" else "neutral",
             )
+            # Two calls at once (two server workers) both found no token and both made one (Zephyrex
+            # RPG, 2026-12-19: five pairs on one square, 11 to 685 ms apart). Each, after its own is
+            # made, keeps the one with the lowest id and removes the rest, so whichever looks last
+            # sees both and one token is left, without a lock or a constraint.
+            same = sorted((one for one in tokens.list(person_id=person_id) if one.scene_id == scene.id), key=lambda one: str(one.id))
+            for extra in same[1:]:
+                tokens.delete(id=extra.id)
+            if same and same[0].id != token.id:
+                token = same[0]
+                spot = (float(token.x or 0), float(token.y or 0))
             location = self.sync_location(token, scene)
             self._follow_party(campaign_id, scene.id)
             return PilotOut(person_id=person_id, token_id=token.id, scene_id=scene.id, x=spot[0], y=spot[1], removed=removed, location_id=location)

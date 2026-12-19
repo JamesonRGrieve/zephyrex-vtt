@@ -93,6 +93,33 @@ def test_the_gm_pilots_a_character_round_walls_between_scenes_and_off_the_map(se
     assert stranger.value.status_code == 404
 
 
+def test_two_placings_at_once_leave_one_token(server: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Zephyrex RPG, 2026-12-19: two pilot_token calls in two workers both found no token for the
+    person and both made one, so five people stood twice on one square. Here the other call's token
+    is made between this call's look and its own; one token is left, and the call returns it."""
+    from zephyrex.extensions.rpg_scene import BLL_RPGScene
+
+    gm = create_user(server)
+    campaign = _create(server, gm, "campaign", name="Ferry", user_id=gm.id)
+    vell = _create(server, gm, "person", name="Vell", campaign_id=campaign["id"])
+    scene = _create(server, gm, "scene", name="Landing", campaign_id=campaign["id"], width=1000, height=1000)
+    free_cell = BLL_RPGScene.SceneManager._free_cell
+    raced: list[str] = []
+
+    def racing(self: Any, *args: Any, **kwargs: Any) -> Any:
+        spot = free_cell(self, *args, **kwargs)
+        if not raced:  # the other worker's token, made after this call looked and found none
+            mine = BLL_RPGScene.SceneTokenManager(requester_id=str(gm.id), model_registry=self.model_registry)
+            raced.append(str(mine.create(name="Vell", scene_id=scene["id"], person_id=vell["id"], x=spot[0], y=spot[1]).id))
+        return spot
+
+    monkeypatch.setattr(BLL_RPGScene.SceneManager, "_free_cell", racing)
+    placed = asyncio.run(RPGSceneExtension.pilot_token(str(gm.id), vell["id"], scene_id=scene["id"], x=150, y=150))
+    tokens = server.get("/v1/scene_token", params={"scene_id": scene["id"]}, headers=_headers(gm)).json()["scene_tokens"]
+    left = [one["id"] for one in tokens if one.get("person_id") == vell["id"]]
+    assert raced and len(left) == 1 and placed["token_id"] == left[0], (raced, left, placed)
+
+
 def test_a_sealed_room_has_no_way_through(server: TestClient) -> None:
     gm = create_user(server)
     campaign = _create(server, gm, "campaign", name="Vault", user_id=gm.id)
