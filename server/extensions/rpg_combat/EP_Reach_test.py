@@ -90,6 +90,15 @@ def _offered(options: dict[str, Any]) -> dict[str, tuple[list[str], dict[str, st
     return {one["id"]: (one["targets"], one["disadvantage"]) for one in options["actions"] if one["kind"] == "attack"}
 
 
+def test_listed_people_fight_as_their_tokens_on_the_scene(field: dict[str, Any]) -> None:
+    """Zephyrex RPG, scen280: a fight started with person_ids and scene_id read back every combatant
+    with no token. Each is now its token on that scene, as a fight from the scene's tokens is."""
+    order = _run(RPGCombatExtension.encounter_order(str(field["gm"].id), field["encounter"]["id"]))
+    linked = {one["person_id"]: one["scene_token_id"] for one in order["combatants"]}
+    assert linked[field["guard"]["id"]] == field["holt"]["id"]
+    assert linked[field["brann"]["id"]] is not None and linked[field["brann"]["id"]] != field["holt"]["id"]
+
+
 def test_targets_are_those_in_reach_or_range(field: dict[str, Any]) -> None:
     guard_id, brann_id = field["guard"]["id"], field["brann"]["id"]
     _move_guard(field, 300)

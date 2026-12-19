@@ -105,7 +105,8 @@ class RPGCombatExtension(AbstractStaticExtension):
     ) -> dict[str, Any]:
         """Start a fight in a campaign: its combatants are ``person_ids`` (characters of the campaign),
         or else every character with a token on ``scene_id`` (hidden tokens stay hidden combatants).
-        Initiative is rolled under the campaign's pack and round 1 begins; a combatant with no stats
+        With ``scene_id``, each combatant is linked to its token on that scene (``scene_token_id``;
+        none for a person with no token there). Initiative is rolled under the campaign's pack and round 1 begins; a combatant with no stats
         to roll is listed in ``unrolled`` with why, and acts last until the GM sets theirs.
         Who fights whom comes from each combatant's own dispositions in the wiki toward the others
         (toward a person, else toward the party): hostile or enraged is hostile, and hostility runs
@@ -123,8 +124,17 @@ class RPGCombatExtension(AbstractStaticExtension):
         encounter = encounters.create(campaign_id=campaign_id, scene_id=scene_id, name=name or "Encounter")
         hidden = set(hidden_person_ids or [])
         if person_ids:
+            # Each listed person on scene_id fights as their token there, as a fight from the scene's
+            # tokens does (Zephyrex RPG, scen280: every combatant read back with no token).
+            tokens: dict[str, str] = {}
+            if scene_id is not None:
+                for token in cls.as_requester(SceneManager, requester_id).tokens_for(scene_id):
+                    if token.entity_id:
+                        tokens.setdefault(token.entity_id, token.token_id)
             for person_id in person_ids:
-                combatants.create(encounter_id=encounter.id, person_id=person_id, is_hidden=person_id in hidden)
+                combatants.create(
+                    encounter_id=encounter.id, person_id=person_id, scene_token_id=tokens.get(person_id), is_hidden=person_id in hidden
+                )
         elif scene_id is not None:
             for token in cls.as_requester(SceneManager, requester_id).tokens_for(scene_id):
                 if token.entity_id:
