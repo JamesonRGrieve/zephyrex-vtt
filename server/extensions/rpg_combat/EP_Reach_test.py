@@ -141,6 +141,8 @@ def test_targets_are_those_in_reach_or_range(field: dict[str, Any]) -> None:
         "attack:longsword": ([], {}),
         "attack:longbow": ([guard_id], {}),
         "attack:unarmed-strike": ([], {}),
+        # An Improvised Weapon thrown (20/60 ft) reaches 15 feet (Zephyrex RPG, scen292).
+        "attack:improvised-weapon": ([guard_id], {}),
     }
     # The Guard's Spear is thrown (20/60) when Brann is out of its reach.
     assert _offered(_options(field, field["guard"]))["attack:spear"] == ([brann_id], {})

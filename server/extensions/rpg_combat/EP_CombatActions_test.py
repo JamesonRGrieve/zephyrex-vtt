@@ -257,7 +257,7 @@ def test_a_named_story_weapon_attacks_as_its_srd_base(server: TestClient) -> Non
     _run(RPGBuilderExtension.npc_sheet(str(gm.id), other["id"], "guard"))
     started = _run(RPGCombatExtension.start_encounter(str(gm.id), campaign["id"], person_ids=[grull["id"], other["id"]]))
     options = _run(RPGCombatExtension.combat_options(str(gm.id), started["id"], grull["id"]))
-    assert [one["id"] for one in options["actions"] if one["kind"] == "attack"] == ["attack:morningstar", "attack:unarmed-strike"], "the named morningstar fights as one"
+    assert [one["id"] for one in options["actions"] if one["kind"] == "attack"] == ["attack:morningstar", "attack:unarmed-strike", "attack:improvised-weapon"], "the named morningstar fights as one"
 
 
 def test_quiet_rounds_count_full_rounds_since_the_last_attack(server: TestClient) -> None:
@@ -316,7 +316,7 @@ def test_a_fight_runs_to_its_end_on_abilities_alone_with_a_carried_weapon(server
     started = _run(RPGCombatExtension.start_encounter(str(gm.id), campaign["id"], person_ids=[pip["id"], guard["id"]]))
     encounter = started["id"]
     options = _run(RPGCombatExtension.combat_options(str(gm.id), encounter, pip["id"]))
-    assert [one["id"] for one in options["actions"] if one["kind"] == "attack"] == ["attack:greatsword", "attack:unarmed-strike"], "the carried greatsword is his attack"
+    assert [one["id"] for one in options["actions"] if one["kind"] == "attack"] == ["attack:greatsword", "attack:unarmed-strike", "attack:improvised-weapon"], "the carried greatsword is his attack"
     start_hp = {pip["id"]: options["hp_max"], guard["id"]: _run(RPGCombatExtension.combat_options(str(gm.id), encounter, guard["id"]))["hp_max"]}
 
     for _ in range(200):
