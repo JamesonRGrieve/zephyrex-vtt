@@ -765,6 +765,59 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         self._trusted(EncounterManager).update_trusted(id=encounter.id, round=round_, current_combatant_id=upcoming.id)
         return self.order_for(encounter.id)
 
+    def join_for(
+        self, encounter_id: str, person_id: str, disposition: Optional[str] = None, hostile_to: Optional[list[str]] = None
+    ) -> OrderOut:
+        """Someone joins a fight under way (Zephyrex RPG, scen292: a slap at the constable, who wasn't
+        fighting, landed on someone who was): as their token on the fight's scene when they have one,
+        their hit points from their sheet, their own initiative rolled (no one else's), placed in the
+        order without moving whose turn it is. Their stance is the wiki's, or ``disposition`` and
+        ``hostile_to``; everyone else's stays as the fight has it. The campaign's GM only."""
+        encounter, campaign = self._gm_encounter(encounter_id)
+        if encounter.status == "ended":
+            raise _refuse("This encounter is over")
+        if disposition is not None and disposition not in STANCES:
+            raise _refuse(f"A disposition is friendly, neutral or hostile, not {disposition!r}")
+        members = self._members(encounter)
+        if any(one.person_id == person_id for one in members):
+            raise _refuse("That character is in this encounter already")
+        if hostile_to is not None and any(one not in {other.person_id for other in members} for one in hostile_to):
+            raise _refuse("hostile_to names someone who isn't in this encounter")
+        token = None
+        if encounter.scene_id:
+            mine = [one for one in self._trusted(SceneTokenManager).list(scene_id=encounter.scene_id) if one.person_id == person_id]
+            token = min(mine, key=lambda one: str(one.id)) if mine else None
+        row = CombatantManager(requester_id=str(self.requester.id), model_registry=self.model_registry).create(
+            encounter_id=encounter.id,
+            person_id=person_id,
+            scene_token_id=None if token is None else token.id,
+            is_hidden=bool(getattr(token, "is_hidden", False)),
+        )
+        unrolled: list[Unrolled] = []
+        try:
+            rolled = DiceManager(requester_id=str(self.requester.id), model_registry=self.model_registry).initiative_for(
+                InitiativeRequest(person_id=person_id)
+            )
+            self._trusted(CombatantManager).update_trusted(
+                id=row.id, initiative=float(rolled.total), tiebreak=float(rolled.value), roll_off=live_draw(10)
+            )
+        except HTTPException as error:
+            detail = error.detail if isinstance(error.detail, dict) else {}
+            unrolled.append(Unrolled(combatant_id=row.id, name=row.name, reason=str(detail.get("message", "No stats to roll"))))
+        person = self._find(PersonManager, person_id)
+        if person is not None:
+            system_id = str(DiceManager.trusted(self.model_registry).system_id_of(campaign))
+            self._fill_hit_points(campaign, self._trusted(CombatantManager).get(id=row.id), self._sheet(person, system_id)[1])
+        change: dict[str, Any] = {}
+        if disposition is not None:
+            change["disposition"] = disposition
+        if hostile_to is not None:
+            change["hostile_to"] = hostile_to
+        choices = self.assign_stances(encounter, {person_id: change} if change else None)
+        order = self.order_for(encounter.id, unrolled)
+        order.open_choices = choices
+        return order
+
     def defeat_for(self, encounter_id: str, person_id: str, defeated: bool = True) -> OrderOut:
         """Take a combatant out of the fight (``defeated``), or back in, by the table's word: a death
         the story keeps that no blow here made (Zephyrex RPG, 2026-12-19). Out, they're skipped when
@@ -1158,6 +1211,11 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                 one.steps = [
                     step if step["step"] != "proficiency" else {"step": "proficiency", "value": int(bonus)} for step in one.steps
                 ]
+        # And an Improvised Weapon (a stool, a bottle), swung or thrown, with no Proficiency Bonus by the
+        # pack's rule (Zephyrex RPG, scen292: "hurls a stool at the halfling" resolved as Brannoc's Mace).
+        improvised = pack.get("improvised_weapon")
+        if improvised and not any(one.id == f"attack:{improvised['slug']}" for one in attacks):
+            attacks.extend(attacks_for(pack, [improvised], scores, proficient=bool(improvised.get("proficient")), level=level))
         # Their cantrips (Zephyrex RPG's run99, 2026-12-04: a wizard's "casts fire bolt" had no spell to resolve).
         spells, casting, progression = self._spells_of(person, str(dice.system_id_of(campaign)))
         caster_level = int(resources.get("level") or level or 1)

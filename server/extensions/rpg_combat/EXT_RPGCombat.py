@@ -237,6 +237,25 @@ class RPGCombatExtension(AbstractStaticExtension):
         return cls.encounters(requester_id).set_disposition_for(encounter_id, person_id, disposition, hostile_to).model_dump()
 
     @classmethod
+    @ability("join_encounter")
+    @off_loop
+    def join_encounter(
+        cls,
+        requester_id: str,
+        encounter_id: str,
+        person_id: str,
+        disposition: Optional[str] = None,
+        hostile_to: Optional[list[str]] = None,
+    ) -> dict[str, Any]:
+        """Someone not yet in a fight joins it mid-way (a blow at a bystander on the scene): linked to
+        their token on the fight's scene, their hit points from their sheet, their own initiative
+        rolled and placed in the order (whose turn it is doesn't move; one with no stats to roll is
+        listed in ``unrolled``). Their stance comes from the wiki, or ``disposition`` (friendly,
+        neutral, hostile) and ``hostile_to`` (person ids in the fight); the others' stay as set. The
+        campaign's GM only. Returns the encounter in initiative order, with any open choices."""
+        return cls.encounters(requester_id).join_for(encounter_id, person_id, disposition, hostile_to).model_dump()
+
+    @classmethod
     @ability("defeat_combatant")
     @off_loop
     def defeat_combatant(cls, requester_id: str, encounter_id: str, person_id: str, defeated: bool = True) -> dict[str, Any]:

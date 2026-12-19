@@ -99,6 +99,38 @@ def test_listed_people_fight_as_their_tokens_on_the_scene(field: dict[str, Any])
     assert linked[field["brann"]["id"]] is not None and linked[field["brann"]["id"]] != field["holt"]["id"]
 
 
+def test_someone_on_the_scene_joins_a_fight_under_way(server: TestClient) -> None:
+    """Zephyrex RPG, scen292: "slaps the paunchy constable" landed on Tobin, since the constable
+    wasn't in the fight. join_encounter brings him in: his token, his sheet's hit points, his own
+    initiative, the turn left where it was and the others' stances as set."""
+    gm = create_user(server)
+    systems = {one["slug"]: one for one in _run(RPGSystemsExtension.game_systems(str(gm.id)))}
+    campaign = _create(server, gm, "campaign", name="The Tavern Start", user_id=gm.id, game_system_id=systems["srd-5e"]["id"])
+    people = {}
+    for name in ("Brakka", "Tobin Reddle", "Dunstan Pell"):
+        people[name] = _create(server, gm, "person", name=name, kind="npc", campaign_id=campaign["id"])
+        _run(RPGBuilderExtension.npc_sheet(str(gm.id), people[name]["id"], "guard"))
+    scene = _create(server, gm, "scene", name="Taproom", campaign_id=campaign["id"], width=4000, height=4000)
+    tokens = {
+        name: _create(server, gm, "scene_token", name=name, scene_id=scene["id"], person_id=one["id"], x=100 * index, y=0)
+        for index, (name, one) in enumerate(people.items())
+    }
+    gid, brakka, tobin, pell = str(gm.id), people["Brakka"]["id"], people["Tobin Reddle"]["id"], people["Dunstan Pell"]["id"]
+    fight = _run(RPGCombatExtension.start_encounter(gid, campaign["id"], scene_id=scene["id"], person_ids=[brakka, tobin]))
+    _run(RPGCombatExtension.set_disposition(gid, fight["id"], brakka, hostile_to=[tobin]))
+    turn = _run(RPGCombatExtension.encounter_order(gid, fight["id"]))["current_combatant_id"]
+
+    joined = _run(RPGCombatExtension.join_encounter(gid, fight["id"], pell))
+    by_person = {one["person_id"]: one for one in joined["combatants"]}
+    assert set(by_person) == {brakka, tobin, pell} and joined["current_combatant_id"] == turn, joined
+    assert by_person[pell]["scene_token_id"] == tokens["Dunstan Pell"]["id"]
+    assert by_person[pell]["hp_max"] == 11 and by_person[pell]["initiative"] is not None, by_person[pell]
+    assert by_person[brakka]["hostile_to"] == [tobin], "Brakka's stance stays as the fight set it"
+    for wrong in ((gid, pell), (str(create_user(server).id), people["Tobin Reddle"]["id"])):
+        with pytest.raises(HTTPException):
+            _run(RPGCombatExtension.join_encounter(wrong[0], fight["id"], wrong[1]))
+
+
 def test_targets_are_those_in_reach_or_range(field: dict[str, Any]) -> None:
     guard_id, brann_id = field["guard"]["id"], field["brann"]["id"]
     _move_guard(field, 300)

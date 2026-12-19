@@ -18052,6 +18052,26 @@
       "cite": "Rules Glossary › Unarmed Strike"
     }
   },
+  "improvised_weapon": {
+    "slug": "improvised-weapon",
+    "name": "Improvised Weapon",
+    "category": "improvised",
+    "melee": true,
+    "damage": "1d4",
+    "damage_type": null,
+    "versatile": null,
+    "properties": [
+      "thrown"
+    ],
+    "range": {
+      "normal": 20,
+      "long": 60
+    },
+    "ability": null,
+    "proficient": false,
+    "uuid": "Compendium.dnd5e.content24.JournalEntry.phbAppendixCRule.JournalEntryPage.Dyw6b9rQIdbkIIQD",
+    "cite": "Rules Glossary › Improvised Weapons"
+  },
   "sizes": {
     "order": [
       "tiny",

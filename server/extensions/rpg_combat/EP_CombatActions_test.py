@@ -84,19 +84,24 @@ def test_each_is_offered_its_own_attacks_and_the_other_as_a_hostile_target(fight
     assert [(one["id"], one["kind"], one["needs_target"]) for one in brann["actions"]] == [
         ("attack:longsword", "attack", True),
         ("attack:unarmed-strike", "attack", True),
+        ("attack:improvised-weapon", "attack", True),
         ("unarmed:grapple", "unarmed", True),
         ("unarmed:shove-prone", "unarmed", True),
         ("unarmed:shove-push", "unarmed", True),
     ]
     assert brann["actions"][0]["summary"].startswith("+5 to hit, 1d8+3 slashing")
     assert [(one["person_id"], one["hostile"]) for one in brann["targets"]] == [(fight["guard"]["id"], True)]
-    assert [one["id"] for one in guard["actions"] if one["kind"] == "attack"] == ["attack:spear", "attack:unarmed-strike"] and guard["hp_max"] == 11
+    assert [one["id"] for one in guard["actions"] if one["kind"] == "attack"] == ["attack:spear", "attack:unarmed-strike", "attack:improvised-weapon"] and guard["hp_max"] == 11
     assert guard["actions"][0]["summary"].startswith("+3 to hit, 1d6+1 piercing"), "the Guard: STR 13, PB 2 at CR 1/8"
     # Any creature can make an Unarmed Strike (Rules Glossary): 1 + Strength modifier bludgeoning,
     # proficient (Zephyrex RPG's run101, 2026-12-05: "punches the stranger" had nothing to match).
     assert brann["actions"][1]["name"] == "Unarmed Strike"
     assert brann["actions"][1]["summary"].startswith("+5 to hit, 1+3 bludgeoning")
     assert guard["actions"][1]["summary"].startswith("+3 to hit, 1+1 bludgeoning")
+    # And an Improvised Weapon (Rules Glossary): 1d4 plus the modifier, thrown 20/60 ft, never the
+    # Proficiency Bonus (Zephyrex RPG, scen292: a hurled stool resolved as a Mace).
+    assert brann["actions"][2]["name"] == "Improvised Weapon"
+    assert brann["actions"][2]["summary"] == "+3 to hit, 1d4+3; melee, or thrown 20/60 ft", brann["actions"][2]["summary"]
     assert brann["reach"] == "unchecked" and brann["reaction"] == {"available": True, "trigger": None}
     assert [brann["turn"], guard["turn"]].count(True) == 1
 
@@ -358,7 +363,7 @@ def test_a_monster_built_from_its_srd_block_by_name_fights_with_its_own_attacks_
     _create(server, gm, "disposition", person_id=suit["id"], target_kind="party", attitude="hostile", is_default=True)
     encounter = _run(RPGCombatExtension.start_encounter(str(gm.id), campaign["id"], person_ids=[pip["id"], suit["id"]]))["id"]
     offered = _run(RPGCombatExtension.combat_options(str(gm.id), encounter, suit["id"]))
-    assert offered["hp_max"] == 33 and [one["name"] for one in offered["actions"] if one["kind"] == "attack"] == ["Multiattack", "Slam", "Unarmed Strike"]
+    assert offered["hp_max"] == 33 and [one["name"] for one in offered["actions"] if one["kind"] == "attack"] == ["Multiattack", "Slam", "Unarmed Strike", "Improvised Weapon"]
     assert offered["actions"][0]["summary"] == "2 Slam attacks", "its block: \"makes two Slam attacks\""
     assert offered["actions"][1]["summary"].startswith("+4 to hit, 1d6+2 bludgeoning"), "STR 14, PB 2 at CR 1"
 

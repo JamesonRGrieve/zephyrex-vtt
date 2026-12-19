@@ -290,6 +290,40 @@ def unarmed_strike(root: Path) -> dict[str, Any]:
     }
 
 
+def improvised_weapon(root: Path) -> dict[str, Any]:
+    """The Improvised Weapon any creature can swing or throw (Rules Glossary › Improvised Weapons), as
+    the pack's weapon: no Proficiency Bonus, its damage die on a hit (a type the GM thinks fits, so
+    none here), and a thrown range. Read from the glossary's own page."""
+    path = root / "packs" / "_source" / "content24" / "appendices" / "rules-glossary.yml"
+    document = yaml.safe_load(path.read_text(encoding="utf-8"))
+    page = next((one for one in document.get("pages") or [] if one.get("name") == "Improvised Weapons"), None)
+    text = _plain((page or {}).get("text") or {})
+    found = re.search(
+        r"An improvised weapon is an object wielded as a makeshift weapon\b.*? An improvised weapon follows the rules below\. "
+        r"Proficiency\. Don[’']t add your Proficiency Bonus to attack rolls with an improvised weapon\. "
+        r"Damage\. On a hit, the weapon deals \[\[/damage (\d+d\d+)\]\] damage of a type the GM thinks is appropriate for the object\. "
+        r"Range\. If you throw the weapon, it has a normal range of (\d+) feet and a long range of (\d+) feet\.",
+        text,
+    )
+    if page is None or found is None:
+        raise RulesTextError("the Rules Glossary no longer states Improvised Weapons as the pack reads them")
+    return {
+        "slug": "improvised-weapon",
+        "name": "Improvised Weapon",
+        "category": "improvised",
+        "melee": True,
+        "damage": found.group(1),
+        "damage_type": None,
+        "versatile": None,
+        "properties": ["thrown"],
+        "range": {"normal": int(found.group(2)), "long": int(found.group(3))},
+        "ability": None,
+        "proficient": False,
+        "uuid": f"Compendium.dnd5e.content24.JournalEntry.{document['_id']}.JournalEntryPage.{page['_id']}",
+        "cite": "Rules Glossary › Improvised Weapons",
+    }
+
+
 _COUNT = {"one": 1, "two": 2}
 
 
@@ -1202,6 +1236,8 @@ def test_pack(root: Path) -> dict[str, Any]:
         "tools": tools(root, abilities),
         # The Unarmed Strike any creature can make, beside whatever it carries (rpg_combat).
         "unarmed_strike": unarmed_strike(root),
+        # The Improvised Weapon any creature can swing or throw: a stool, a bottle (rpg_combat; Zephyrex RPG, scen292).
+        "improvised_weapon": improvised_weapon(root),
         # Creature sizes, smallest first (rpg_combat: a grapple or shove only on one at most a size larger).
         "sizes": {"order": sizes(root), "cite": "Rules Glossary › Creature Size; dnd5e config actorSizes"},
         # A caster's spell slots by level, and Pact Magic's (rpg_combat: levelled spells spend them).
