@@ -449,6 +449,24 @@ def test_the_gm_takes_someone_out_of_a_fight_by_the_tables_word(server: TestClie
         _run(RPGCombatExtension.defeat_combatant(str(gm.id), fight["id"], tibb["id"]))
 
 
+def test_the_last_one_on_a_side_taken_out_ends_the_fight_at_once(server: TestClient) -> None:
+    """The lone member of one side taken out by the table's word leaves the other side no one to
+    fight: the fight ends then, not on the next turn, whoever holds the turn."""
+    gm = create_user(server)
+    campaign = _create(server, gm, "campaign", name="The Cold Ford", user_id=gm.id)
+    ansel = _create(server, gm, "person", name="Ansel Brook", kind="npc", campaign_id=campaign["id"])
+    tibb = _create(server, gm, "person", name="Old Tibb", kind="npc", campaign_id=campaign["id"])
+    moll = _create(server, gm, "person", name="Moll Briggs", kind="npc", campaign_id=campaign["id"])
+    fight = _run(RPGCombatExtension.start_encounter(str(gm.id), campaign["id"], person_ids=[ansel["id"], tibb["id"], moll["id"]]))
+    for one in (tibb, moll):
+        _run(RPGCombatExtension.set_disposition(str(gm.id), fight["id"], one["id"], hostile_to=[ansel["id"]]))
+    _run(RPGCombatExtension.start_combat(str(gm.id), fight["id"]))
+    ended = _run(RPGCombatExtension.defeat_combatant(str(gm.id), fight["id"], ansel["id"]))
+    assert (ended["status"], ended["current_combatant_id"]) == ("ended", None), ended
+    assert {one["person_id"]: one["is_defeated"] for one in ended["combatants"]}[ansel["id"]] is True
+    assert _run(RPGCombatExtension.current_encounter(str(gm.id), campaign["id"])) is None
+
+
 def test_the_order_says_when_a_fight_is_over_by_its_sides(server: TestClient) -> None:
     """Zephyrex RPG, 2026-12-08, moving rpg-ai's foes_down into the VTT. run105e's pell: the rivermen,
     hostile by disposition alone (no one named in hostile_to), went down in round 1 and the raid ran
