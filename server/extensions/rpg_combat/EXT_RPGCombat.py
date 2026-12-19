@@ -237,6 +237,16 @@ class RPGCombatExtension(AbstractStaticExtension):
         return cls.encounters(requester_id).set_disposition_for(encounter_id, person_id, disposition, hostile_to).model_dump()
 
     @classmethod
+    @ability("defeat_combatant")
+    @off_loop
+    def defeat_combatant(cls, requester_id: str, encounter_id: str, person_id: str, defeated: bool = True) -> dict[str, Any]:
+        """Take someone out of a fight by the table's word (a death the story keeps), or back in with
+        ``defeated`` false. Out, their turns are skipped, they leave every target list, any grapple
+        they're in ends, the turn passes on if it was theirs, and the fight ends when no foe is left
+        standing (status "ended"). The campaign's GM only. Returns the encounter in initiative order."""
+        return cls.encounters(requester_id).defeat_for(encounter_id, person_id, defeated).model_dump()
+
+    @classmethod
     @ability("roll_initiative")
     @off_loop
     def roll_initiative(cls, requester_id: str, encounter_id: str, reroll: bool = False) -> dict[str, Any]:

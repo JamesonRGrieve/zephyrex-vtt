@@ -417,6 +417,39 @@ def test_a_fight_ends_when_no_enemies_are_left_standing_and_not_before(server: T
     assert _run(RPGCombatExtension.current_encounter(str(gm.id), campaign["id"])) is None
 
 
+def test_the_gm_takes_someone_out_of_a_fight_by_the_tables_word(server: TestClient) -> None:
+    """Zephyrex RPG, 2026-12-19: a death the story kept stayed standing in the fight. defeat_combatant
+    takes them out at once (combat_options already lists no one defeated as a target): the turn passed on, and the fight over
+    when no foe is left."""
+    gm = create_user(server)
+    campaign = _create(server, gm, "campaign", name="The Cold Ford", user_id=gm.id)
+    ansel = _create(server, gm, "person", name="Ansel Brook", kind="npc", campaign_id=campaign["id"])
+    tibb = _create(server, gm, "person", name="Old Tibb", kind="npc", campaign_id=campaign["id"])
+    moll = _create(server, gm, "person", name="Moll Briggs", kind="npc", campaign_id=campaign["id"])
+    fight = _run(RPGCombatExtension.start_encounter(str(gm.id), campaign["id"], person_ids=[ansel["id"], tibb["id"], moll["id"]]))
+    for one in (tibb, moll):
+        _run(RPGCombatExtension.set_disposition(str(gm.id), fight["id"], one["id"], hostile_to=[ansel["id"]]))
+    _run(RPGCombatExtension.start_combat(str(gm.id), fight["id"]))
+    order = _run(RPGCombatExtension.encounter_order(str(gm.id), fight["id"]))
+    by_id = {one["id"]: one["person_id"] for one in order["combatants"]}
+    turn = by_id[order["current_combatant_id"]]
+
+    with pytest.raises(HTTPException):
+        _run(RPGCombatExtension.defeat_combatant(str(create_user(server).id), fight["id"], tibb["id"]))
+    # The one whose turn it is falls: the turn passes on, the fight runs on (a foe still stands).
+    after = _run(RPGCombatExtension.defeat_combatant(str(gm.id), fight["id"], turn))
+    assert after["status"] == "running" and by_id[after["current_combatant_id"]] != turn, after
+    assert {one["person_id"]: one["is_defeated"] for one in after["combatants"]}[turn] is True
+    if turn != ansel["id"]:
+        standing = moll["id"] if turn == tibb["id"] else tibb["id"]
+        ended = _run(RPGCombatExtension.defeat_combatant(str(gm.id), fight["id"], standing))
+        assert (ended["status"], ended["current_combatant_id"]) == ("ended", None), "no foe left: over at once"
+    else:
+        assert _run(RPGCombatExtension.encounter_order(str(gm.id), fight["id"]))["status"] == "ended", "Ansel's foes have no one left"
+    with pytest.raises(HTTPException):
+        _run(RPGCombatExtension.defeat_combatant(str(gm.id), fight["id"], tibb["id"]))
+
+
 def test_the_order_says_when_a_fight_is_over_by_its_sides(server: TestClient) -> None:
     """Zephyrex RPG, 2026-12-08, moving rpg-ai's foes_down into the VTT. run105e's pell: the rivermen,
     hostile by disposition alone (no one named in hostile_to), went down in round 1 and the raid ran

@@ -765,6 +765,28 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         self._trusted(EncounterManager).update_trusted(id=encounter.id, round=round_, current_combatant_id=upcoming.id)
         return self.order_for(encounter.id)
 
+    def defeat_for(self, encounter_id: str, person_id: str, defeated: bool = True) -> OrderOut:
+        """Take a combatant out of the fight (``defeated``), or back in, by the table's word: a death
+        the story keeps that no blow here made (Zephyrex RPG, 2026-12-19). Out, they're skipped when
+        the turn passes and no longer a target; any grapple they're in ends; the turn passes on if it
+        was theirs; and the last enemy out ends the fight, as a blow that downs them does. The
+        campaign's GM only."""
+        encounter, campaign = self._gm_encounter(encounter_id)
+        if encounter.status == "ended":
+            raise _refuse("This encounter is over")
+        row = next((one for one in self._members(encounter) if one.person_id == person_id), None)
+        if row is None:
+            raise _refuse("That character isn't in this encounter")
+        self._trusted(CombatantManager).update_trusted(id=row.id, is_defeated=bool(defeated))
+        if not defeated or encounter.status != "running":
+            return self.order_for(encounter.id)
+        self._end_grapples(encounter, campaign, lambda one: str(one.grappled_by) == str(person_id) or one.id == row.id)
+        if self._end_if_won(self._trusted(EncounterManager).get(id=encounter.id)):
+            return self.order_for(encounter.id)
+        if encounter.current_combatant_id == row.id and any(not one.is_defeated for one in self._members(encounter)):
+            return self.next_turn_for(encounter.id)
+        return self.order_for(encounter.id)
+
     def end_for(self, encounter_id: str) -> OrderOut:
         encounter, campaign = self._gm_encounter(encounter_id)
         self._trusted(EncounterManager).update_trusted(id=encounter.id, status="ended", current_combatant_id=None)
