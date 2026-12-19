@@ -787,6 +787,27 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             return self.next_turn_for(encounter.id)
         return self.order_for(encounter.id)
 
+    def _gm_campaign(self, campaign_id: str) -> Any:
+        """The campaign, for its GM; anyone else gets a 404."""
+        campaign = self._find(CampaignManager, campaign_id)
+        if campaign is None or not self._is_gm(campaign):
+            raise _not_found("CampaignModel")
+        return campaign
+
+    def export_state_for(self, campaign_id: str) -> dict[str, Any]:
+        """The campaign's table state now, as a blob for restore_state_for (TableState.py)."""
+        from zephyrex.extensions.rpg_combat.TableState import export_state
+
+        self._gm_campaign(campaign_id)
+        return export_state(self, campaign_id)
+
+    def restore_state_for(self, campaign_id: str, state: Any) -> dict[str, Any]:
+        """Put the campaign's table back as an exported blob has it (TableState.py)."""
+        from zephyrex.extensions.rpg_combat.TableState import restore_state
+
+        self._gm_campaign(campaign_id)
+        return restore_state(self, campaign_id, state)
+
     def end_for(self, encounter_id: str) -> OrderOut:
         encounter, campaign = self._gm_encounter(encounter_id)
         self._trusted(EncounterManager).update_trusted(id=encounter.id, status="ended", current_combatant_id=None)

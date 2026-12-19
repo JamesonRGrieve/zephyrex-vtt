@@ -247,6 +247,30 @@ class RPGCombatExtension(AbstractStaticExtension):
         return cls.encounters(requester_id).defeat_for(encounter_id, person_id, defeated).model_dump()
 
     @classmethod
+    @ability("export_state")
+    @off_loop
+    def export_state(cls, requester_id: str, campaign_id: str) -> dict[str, Any]:
+        """The campaign's table state now, as a small blob to keep per line of play and hand back to
+        restore_state when a fork starts from that line (Zephyrex RPG, 2026-12-19). It holds what
+        changes in play: characters' hit points, conditions and spent slots, Hit Point Dice and
+        Exhaustion; every token's scene and square; doors open or closed; and each fight not over,
+        with its round, turn and combatants. Versioned ("version"). The campaign's GM only."""
+        return cls.encounters(requester_id).export_state_for(campaign_id)
+
+    @classmethod
+    @ability("restore_state")
+    @off_loop
+    def restore_state(cls, requester_id: str, campaign_id: str, state: dict[str, Any]) -> dict[str, Any]:
+        """Put a campaign's table back as an export_state blob has it: characters' state, tokens (one
+        made since removed, one removed since made again), doors, and fights (one started since is
+        ended; one running then runs again at its round and turn). Restore the wiki first: where
+        people are, dispositions there and items are the wiki's. Returns {restored: counts,
+        not_restored: what couldn't be put back, to say so}. A blob of another version or campaign,
+        or not as export_state makes it, is refused before anything is written. The campaign's GM
+        only."""
+        return cls.encounters(requester_id).restore_state_for(campaign_id, state)
+
+    @classmethod
     @ability("roll_initiative")
     @off_loop
     def roll_initiative(cls, requester_id: str, encounter_id: str, reroll: bool = False) -> dict[str, Any]:
