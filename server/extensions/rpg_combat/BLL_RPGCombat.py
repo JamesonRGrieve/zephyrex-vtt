@@ -54,6 +54,23 @@ from zephyrex.pydantic2.registry import BaseModel  # type: ignore[attr-defined]
 Status = Literal["setup", "running", "ended"]
 
 
+def _walls_by_square(walls: list[Any], grid: float) -> dict[tuple[int, int], list[Any]]:
+    """The walls each grid square's box meets (by each stretch's own bounding box), so a step checks
+    only the walls in the squares its move spans: a stretch a move touches shares a point with it, and
+    that point lies in a square both boxes meet."""
+    found: dict[tuple[int, int], list[Any]] = {}
+    for wall in walls:
+        points = [(float(point[0]), float(point[1])) for point in wall.points]
+        squares: set[tuple[int, int]] = set()
+        for (ax, ay), (bx, by) in zip(points, points[1:]):
+            for column in range(math.floor(min(ax, bx) / grid), math.floor(max(ax, bx) / grid) + 1):
+                for row in range(math.floor(min(ay, by) / grid), math.floor(max(ay, by) / grid) + 1):
+                    squares.add((column, row))
+        for square in squares:
+            found.setdefault(square, []).append(wall)
+    return found
+
+
 def _wall_in_box(wall: Any, left: float, top: float, right: float, bottom: float) -> bool:
     """Whether any stretch of ``wall`` comes inside the box (by its own bounding box): a wall wholly
     outside can't block a move that stays inside it."""
@@ -1483,11 +1500,25 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                 return blocks_move(centre(here), centre(there), near) is not None
 
             searched[squares] = routes(mover, limit, ground["occupied"], int(ground["columns"]), int(ground["rows"]), blocked)
+        # Out of reach this turn, the Dash follows the walking route (Approach.walk), searched up to four
+        # Dashes out; each step checks only the walls in the squares it spans.
+        if "walls_by_square" not in ground:
+            ground["walls_by_square"] = _walls_by_square(ground["walls"], float(grid))
+        by_square = ground["walls_by_square"]
+
+        def walled(here: tuple[int, int], there: tuple[int, int]) -> bool:
+            (ax, ay), (bx, by) = centre(here), centre(there)
+            near: dict[str, Any] = {}
+            for column in range(math.floor(min(ax, bx) / grid), math.floor(max(ax, bx) / grid) + 1):
+                for row in range(math.floor(min(ay, by) / grid), math.floor(max(ay, by) / grid) + 1):
+                    for wall in by_square.get((column, row), ()):
+                        near[str(wall.id)] = wall
+            return bool(near) and blocks_move((ax, ay), (bx, by), list(near.values())) is not None
+
         return approach(
             mover, ground["targets"][target_id], int(reach_ft), squares, True, ground["occupied"],
-            int(ground["columns"]), int(ground["rows"]), ground["grid_distance"],
-            lambda here, there: True,  # unused: the search is given
-            found=searched[squares],
+            int(ground["columns"]), int(ground["rows"]), ground["grid_distance"], walled,
+            found=searched[squares], detour=8 * squares,
         )
 
     def _action_reach(self, attacks: list[Attack], action_id: str) -> Optional[int]:

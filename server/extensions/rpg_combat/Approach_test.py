@@ -82,3 +82,32 @@ def test_one_search_from_the_mover_answers_every_target_as_its_own_would() -> No
         alone = approach(mover, target, 5, speed, True, occupied, OPEN, OPEN, 5, wall)
         reused = approach(mover, target, 5, speed, True, occupied, OPEN, OPEN, 5, _never, found=shared)
         assert reused == alone, target
+
+
+def test_a_wall_across_the_way_is_walked_round_on_the_dash_not_pressed_against() -> None:
+    """Zephyrex RPG's scen298, 2026-12-19: with a wall between them, the square that ends closest was a
+    dead end beside it, and the next turn had no move at all. The Dash follows the walking route."""
+    from zephyrex.extensions.rpg_combat.Approach import walk
+
+    # A wall between rows 4 and 5 from column 0 to column 12; the way round is past column 13.
+    def wall(here: tuple[int, int], there: tuple[int, int]) -> bool:
+        return {here[1], there[1]} == {4, 5} and min(here[0], there[0]) <= 12
+
+    mover, target, speed = Spot(6, 5), Spot(6, 0), 2
+    occupied = occupied_by([target])
+    # By the square that ends closest, it can't get any closer: the old dead end.
+    assert approach(mover, target, 5, speed, True, occupied, OPEN, OPEN, 5, wall) is None
+    made = approach(mover, target, 5, speed, True, occupied, OPEN, OPEN, 5, wall, detour=8 * speed)
+    assert made is not None and made.dashed and not made.reached and made.squares == 2 * speed
+    for here, there in zip(made.path, made.path[1:]):
+        assert not wall(here, there)
+    whole = walk(mover, target, 5, 64, occupied, OPEN, OPEN, 5, wall)
+    assert whole is not None
+    # It went the way round, and its next turn carries on from there, as far again.
+    end = Spot(made.path[-1][0], made.path[-1][1])
+    rest = walk(end, target, 5, 64, occupied, OPEN, OPEN, 5, wall)
+    assert rest is not None and len(rest) - 1 == len(whole) - 1 - made.squares
+    again = approach(end, target, 5, speed, True, occupied, OPEN, OPEN, 5, wall, detour=8 * speed)
+    assert again is not None and again.squares == 2 * speed
+    # Walled off entirely, there is still no move.
+    assert approach(mover, target, 5, speed, True, occupied, OPEN, OPEN, 5, lambda here, there: True, detour=8 * speed) is None
