@@ -310,9 +310,12 @@ def test_levelled_spells_spend_slots_heal_and_come_back_on_a_long_rest(server: T
     assert {"step": "save_proficiency", "value": 2} in burnt["steps"], "proficient in Dexterity saves: the Proficiency Bonus is added"
     assert burnt["total"] == 2 + 1 + 2
     corins_turn()
+    sheet = _run(RPGCombatExtension.combat_options(gm, encounter, corin["id"]))
     healed = _run(RPGCombatExtension.take_combat_action(gm, encounter, corin["id"], word["id"], target_ids=[corin["id"]]))
-    assert (healed["slot_level"], healed["healed"]) == (1, 6), "2d4 at 2 each, plus Int +2"
-    assert healed["target_hp"] == _run(RPGCombatExtension.combat_options(gm, encounter, corin["id"]))["hp_max"], "never above the maximum"
+    assert healed["slot_level"] == 1 and healed["damage_roll"]["total"] == 6, "2d4 at 2 each, plus Int +2"
+    assert healed["target_hp"] == sheet["hp_max"], "never above the maximum"
+    # Zephyrex RPG's scen301: healed is what was restored, not the roll.
+    assert healed["healed"] == min(6, sheet["hp_max"] - sheet["hp"])
     corins_turn()
     spent = options()
     assert not {"Burning Hands", "Healing Word", "Magic Missile"} & set(spent) and "Fire Bolt" in spent, "both slots spent: cantrips only"

@@ -527,7 +527,11 @@ class CombatActionResultOut(PlainModel):
         False, description="The target wasn't hostile to the attacker before this: the attack made them enemies, both ways"
     )
     slot_level: Optional[int] = Field(None, description="A levelled spell: the slot level it was cast with (one of its slot_levels; spent)")
-    healed: Optional[int] = Field(None, description="A healing spell: the hit points restored (target_hp is after)")
+    healed: Optional[int] = Field(
+        None,
+        description="A healing spell: the hit points restored, never past the maximum (target_hp is after; damage_roll and "
+        "steps keep the amount rolled)",
+    )
     save_ability: Optional[str] = Field(None, description="A saving-throw spell: the ability the target saved with (roll and total are theirs)")
     save_dc: Optional[int] = Field(None, description="A saving-throw spell: the caster's spell save DC")
     saved: Optional[bool] = Field(None, description="A saving-throw spell: whether the target made the save")
@@ -1045,7 +1049,10 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             recovery = Recovery(self.model_registry, campaign)
             now = recovery.state(str(target_id))["hp"]
             if now is not None and healed is not None:
-                now = recovery.set_hp(str(target_id), int(now) + healed)["hp"]
+                # Restored, not rolled: capped at the maximum (Zephyrex RPG's scen301, 2026-12-19).
+                was = int(now)
+                now = recovery.set_hp(str(target_id), was + healed)["hp"]
+                healed = max(0, int(now) - was) if now is not None else healed
             elif now is not None and hit and damage:
                 now = recovery.set_hp(str(target_id), int(now) - damage)["hp"]
             target_hp = None if now is None else int(now)
@@ -2179,7 +2186,10 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         dropped = 0
         if healed is not None and hp is not None:
             # Healing: back up to the maximum at most; one at 0 is up again (no longer defeated).
+            was = int(hp)
             hp = min(int(target.hp_max if target.hp_max is not None else hp + healed), hp + healed)
+            # Restored, not rolled (Zephyrex RPG's scen301, 2026-12-19: "10 HP restored" when 3 could be).
+            healed = max(0, hp - was)
             defeated = hp == 0
             combatants.update_trusted(id=target.id, hp=hp, is_defeated=defeated)
             if target.person_id:
