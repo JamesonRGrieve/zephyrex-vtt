@@ -170,6 +170,17 @@ def test_the_wizard_is_offered_his_cantrips_with_his_weapons(fight: dict[str, An
     }
 
 
+def test_each_action_says_whether_it_heals_or_harms(fight: dict[str, Any]) -> None:
+    """Zephyrex RPG, scen208: an AI-run cleric cast Cure Wounds on the party's foe, since a heal and a
+    harmful spell both came as kind "spell". Each action now says what it does when it resolves."""
+    offered = {one["name"]: one for one in _options(fight, fight["corin"])["actions"]}
+    assert offered["Healing Word"]["resolves"] == "heal"
+    assert {offered[name]["resolves"] for name in ("Fire Bolt", "Sacred Flame", "Burning Hands", "Magic Missile")} == {"damage"}
+    assert {one["resolves"] for one in offered.values() if one["kind"] == "attack"} == {"damage"}, "weapons harm"
+    unarmed = [one for one in offered.values() if one["kind"] == "unarmed"]
+    assert unarmed and all(one["resolves"] is None for one in unarmed), "a grapple or a shove does neither"
+
+
 def test_combat_options_reads_only_the_traits_a_sheet_holds(fight: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     """The operator, 2026-12-14: "Fix the trait table problem". combat_options read the system's whole
     trait table (every template and every installed spell; about 4.7K rows on dev) and dice's sheet

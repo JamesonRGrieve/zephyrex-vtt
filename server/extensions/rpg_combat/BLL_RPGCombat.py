@@ -332,6 +332,11 @@ class AttackOutcomeOut(PlainModel):
 class CombatActionOut(PlainModel):
     id: str
     kind: Literal["attack", "spell", "unarmed", "other"]
+    resolves: Optional[Literal["heal", "damage"]] = Field(
+        None,
+        description='What it does to its target when it resolves: "heal" (hit points restored), "damage" (hit points taken, '
+        'a weapon attack or a harmful spell), or none (a grapple, a shove, an escape: a condition or a move)',
+    )
     name: str
     needs_target: bool
     targets: list[str] = Field(default_factory=list, description="The person ids it may target (in reach or range, on a scene)")
@@ -1593,7 +1598,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         def weapon_out(attack: Attack) -> CombatActionOut:
             reached = {target: self._weapon_reach(rule, feet, close, attack, target) for target in ids}
             return CombatActionOut(
-                id=attack.id, kind="attack", name=attack.name, needs_target=True, summary=attack.summary(),
+                id=attack.id, kind="attack", resolves="damage", name=attack.name, needs_target=True, summary=attack.summary(),
                 targets=[target for target in ids if reached[target].allowed],
                 disadvantage={target: str(one.disadvantage) for target, one in reached.items() if one.allowed and one.disadvantage},
             )
@@ -1607,7 +1612,8 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             )
             reached = {target: self._spell_reach(rule, feet, close, spell, target) for target in offered}
             return CombatActionOut(
-                id=spell.id, kind="spell", name=spell.name, needs_target=True, summary=spell.summary(), slot_levels=spell.slot_levels,
+                id=spell.id, kind="spell", resolves="heal" if spell.kind == "heal" else "damage", name=spell.name, needs_target=True,
+                summary=spell.summary(), slot_levels=spell.slot_levels,
                 targets=[target for target in offered if reached[target].allowed],
                 disadvantage={target: str(one.disadvantage) for target, one in reached.items() if one.allowed and one.disadvantage},
             )
@@ -1619,7 +1625,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             named = [next(out for out, one in zip(weapons, attacks) if one.name == name) for name in multiattack[1]]
             multi = [
                 CombatActionOut(
-                    id=multiattack[0], kind="attack", name="Multiattack", needs_target=True, summary=multiattack[2],
+                    id=multiattack[0], kind="attack", resolves="damage", name="Multiattack", needs_target=True, summary=multiattack[2],
                     targets=[target for target in ids if all(target in out.targets for out in named)],
                 )
             ]
