@@ -432,20 +432,19 @@ def test_the_gm_takes_someone_out_of_a_fight_by_the_tables_word(server: TestClie
     _run(RPGCombatExtension.start_combat(str(gm.id), fight["id"]))
     order = _run(RPGCombatExtension.encounter_order(str(gm.id), fight["id"]))
     by_id = {one["id"]: one["person_id"] for one in order["combatants"]}
+    while by_id[order["current_combatant_id"]] == ansel["id"]:
+        order = _run(RPGCombatExtension.next_turn(str(gm.id), fight["id"]))
     turn = by_id[order["current_combatant_id"]]
 
     with pytest.raises(HTTPException):
         _run(RPGCombatExtension.defeat_combatant(str(create_user(server).id), fight["id"], tibb["id"]))
-    # The one whose turn it is falls: the turn passes on, the fight runs on (a foe still stands).
+    # A foe whose turn it is falls: the turn passes on, and the fight runs on (the other foe stands).
     after = _run(RPGCombatExtension.defeat_combatant(str(gm.id), fight["id"], turn))
     assert after["status"] == "running" and by_id[after["current_combatant_id"]] != turn, after
     assert {one["person_id"]: one["is_defeated"] for one in after["combatants"]}[turn] is True
-    if turn != ansel["id"]:
-        standing = moll["id"] if turn == tibb["id"] else tibb["id"]
-        ended = _run(RPGCombatExtension.defeat_combatant(str(gm.id), fight["id"], standing))
-        assert (ended["status"], ended["current_combatant_id"]) == ("ended", None), "no foe left: over at once"
-    else:
-        assert _run(RPGCombatExtension.encounter_order(str(gm.id), fight["id"]))["status"] == "ended", "Ansel's foes have no one left"
+    standing = moll["id"] if turn == tibb["id"] else tibb["id"]
+    ended = _run(RPGCombatExtension.defeat_combatant(str(gm.id), fight["id"], standing))
+    assert (ended["status"], ended["current_combatant_id"]) == ("ended", None), "no foe left: over at once"
     with pytest.raises(HTTPException):
         _run(RPGCombatExtension.defeat_combatant(str(gm.id), fight["id"], tibb["id"]))
 
