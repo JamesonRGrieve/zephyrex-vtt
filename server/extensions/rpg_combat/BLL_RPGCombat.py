@@ -369,7 +369,8 @@ class CombatActionOut(PlainModel):
     approach_targets: list[str] = Field(
         default_factory=list,
         description="A melee attack's targets out of reach that moving first brings closer: take it with approach=true to move "
-        "(up to its Speed) and strike, or, still out of reach, to Dash toward them instead",
+        "(up to its Speed) and strike, or, still out of reach, to Dash toward them instead. A thrown melee weapon (a Dagger) also "
+        "lists here those in its targets only by its throw: approach=true closes in and strikes, without it they are thrown at",
     )
     outcomes: dict[str, AttackOutcomeOut] = Field(
         default_factory=dict,
@@ -416,7 +417,8 @@ class CombatActionRequest(PlainModel):
     approach: bool = Field(
         False,
         description="A melee attack at one of its approach_targets: move toward the target first (up to the combatant's Speed) "
-        "and attack if it then reaches; otherwise take the Dash toward it (the action spent, no attack)",
+        "and attack if it then reaches; otherwise take the Dash toward it (the action spent, no attack). For a target in both "
+        "targets and approach_targets (a thrown weapon's), approach=true moves and strikes; without it, it is thrown",
     )
 
 
@@ -1770,12 +1772,17 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             speed = stance.feet if stance.held is None and stance.feet > 0 else None
         closer: dict[tuple[str, int], bool] = {}
 
-        def approachable(out: CombatActionOut, reach_ft: Optional[int]) -> list[str]:
+        def approachable(out: CombatActionOut, reach_ft: Optional[int], thrown: bool = False) -> list[str]:
             if ground is None or reach_ft is None:
                 return []
             found = []
             for target in ids:
-                if target in out.targets or target not in ground["targets"]:
+                if target not in ground["targets"]:
+                    continue
+                # In its targets: only a thrown melee weapon's, beyond its reach, so a stab can close in
+                # (Zephyrex RPG's scen298, 2026-12-19: a Dagger "stab" at 25 feet was thrown at Disadvantage).
+                at = (feet or {}).get(target)
+                if target in out.targets and not (thrown and at is not None and at > int(reach_ft)):
                     continue
                 key = (target, int(reach_ft))
                 if key not in closer:
@@ -1785,7 +1792,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             return found
 
         for out, one in zip(weapons, attacks):
-            out.approach_targets = approachable(out, one.reach_ft)
+            out.approach_targets = approachable(out, one.reach_ft, thrown=one.range is not None)
         for out in multi:
             out.approach_targets = approachable(out, self._action_reach(attacks, out.id))
         # Each attack roll's Advantage or Disadvantage by target: the reasons reach gave, and both sides'
@@ -2081,7 +2088,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         else:
             slot = None
         moved: Optional[MovedOut] = None
-        if body.approach and len(body.target_ids) == 1 and body.target_ids[0] not in action.targets:
+        if body.approach and len(body.target_ids) == 1 and (body.target_ids[0] not in action.targets or body.target_ids[0] in action.approach_targets):
             if body.use_reaction:
                 raise _refuse("An approach moves on the combatant's own turn, not as a reaction")
             if body.target_ids[0] not in action.approach_targets:

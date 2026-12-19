@@ -178,6 +178,28 @@ def test_too_far_for_its_speed_it_dashes_toward_the_target(field: dict[str, Any]
     assert again.value.status_code == 422
 
 
+def test_a_thrown_weapon_can_close_in_and_strike_instead_of_throwing(field: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Zephyrex RPG's scen298, 2026-12-19: a Dagger "stab" at 25 feet was thrown at Disadvantage, its
+    long range. A thrown melee weapon (here the Improvised Weapon, 1d4, thrown 20/60) lists such a target
+    in both its targets and its approach_targets: approach=true closes in and strikes."""
+    from zephyrex.extensions.rpg_combat import BLL_RPGCombat
+
+    gm, encounter, brann, guard = str(field["gm"].id), field["encounter"], field["brann"]["id"], field["guard"]["id"]
+    _place(field, "token", 0)
+    _place(field, "holt", 500)
+    _brann_acts(field)
+    offered = {one["id"]: one for one in _options(field)["actions"]}
+    improvised = offered["attack:improvised-weapon"]
+    assert (improvised["targets"], improvised["approach_targets"]) == ([guard], [guard])
+    assert guard in improvised["disadvantage"], "the throw at 25 feet is beyond its normal range"
+    assert offered["attack:longbow"]["approach_targets"] == [], "a weapon that can't strike in melee never closes in"
+    assert offered["attack:longsword"]["approach_targets"] == [guard]
+    monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 15 if sides == 20 else 1)
+    struck = _run(RPGCombatExtension.take_combat_action(gm, encounter, brann, "attack:improvised-weapon", target_ids=[guard], approach=True))
+    assert struck["moved"] == {"start": [0, 0], "end": [4, 0], "squares": 4, "feet": 20, "dashed": False, "distance_ft": 5, "reached": True, "stood_up": False}
+    assert struck["name"] == "Improvised Weapon" and struck["roll"] == 15
+
+
 def test_options_search_the_ground_once_and_read_the_trait_table_once_however_many_targets(
     server: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:

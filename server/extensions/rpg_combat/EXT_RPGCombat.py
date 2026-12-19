@@ -165,7 +165,8 @@ class RPGCombatExtension(AbstractStaticExtension):
         summary, approach_targets, outcomes}], targets: [{person_id, name, hostile, hp, distance_ft}],
         reach, hp, hp_max}. Its weapon attacks come from its sheet and the system pack; on the encounter's
         scene an action's targets are those in its reach or range, and a melee attack's approach_targets
-        those a move first brings closer (take_combat_action with approach=true). An attack roll's
+        those a move first brings closer (take_combat_action with approach=true); a thrown melee weapon
+        (a Dagger) lists there too those it reaches only by a throw, so a stab can close in. An attack roll's
         outcomes, by target, say before it is rolled what it can bring under the pack: {target_ac,
         hit_at, on_hit, on_miss, on_crit, on_fumble, save_dc}, plain sentences; a saving-throw spell's
         are the target's save against its DC. Unarmed Strike's Grapple and Shove come as kind "unarmed"
@@ -202,6 +203,8 @@ class RPGCombatExtension(AbstractStaticExtension):
         approach=true takes a melee attack at one of its approach_targets: the combatant moves toward the
         target first (up to its Speed, never through a wall or another token) and attacks if it then
         reaches; otherwise it takes the Dash toward it instead (name "Dash", no attack, the action spent).
+        A target in both targets and approach_targets (a thrown weapon's) is closed in on with approach=true
+        and thrown at without it.
         Either way ``moved`` says where it went. An attack or harmful spell on someone who wasn't an
         enemy makes the two enemies, both ways (``provoked`` true): each is then offered the other as a
         hostile target. A grapple or shove (kind "unarmed") returns the save (saved, save_dc,
