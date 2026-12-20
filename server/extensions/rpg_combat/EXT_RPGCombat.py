@@ -204,7 +204,8 @@ class RPGCombatExtension(AbstractStaticExtension):
         target first (up to its Speed, never through a wall or another token) and attacks if it then
         reaches; otherwise it takes the Dash toward it instead (name "Dash", no attack, the action spent).
         A target in both targets and approach_targets (a thrown weapon's) is closed in on with approach=true
-        and thrown at without it.
+        and thrown at without it. The move opens a closed door on its way (``moved.opened``, the wall ids);
+        a locked or barred door stays shut.
         Either way ``moved`` says where it went. An attack or harmful spell on someone who wasn't an
         enemy makes the two enemies, both ways (``provoked`` true): each is then offered the other as a
         hostile target. A grapple or shove (kind "unarmed") returns the save (saved, save_dc,

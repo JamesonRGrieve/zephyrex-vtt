@@ -71,6 +71,15 @@ def _walls_by_square(walls: list[Any], grid: float) -> dict[tuple[int, int], lis
     return found
 
 
+def _through_doors(walls: list[Any]) -> list[Any]:
+    """The walls an approach walks by: a closed door (not locked, barred or broken shut) is opened on
+    the way, so it doesn't stop the move (Zephyrex RPG's scen316, 2026-12-20: a fighter behind a shut
+    door never reached the fight). A locked or barred door stays a wall."""
+    from dataclasses import replace
+
+    return [replace(wall, door_state="open") if wall.door_type != "none" and wall.door_state == "closed" else wall for wall in walls]
+
+
 def _wall_in_box(wall: Any, left: float, top: float, right: float, bottom: float) -> bool:
     """Whether any stretch of ``wall`` comes inside the box (by its own bounding box): a wall wholly
     outside can't block a move that stays inside it."""
@@ -434,6 +443,9 @@ class MovedOut(PlainModel):
     distance_ft: int
     reached: bool = Field(description="Whether the attack reaches the target from where it ended")
     stood_up: bool = Field(False, description="It was Prone and stood first, spending half its Speed (no longer Prone)")
+    opened: list[str] = Field(
+        default_factory=list, description="The closed doors (scene wall ids) it opened on its way, in order; a locked or barred door stays shut"
+    )
 
 
 class CombatActionEnvelope(PlainModel):
@@ -1491,6 +1503,9 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             return None
         mover, grid = ground["mover"], ground["grid_size"]
         squares = int(speed // ground["grid_distance"])
+        if "walk_walls" not in ground:
+            ground["walk_walls"] = _through_doors(ground["walls"])
+        walk_walls = ground["walk_walls"]
 
         def centre(cell: tuple[int, int]) -> tuple[float, float]:
             return ((cell[0] + mover.width / 2) * grid, (cell[1] + mover.height / 2) * grid)
@@ -1503,7 +1518,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             limit = 2 * squares
             left, top = (mover.column - limit) * grid, (mover.row - limit) * grid
             right, bottom = (mover.column + mover.width + limit) * grid, (mover.row + mover.height + limit) * grid
-            near = [wall for wall in ground["walls"] if _wall_in_box(wall, left, top, right, bottom)]
+            near = [wall for wall in walk_walls if _wall_in_box(wall, left, top, right, bottom)]
 
             def blocked(here: tuple[int, int], there: tuple[int, int]) -> bool:
                 return blocks_move(centre(here), centre(there), near) is not None
@@ -1512,7 +1527,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         # Out of reach this turn, the Dash follows the walking route (Approach.walk), searched up to four
         # Dashes out; each step checks only the walls in the squares it spans.
         if "walls_by_square" not in ground:
-            ground["walls_by_square"] = _walls_by_square(ground["walls"], float(grid))
+            ground["walls_by_square"] = _walls_by_square(walk_walls, float(grid))
         by_square = ground["walls_by_square"]
 
         def walled(here: tuple[int, int], there: tuple[int, int]) -> bool:
@@ -2047,13 +2062,28 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             Recovery(self.model_registry, campaign).set_condition(person_id, "Prone", False)
         end = made.path[-1]
         grid = ground["grid_size"]
+        # The closed doors its path crosses, opened as it goes (the scene's walls: everyone sees them open).
+        from zephyrex.extensions.rpg_scene.BLL_RPGScene import SceneWallManager  # type: ignore[import-not-found]
+        from zephyrex.extensions.rpg_scene.Vision import blocks_move  # type: ignore[import-not-found]
+
+        mover = ground["mover"]
+        shut = [wall for wall in ground["walls"] if wall.door_type != "none" and wall.door_state == "closed"]
+        opened: list[str] = []
+        for here, there in zip(made.path, made.path[1:]):
+            a = ((here[0] + mover.width / 2) * grid, (here[1] + mover.height / 2) * grid)
+            b = ((there[0] + mover.width / 2) * grid, (there[1] + mover.height / 2) * grid)
+            for wall in shut:
+                if str(wall.id) not in opened and blocks_move(a, b, [wall]) is not None:
+                    opened.append(str(wall.id))
+        for wall_id in opened:
+            self._trusted(SceneWallManager).update(id=wall_id, door_state="open")
         token = self._trusted(SceneTokenManager).update(id=ground["token"].id, x=end[0] * grid, y=end[1] * grid)
         SceneManager(requester_id=str(self.requester.id), model_registry=self.model_registry).sync_location(token, ground["scene"])
         start = made.path[0]
         moved = MovedOut(
             start=[start[0], start[1]], end=[end[0], end[1]], squares=made.squares,
             feet=int(round(made.squares * ground["grid_distance"])), dashed=made.dashed, distance_ft=made.distance_ft, reached=made.reached,
-            stood_up=bool(stance is not None and stance.stands),
+            stood_up=bool(stance is not None and stance.stands), opened=opened,
         )
         # A grappler that moved away lets go (dragging isn't modelled).
         self._grapples_out_of_range(encounter, campaign, pack)

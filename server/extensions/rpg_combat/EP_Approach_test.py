@@ -155,7 +155,7 @@ def test_approach_moves_up_to_its_speed_and_strikes(field: dict[str, Any], monke
     monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 15 if sides == 20 else 1)
     struck = _run(RPGCombatExtension.take_combat_action(gm, encounter, brann, "attack:longsword", target_ids=[guard], approach=True))
     # Six squares (30 feet, the SRD's Speed for a sheet without one) to the square beside the Guard.
-    assert struck["moved"] == {"start": [0, 0], "end": [6, 0], "squares": 6, "feet": 30, "dashed": False, "distance_ft": 5, "reached": True, "stood_up": False}
+    assert struck["moved"] == {"start": [0, 0], "end": [6, 0], "squares": 6, "feet": 30, "dashed": False, "distance_ft": 5, "reached": True, "stood_up": False, "opened": []}
     assert struck["name"] == "Longsword" and struck["roll"] == 15
     assert (_token(field, "token")["x"], _token(field, "token")["y"]) == (600, 0)
     assert _options(field)["action_available"] is False, "the attack spent the action"
@@ -170,7 +170,7 @@ def test_too_far_for_its_speed_it_dashes_toward_the_target(field: dict[str, Any]
     dashed = _run(RPGCombatExtension.take_combat_action(gm, encounter, brann, "attack:longsword", target_ids=[guard], approach=True))
     # Twice its Speed (the Dash): twelve squares, still out of reach, so no attack.
     assert dashed["name"] == "Dash" and dashed["hit"] is False and dashed["damage"] == 0
-    assert dashed["moved"] == {"start": [0, 0], "end": [12, 0], "squares": 12, "feet": 60, "dashed": True, "distance_ft": 65, "reached": False, "stood_up": False}
+    assert dashed["moved"] == {"start": [0, 0], "end": [12, 0], "squares": 12, "feet": 60, "dashed": True, "distance_ft": 65, "reached": False, "stood_up": False, "opened": []}
     assert _token(field, "token")["x"] == 1200
     assert _options(field)["action_available"] is False, "the Dash took the action"
     with pytest.raises(HTTPException) as again:
@@ -196,7 +196,7 @@ def test_a_thrown_weapon_can_close_in_and_strike_instead_of_throwing(field: dict
     assert offered["attack:longsword"]["approach_targets"] == [guard]
     monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 15 if sides == 20 else 1)
     struck = _run(RPGCombatExtension.take_combat_action(gm, encounter, brann, "attack:improvised-weapon", target_ids=[guard], approach=True))
-    assert struck["moved"] == {"start": [0, 0], "end": [4, 0], "squares": 4, "feet": 20, "dashed": False, "distance_ft": 5, "reached": True, "stood_up": False}
+    assert struck["moved"] == {"start": [0, 0], "end": [4, 0], "squares": 4, "feet": 20, "dashed": False, "distance_ft": 5, "reached": True, "stood_up": False, "opened": []}
     assert struck["name"] == "Improvised Weapon" and struck["roll"] == 15
 
 
@@ -417,3 +417,34 @@ def test_prone_and_grappled_change_rolls_and_moves_and_a_grapple_can_be_escaped(
     assert "Grappled" in conditions(mate["id"])
     _run(RPGCombatExtension.end_encounter(g, encounter))
     assert "Grappled" not in conditions(mate["id"])
+
+
+def test_an_approach_opens_a_closed_door_on_its_way_but_not_a_locked_one(field: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Zephyrex RPG's scen316, 2026-12-20: a fighter behind a shut door never reached the fight. The
+    approach walks through a closed door, opening it (moved.opened); a locked door stays a wall."""
+    from zephyrex.extensions.rpg_combat import BLL_RPGCombat
+
+    server, gm, encounter, brann, guard = field["server"], field["gm"], field["encounter"], field["brann"]["id"], field["guard"]["id"]
+    _place(field, "token", 0)
+    _place(field, "holt", 700)
+    door = _create(server, gm, "scene_wall", scene_id=field["token"]["scene_id"], points=[[400, 0], [400, 1000]], door_type="door", door_state="closed")
+    path = f"/v1/scene_wall/{door['id']}"
+    try:
+        _brann_acts(field)
+        assert _approach(field)["attack:longsword"] == [guard], "the closed door doesn't hide the way"
+        monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 2)  # a miss: the Guard stays up for the rest
+        struck = _run(RPGCombatExtension.take_combat_action(str(gm.id), encounter, brann, "attack:longsword", target_ids=[guard], approach=True))
+        assert (struck["moved"]["end"], struck["moved"]["reached"], struck["moved"]["opened"]) == ([6, 0], True, [door["id"]])
+        assert server.get(path, headers=_headers(gm)).json()["scene_wall"]["door_state"] == "open"
+        # Locked: it stays shut, and the move goes no farther than this side of it.
+        current = server.get(path, headers=_headers(gm))
+        response = server.put(path, json={"scene_wall": {"door_state": "locked"}}, headers={**_headers(gm), "If-Match": current.headers["ETag"]})
+        assert response.status_code == 200, response.text
+        _place(field, "token", 0)
+        _brann_acts(field)
+        if guard in _approach(field)["attack:longsword"]:
+            held = _run(RPGCombatExtension.take_combat_action(str(gm.id), encounter, brann, "attack:longsword", target_ids=[guard], approach=True))
+            assert held["moved"]["opened"] == [] and held["moved"]["end"][0] <= 3 and held["moved"]["reached"] is False
+        assert server.get(path, headers=_headers(gm)).json()["scene_wall"]["door_state"] == "locked"
+    finally:
+        server.delete(path, headers=_headers(gm))
