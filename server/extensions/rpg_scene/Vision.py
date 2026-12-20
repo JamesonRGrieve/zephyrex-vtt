@@ -35,7 +35,7 @@ the scene manager adds them to what the character has seen there before (Fog.py,
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -372,6 +372,52 @@ def find_path(
                     order += 1
                     heapq.heappush(frontier, (step + max(abs(end[0] - there[0]), abs(end[1] - there[1])), order, there))
     return None
+
+
+def walk_layers(
+    start: tuple[int, int], grid: float, columns: int, rows: int, walls: Sequence[Wall]
+) -> Iterator[list[tuple[int, int]]]:
+    """The squares that can be walked to from ``start`` (a square), nearest first: a list per number
+    of steps, the start alone first, each step to one of the eight neighbours by find_path's rule
+    (never across a wall that blocks movement or a closed door; a diagonal needs both of its
+    orthogonal steps open). Lazy, so a caller that finds what it wants near the start stops early.
+    Each step checks only the walls in the squares it spans."""
+    by_square: dict[tuple[int, int], list[Wall]] = {}
+    for wall in walls:
+        squares: set[tuple[int, int]] = set()
+        for (ax, ay), (bx, by) in _segments(wall):
+            for column in range(math.floor(min(ax, bx) / grid), math.floor(max(ax, bx) / grid) + 1):
+                for row in range(math.floor(min(ay, by) / grid), math.floor(max(ay, by) / grid) + 1):
+                    squares.add((column, row))
+        for square in squares:
+            by_square.setdefault(square, []).append(wall)
+
+    def open_step(a: tuple[int, int], b: tuple[int, int]) -> bool:
+        near: dict[int, Wall] = {}
+        for column in range(min(a[0], b[0]), max(a[0], b[0]) + 1):
+            for row in range(min(a[1], b[1]), max(a[1], b[1]) + 1):
+                for wall in by_square.get((column, row), ()):
+                    near[id(wall)] = wall
+        return not near or blocks_move(((a[0] + 0.5) * grid, (a[1] + 0.5) * grid), ((b[0] + 0.5) * grid, (b[1] + 0.5) * grid), list(near.values())) is None
+
+    seen = {start}
+    layer = [start]
+    while layer:
+        yield layer
+        following: list[tuple[int, int]] = []
+        for here in layer:
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    there = (here[0] + dx, here[1] + dy)
+                    if (dx == 0 and dy == 0) or there in seen or not (0 <= there[0] < columns and 0 <= there[1] < rows):
+                        continue
+                    if not open_step(here, there):
+                        continue
+                    if dx and dy and not (open_step(here, (here[0] + dx, here[1])) and open_step(here, (here[0], here[1] + dy))):
+                        continue
+                    seen.add(there)
+                    following.append(there)
+        layer = following
 
 
 def _flat_points(points: Sequence[Any]) -> list[Point]:

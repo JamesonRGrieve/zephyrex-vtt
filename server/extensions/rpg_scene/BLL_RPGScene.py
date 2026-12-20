@@ -42,7 +42,7 @@ from zephyrex.extensions.rpg_scene.Scopes import party_spot, scope as scope_of
 from zephyrex.extensions.rpg_scene.Maps import MapError, decoded, picture, uvtt_picture, wall_cells
 from zephyrex.extensions.rpg_scene.Uvtt import UvttError, read as read_uvtt
 import zephyrex.extensions.rpg_scene.Fog as Fog
-from zephyrex.extensions.rpg_scene.Vision import FULL_CIRCLE, Light, Scene, Token, Wall, blocks_move, explored, find_path, in_shape, perceive, shape_box
+from zephyrex.extensions.rpg_scene.Vision import FULL_CIRCLE, Light, Scene, Token, Wall, blocks_move, explored, find_path, in_shape, perceive, shape_box, walk_layers
 from zephyrex.extensions.rpg_core.BLL_RPGCore import CampaignManager, CampaignModel  # type: ignore[import-not-found]
 from zephyrex.extensions.world_spatial.BLL_WorldSpatial import LocationManager, LocationModel  # type: ignore[import-not-found]
 from zephyrex.lib.ContentNegotiation import skip_negotiation
@@ -2999,12 +2999,15 @@ class SceneManager(AbstractBLLManager, RouterMixin):
 
     def _free_cell(
         self, scene: Any, point: tuple[float, float], taken: set[tuple[int, int]], gap: int = 0,
-        blocked: Optional[set[tuple[int, int]]] = None,
+        blocked: Optional[set[tuple[int, int]]] = None, walk: bool = True,
     ) -> tuple[float, float]:
-        """The top-left of the free cell nearest a point, inside the scene, spiralling outward, never
-        on a square a wall or door crosses (an imported map's). With ``gap``, a cell is free only with
-        that many empty cells between it and anyone else, so a crowd arriving together spreads out
-        rather than packing into a block (operator, 2026-11-24)."""
+        """The top-left of the free cell nearest a point, inside the scene, never on a square a wall or
+        door crosses (an imported map's). With ``gap``, a cell is free only with that many empty cells
+        between it and anyone else, so a crowd arriving together spreads out rather than packing into a
+        block (operator, 2026-11-24). Only squares that can be walked to from the point (Vision.walk_layers:
+        no wall or closed door between) are offered, nearest by steps, so a crowded room no longer spills
+        into a shut room next door (Zephyrex RPG's scen316, 2026-12-20); the straight spiral outward only
+        when no square that can be walked to is free."""
         grid = float(scene.grid_size or DEFAULT_GRID_SIZE)
         columns = max(1, int(float(scene.width or 40 * grid) // grid))
         rows = max(1, int(float(scene.height or 30 * grid) // grid))
@@ -3020,6 +3023,19 @@ class SceneManager(AbstractBLLManager, RouterMixin):
 
         cx = min(columns - 1, max(0, int(point[0] // grid)))
         cy = min(rows - 1, max(0, int(point[1] // grid)))
+        if walk:
+            walls = [_wall(row) for row in self._trusted(SceneWallManager).list(scene_id=scene.id)]
+            for spaced in ((True, False) if gap > 0 else (False,)):
+                for layer in walk_layers((cx, cy), grid, columns, rows, walls):
+                    # Within a step, the spiral's own order: by column, then row.
+                    for at in sorted(layer, key=lambda one: (one[0] - cx, one[1] - cy)):
+                        if at in blocked:
+                            continue
+                        if spaced and any(max(abs(at[0] - one[0]), abs(at[1] - one[1])) <= gap for one in taken):
+                            continue
+                        if not spaced and at in taken:
+                            continue
+                        return (at[0] * grid, at[1] * grid)
         for ring in range(max(columns, rows)):
             for dx in range(-ring, ring + 1):
                 for dy in range(-ring, ring + 1):
@@ -3029,7 +3045,7 @@ class SceneManager(AbstractBLLManager, RouterMixin):
                     if 0 <= at[0] < columns and 0 <= at[1] < rows and free(at):
                         return (at[0] * grid, at[1] * grid)
         # No spaced cell left: the nearest free one at all.
-        return self._free_cell(scene, point, taken, blocked=blocked) if gap > 0 else (cx * grid, cy * grid)
+        return self._free_cell(scene, point, taken, blocked=blocked, walk=False) if gap > 0 else (cx * grid, cy * grid)
 
     def _follow_party(self, campaign_id: str, scene_id: str) -> bool:
         """The map follows the party (the operator, 2026-11-25: Halloway House showed the whole town;

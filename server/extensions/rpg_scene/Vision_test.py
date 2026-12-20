@@ -50,6 +50,23 @@ def test_a_path_goes_round_a_wall_and_never_through_it() -> None:
     assert find_path((50, 50), (450, 50), 100, (500, 300), []) == [(50.0, 50.0), (150.0, 50.0), (250.0, 50.0), (350.0, 50.0), (450.0, 50.0)]
 
 
+def test_the_squares_walked_to_stop_at_walls_and_closed_doors() -> None:
+    """Zephyrex RPG's scen316, 2026-12-20: arrivals spilled into a shut room next door. walk_layers
+    gives the squares reachable from a start, nearest first, never past a wall or a closed door."""
+    from zephyrex.extensions.rpg_scene.Vision import walk_layers
+
+    wall = Wall(id="w", points=[[300, 0], [300, 300]])
+    layers = list(walk_layers((1, 1), 100, 6, 3, [wall]))
+    assert layers[0] == [(1, 1)]
+    assert sorted(layers[1]) == [(0, 0), (0, 1), (0, 2), (1, 0), (1, 2), (2, 0), (2, 1), (2, 2)]
+    assert len(layers) == 2, "the room beyond the wall is never reached"
+    door = Wall(id="d", points=[[300, 0], [300, 300]], door_type="door")
+    assert {at for layer in walk_layers((1, 1), 100, 6, 3, [door]) for at in layer} == {(x, y) for x in range(3) for y in range(3)}
+    opened = Wall(id="d", points=[[300, 0], [300, 300]], door_type="door", door_state="open")
+    assert len({at for layer in walk_layers((1, 1), 100, 6, 3, [opened]) for at in layer}) == 18, "an open door lets it through"
+    assert [len(layer) for layer in walk_layers((0, 0), 100, 6, 3, [])] == [1, 3, 5, 3, 3, 3]
+
+
 def test_points_in_region_shapes() -> None:
     from zephyrex.extensions.rpg_scene.Vision import in_shape, shape_box
 

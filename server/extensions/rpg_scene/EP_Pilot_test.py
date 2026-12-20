@@ -120,6 +120,26 @@ def test_two_placings_at_once_leave_one_token(server: TestClient, monkeypatch: p
     assert raced and len(left) == 1 and placed["token_id"] == left[0], (raced, left, placed)
 
 
+def test_a_crowded_room_never_spills_an_arrival_into_a_shut_room(server: TestClient) -> None:
+    """Zephyrex RPG's scen316, 2026-12-20: in a crowded common room, people placed by the wall ended up
+    in the shut corner room beyond it, out of every fight. The free square nearest by walking wins,
+    not the nearest in a straight line."""
+    gm = create_user(server)
+    campaign = _create(server, gm, "campaign", name="Lantern", user_id=gm.id)
+    vell = _create(server, gm, "person", name="Vell", campaign_id=campaign["id"])
+    # A 100-pixel grid: a room four squares by three, a wall, and a shut room three by three beyond
+    # it; every square of the first room taken but its far corner, three steps from the point asked
+    # for, while the shut room's nearest free square is two squares away in a straight line.
+    scene = _create(server, gm, "scene", name="Common Room", campaign_id=campaign["id"], width=700, height=300, grid_size=100)
+    _create(server, gm, "scene_wall", scene_id=scene["id"], points=[[400, 0], [400, 300]])
+    for x in range(4):
+        for y in range(3):
+            if (x, y) != (0, 0):
+                _create(server, gm, "scene_token", name=f"Patron {x}{y}", scene_id=scene["id"], x=x * 100, y=y * 100)
+    placed = asyncio.run(RPGSceneExtension.pilot_token(str(gm.id), vell["id"], scene_id=scene["id"], x=350, y=150))
+    assert (placed["x"], placed["y"]) == (0, 0), "the free square in the room, not the one beyond the wall beside it"
+
+
 def test_a_sealed_room_has_no_way_through(server: TestClient) -> None:
     gm = create_user(server)
     campaign = _create(server, gm, "campaign", name="Vault", user_id=gm.id)
