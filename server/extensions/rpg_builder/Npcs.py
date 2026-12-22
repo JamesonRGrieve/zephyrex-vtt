@@ -2,8 +2,9 @@
 """Picking a compendium stat block for an NPC from their role and a line about them (rpg_builder's
 npc_sheet). Pure. The blocks and their numbers are the pack's (srd-5e: the SRD's creatures, every type); this
 only chooses one, by the words of the role and hint against each block's name, and a few common
-roles the SRD names differently (a barkeeper is a Commoner, a watchman a Guard). With no match, the
-pack's generic block (the Commoner), marked as the template.
+roles the SRD names differently (a barkeeper is a Commoner, a watchman a Guard). A creature that
+isn't a humanoid is chosen only when the role itself names it, never from the hint. With no match,
+the pack's generic block (the Commoner), marked as the template.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ ROLE_WORDS: dict[str, str] = {
     "farmer": "commoner", "villager": "commoner", "peasant": "commoner", "servant": "commoner",
     "watchman": "guard", "watch": "guard", "soldier": "guard", "sentry": "guard", "guardsman": "guard",
     "brigand": "bandit", "thief": "bandit", "outlaw": "bandit", "highwayman": "bandit", "robber": "bandit",
-    "thug": "tough", "bruiser": "tough", "enforcer": "tough", "bouncer": "tough", "heavy": "tough",
+    "thug": "tough", "bruiser": "tough", "enforcer": "tough", "bouncer": "tough", "brawler": "tough", "heavy": "tough",
     "lord": "noble", "lady": "noble", "aristocrat": "noble", "courtier": "noble", "duke": "noble",
     "cleric": "priest", "acolyte": "priest-acolyte", "monk": "priest-acolyte", "templar": "knight",
     "mercenary": "warrior-veteran", "veteran": "warrior-veteran", "sellsword": "warrior-veteran",
@@ -28,27 +29,58 @@ ROLE_WORDS: dict[str, str] = {
     "cult": "cultist", "cultist": "cultist", "fanatic": "cultist-fanatic", "killer": "assassin", "sailor": "pirate",
 }
 
+# Words that say nothing about who someone is; the linking ones also end the role's main phrase
+# ("captain of the watch" is a captain).
+LINKS = frozenset({"of", "in", "at", "on", "from", "with", "for", "to", "by", "who"})
+SMALL_WORDS = LINKS | {"a", "an", "the", "and", "or", "his", "her", "their", "its", "s", "o"}
+
 
 def words(text: str) -> list[str]:
-    return re.findall(r"[a-z]+", text.lower())
+    """The text's words, without the small ones. A hyphenated word is one word: a half-orc is no half-dragon."""
+    return [word for word in re.findall(r"[a-z]+(?:-[a-z]+)*", text.lower()) if word not in SMALL_WORDS]
+
+
+def main_phrase(role: str) -> list[str]:
+    """The role's words up to its first linking word; its last word is what the person is."""
+    kept: list[str] = []
+    for word in re.findall(r"[a-z]+(?:-[a-z]+)*", role.lower()):
+        if word in LINKS and kept:
+            break
+        if word not in SMALL_WORDS:
+            kept.append(word)
+    return kept
 
 
 def pick(blocks: Sequence[Mapping[str, Any]], generic: str, role: str, hint: str = "") -> tuple[Mapping[str, Any], Literal["compendium", "template"]]:
-    """The block whose name best matches the role (then the hint), or the generic block."""
-    by_slug = {block["slug"]: block for block in blocks}
-    role_words, hint_words = words(role), words(hint)
-    scores: dict[str, int] = {}
-    for weight, said in ((3, role_words), (1, hint_words)):
-        for word in said:
-            for block in blocks:
-                if word in words(block["name"]) or word == block["slug"]:
-                    scores[block["slug"]] = scores.get(block["slug"], 0) + weight * 2
-            mapped = ROLE_WORDS.get(word)
-            if mapped in by_slug:
-                scores[mapped] = scores.get(mapped, 0) + weight
-    if scores:
-        best = max(scores.items(), key=lambda item: (item[1], -float(by_slug[item[0]].get("cr") or 0)))[0]
-        return by_slug[best], "compendium"
-    if generic not in by_slug:
-        raise LookupError(f"the pack's generic NPC {generic!r} isn't among its blocks")
-    return by_slug[generic], "template"
+    """The block the role names; else the humanoid its words (then the hint's) fit best; else another
+    creature whose name has the role's main word ("goblin"); else the generic block."""
+    names = {block["slug"]: words(block["name"]) for block in blocks}
+    role_words, hint_words, phrase = words(role), words(hint), main_phrase(role)
+
+    def simplest(block: Mapping[str, Any]) -> tuple[int, float]:  # between equals: the plainer name, then the lower CR
+        return -len(names[block["slug"]]), -float(block.get("cr") or 0)
+
+    named = [block for block in blocks if (name := names[block["slug"]]) and (name == role_words or name == phrase[-len(name):])]
+    if named:
+        return max(named, key=lambda block: len(names[block["slug"]])), "compendium"
+
+    def score(block: Mapping[str, Any]) -> int:
+        name, total = names[block["slug"]], 0
+        for weight, said in ((3, role_words), (1, hint_words)):
+            for word in said:
+                if word in name or word == block["slug"]:
+                    total += weight * 2
+                total += weight * sum(part in name for part in ROLE_WORDS.get(word, "").split("-"))
+        return total
+
+    humanoids = [(score(block), block) for block in blocks if block.get("type", "humanoid") == "humanoid"]
+    fitting = [(points, block) for points, block in humanoids if points]
+    if fitting:
+        return max(fitting, key=lambda one: (one[0], *simplest(one[1])))[1], "compendium"
+    creatures = [block for block in blocks if phrase and phrase[-1] in names[block["slug"]]]
+    if creatures:
+        return max(creatures, key=simplest), "compendium"
+    for block in blocks:
+        if block["slug"] == generic:
+            return block, "template"
+    raise LookupError(f"the pack's generic NPC {generic!r} isn't among its blocks")
