@@ -24,8 +24,9 @@ from pydantic import Field
 from zephyrex.extensions.genealogy.BLL_Genealogy import PersonManager, PersonModel
 from zephyrex.extensions.rpg_core.BLL_RPGCore import CampaignManager, CampaignModel  # type: ignore[import-not-found]
 from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
-from zephyrex.extensions.rpg_combat.Attacks import Attack, Outcome, armor_class, attacks_for, modifier, outcome_of, outcome_of_many, resolve
+from zephyrex.extensions.rpg_combat.Attacks import Attack, Outcome, armor_class, attacks_for, modifier, outcome_of, outcome_of_many, resolve, without_block_weapons
 from zephyrex.extensions.rpg_combat.Spells import KnownSpell, SpellAction, resolve_damage, resolve_heal, resolve_save, save_outcome_of, slots_for, spell_actions
+from zephyrex.extensions.rpg_combat import Morale
 from zephyrex.extensions.rpg_combat.Multiattack import plan_of, sequence, summary as multiattack_summary
 from zephyrex.extensions.rpg_combat.Approach import Approach, approach, occupied_by, routes
 from zephyrex.extensions.rpg_combat.Conditions import GRAPPLED, attack_mode, conditions_named, escape_of, footing
@@ -142,6 +143,9 @@ class CombatantModel(
     grappled_by: Optional[str] = Field(
         None, description="Who grapples it in this fight (a person id): set by a grapple, cleared when it escapes or the grapple or fight ends"
     )
+    morale: Optional[str] = Field(
+        None, description="What its morale came to in this fight (causes held against, the one that broke it), as JSON text"
+    )
     table_comment: ClassVar[str] = "A character in an encounter, with their initiative"
 
     class Create(
@@ -228,7 +232,10 @@ class CharacterStateModel(
     conditions: Optional[str] = Field(None, description="The conditions it has, names as JSON text")
     slots_spent: Optional[str] = Field(None, description="Spell slots spent since the last Long Rest, by slot level, as JSON text")
     pact_spent: Optional[int] = Field(0, description="Pact Magic slots spent since the last Short or Long Rest")
-    table_comment: ClassVar[str] = "A character's state that outlasts a fight: hit points, spent Hit Point Dice and spell slots, Exhaustion, conditions"
+    features_spent: Optional[str] = Field(
+        None, description="Feature uses spent since the rests that give them back, by feature slug, as JSON text"
+    )
+    table_comment: ClassVar[str] = "A character's state that outlasts a fight: hit points, spent Hit Point Dice, spell slots and feature uses, Exhaustion, conditions"
 
     class Create(BaseModel, PersonModel.Reference.ID):
         hp: Optional[int] = None
@@ -237,6 +244,7 @@ class CharacterStateModel(
         conditions: Optional[str] = None
         slots_spent: Optional[str] = None
         pact_spent: int = 0
+        features_spent: Optional[str] = None
 
     class Update(BaseModel):
         hp: Optional[int] = None
@@ -245,6 +253,7 @@ class CharacterStateModel(
         conditions: Optional[str] = None
         slots_spent: Optional[str] = None
         pact_spent: Optional[int] = None
+        features_spent: Optional[str] = None
 
     class Search(ApplicationModel.Search, PersonModel.Reference.ID.Search):
         pass
@@ -481,7 +490,9 @@ class MenuFeatureOut(PlainModel):
     name: str
     kind: Optional[str] = Field(None, description="class-feature, species-trait or feat")
     summary: str = ""
-    uses: Optional[dict[str, Any]] = Field(None, description="Not tracked yet: always none")
+    uses: Optional[dict[str, Any]] = Field(
+        None, description='A limited feature\'s uses: {max, left, recovers: {short, long}, each "all" or a number}; none when it has no limit'
+    )
 
 
 class MenuToolOut(PlainModel):
@@ -601,12 +612,13 @@ def _quiet_rounds(encounter: Any) -> int:
     return max(0, finished - int(getattr(encounter, "last_hostile_round", None) or 0))
 
 
-def over_by_sides(encounter: Any, members: list[Any]) -> Optional[str]:
+def over_by_sides(encounter: Any, members: list[Any], had_foes: bool = False) -> Optional[str]:
     """Whether a running fight is over by its sides (Zephyrex RPG, 2026-12-08, moving rpg-ai's foes_down
     here, the mechanics' home): "foes_down" when it had enemies (a hostile pair, or anyone whose
     disposition is hostile) and none still stands against anyone (no two standing combatants hostile,
     and no one hostile standing while anyone friendly stands); "no_hostiles" from round 2 on when no one
-    is hostile at all (round 1's sides may be unsettled); else None."""
+    is hostile at all (round 1's sides may be unsettled); else None. ``had_foes``: the caller knows it
+    had enemies, though none is hostile now (their nerve broke)."""
     if (encounter.status or "setup") != "running":
         return None
     own = {str(one.person_id): _hostile_of(one) for one in members if one.person_id}
@@ -618,7 +630,7 @@ def over_by_sides(encounter: Any, members: list[Any]) -> Optional[str]:
     def stance(group: list[Any], wanted: str) -> bool:
         return any(getattr(one, "disposition", None) == wanted for one in group)
 
-    if not paired(members) and not stance(members, "hostile"):
+    if not had_foes and not paired(members) and not stance(members, "hostile"):
         return "no_hostiles" if int(encounter.round or 0) >= 2 else None
     standing = [one for one in members if not one.is_defeated]
     if paired(standing) or (stance(standing, "hostile") and stance(standing, "friendly")):
@@ -645,12 +657,12 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
     def _members(self, encounter: Any) -> list[Any]:
         return self._trusted(CombatantManager).list(encounter_id=encounter.id)
 
-    def _end_if_won(self, encounter: Any) -> bool:
+    def _end_if_won(self, encounter: Any, had_foes: bool = False) -> bool:
         """End a running fight that is over (Zephyrex RPG, 2026-12-02: everyone but Ansel down, the
         fight ran on to round 9 with no one to target): over_by_sides' "foes_down". A fight with no
         hostility at all runs on (its "no_hostiles" is reported for the GM or a host to end).
         Ended as end_for ends one; True when it ended."""
-        if over_by_sides(encounter, self._members(encounter)) != "foes_down":
+        if over_by_sides(encounter, self._members(encounter), had_foes) != "foes_down":
             return False
         self._trusted(EncounterManager).update_trusted(id=encounter.id, status="ended", current_combatant_id=None)
         self._end_grapples(encounter, self._campaign_of(encounter), lambda one: True)  # a grapple lasts only the fight
@@ -945,6 +957,9 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             records = self._trusted(ModuleRecordManager)
             for record in records.list(filters=[FieldComparison(records.Model, "entity_id", "in", [one.id for one in features])], entity_type="trait") or []:
                 documents.setdefault(str(record.entity_id), record.data or {})
+        from zephyrex.extensions.rpg_combat.Recovery import Recovery
+
+        uses = Recovery(self.model_registry, campaign).feature_uses(str(person_id)) if features else {}
         encounter_id = None
         for encounter in self._trusted(EncounterManager).list(campaign_id=campaign.id) or []:
             if encounter.status != "ended" and any(
@@ -963,7 +978,7 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             features=sorted(
                 (
                     MenuFeatureOut(
-                        slug=trait.slug, name=trait.name or "", kind=trait.kind,
+                        slug=trait.slug, name=trait.name or "", kind=trait.kind, uses=uses.get(str(trait.slug)),
                         summary=summary_of(documents.get(str(trait.id)) or {"description": {"value": getattr(trait, "description", None) or ""}}),
                     )
                     for trait in features
@@ -1217,6 +1232,11 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         scores, resources, carried = self._sheet(person, str(dice.system_id_of(campaign)))
         self._resources = resources  # its Speed, if the sheet states one (an approach's move)
         by_slug = {one["slug"]: one for one in pack.get("weapons") or []}
+        block = dice.stat_block_of(person_id, pack)
+        # A scenario can leave them only what they carry (the wiki's weapons_carried_only; operator,
+        # 2026-12-22: The Tavern Start's fists-only brawl had Brannoc swing his block's Mace).
+        if getattr(person, "weapons_carried_only", None):
+            carried = without_block_weapons(pack, block, carried)
         # And the weapons they carry (the wiki's items_carried: a built pregen's kit), by the pack's
         # weapon names (Zephyrex RPG, 2026-11-29: a pregen with a greatsword in hand had no attack).
         from zephyrex.extensions.rpg_scene.WikiItems import carried_by  # type: ignore[import-not-found]
@@ -1230,7 +1250,6 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
                 carried.append(slug)
         weapons = [by_slug[slug] for slug in carried if slug in by_slug]
         # A creature built from a stat block (npc_sheet) attacks with the block's natural weapons too.
-        block = dice.stat_block_of(person_id, pack)
         self._block = block  # its Multiattack and saving throws, read by the caller (combat_options, the save branch)
         for index, natural in enumerate(one for one in (block or {}).get("attacks") or [] if one.get("category") == "natural"):
             weapons.append({**natural, "slug": f"{block['slug']}-natural-{index}"})  # type: ignore[index]
@@ -1337,6 +1356,81 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
         order = self.order_for(encounter.id)
         order.open_choices = choices
         return order
+
+    def check_morale_for(self, encounter_id: str, leader_id: Optional[str] = None) -> dict[str, Any]:
+        """Test the nerve of everyone in a running fight with cause to lose it (Morale.py): one save
+        each, for a cause not tested before in this fight. One who fails stops fighting (neutral,
+        hostile to no one), and a fight left with no foe ends. Player characters and those friendly to
+        the party are never tested. The campaign's GM only."""
+        encounter, campaign = self._gm_encounter(encounter_id)
+        if encounter.status != "running":
+            raise _refuse("This encounter isn't running")
+        dice = DiceManager.trusted(self.model_registry)
+        pack = dice._pack_for(campaign)
+        if not pack.get("attack"):
+            raise _refuse(f"{pack['system']}'s pack has no attack rules yet")
+        rows = [one for one in self._members(encounter) if one.person_id]
+        if leader_id is not None and str(leader_id) not in {str(one.person_id) for one in rows}:
+            raise _refuse("leader_id names someone who isn't in this encounter")
+        system_id = str(dice.system_id_of(campaign))
+        people = {str(one.person_id): self._find(PersonManager, one.person_id) for one in rows}
+        rows = [
+            one if people[str(one.person_id)] is None else self._fill_hit_points(campaign, one, self._sheet(people[str(one.person_id)], system_id)[1])
+            for one in rows
+        ]
+        own = {str(one.person_id): _hostile_of(one) for one in rows}
+        records = {str(one.person_id): Morale.record_of(one.morale) for one in rows}
+        fighters = {}
+        for one in rows:
+            person_id, record = str(one.person_id), records[str(one.person_id)]
+            gone = record.broke is not None and one.disposition != record.side  # broke, and not drawn back in
+            fighters[person_id] = Morale.Nerve(
+                person_id, record.side if gone else one.disposition, not one.is_defeated and not gone, one.hp, one.hp_max
+            )
+        checks: list[dict[str, Any]] = []
+        for one in rows:
+            person_id = str(one.person_id)
+            if one.disposition == "friendly" or getattr(people[person_id], "kind", None) == "pc":
+                continue
+            fighter, record = fighters[person_id], records[person_id]
+            foes = [
+                other for other_id, other in fighters.items()
+                if other_id != person_id and (hostile_between(own, person_id, other_id) or {fighter.side, other.side} == {"hostile", "friendly"})
+            ]
+            side = [other for other in fighters.values() if other.side == fighter.side and other not in foes]
+            cause = Morale.cause_for(fighter, side, foes, None if leader_id is None else str(leader_id), record.tested)
+            read = None if cause is None else self._save_bonus_of(campaign, pack, person_id, Morale.ABILITY)
+            if cause is None or read is None:
+                continue
+            scores, proficiency = read
+            face = live_draw(int(pack["test"].get("die", 20)))
+            bonus = modifier(scores.get(Morale.ABILITY, pack["test"].get("no_sheet_score", 10)))
+            total = face + bonus + proficiency
+            held = total >= Morale.DC
+            after = Morale.Record((*record.held, cause), record.broke, record.side) if held else Morale.Record(record.held, cause, one.disposition)
+            self._trusted(CombatantManager).update_trusted(id=one.id, morale=after.text())
+            checks.append(
+                {
+                    "person_id": person_id, "name": one.name, "cause": cause, "dc": Morale.DC, "roll": face, "total": total, "held": held,
+                    "steps": [
+                        {"step": "save_roll", "value": face},
+                        {"step": "save_modifier", "ability": Morale.ABILITY, "value": bonus},
+                        *([{"step": "save_proficiency", "value": proficiency}] if proficiency else []),
+                        {"step": "dc", "value": Morale.DC},
+                    ],
+                }
+            )
+        broke = [one["person_id"] for one in checks if not one["held"]]
+        ended = False
+        if broke:
+            # Hostility runs both ways: those they fought stop counting them a foe too.
+            calm: dict[str, dict[str, Any]] = {one: {"disposition": "neutral", "hostile_to": []} for one in broke}
+            for person_id, hostile_to in own.items():
+                if person_id not in calm and set(hostile_to) & set(broke):
+                    calm[person_id] = {"hostile_to": [one for one in hostile_to if one not in broke]}
+            self.assign_stances(encounter, calm)
+            ended = self._end_if_won(self._trusted(EncounterManager).get(id=encounter.id), had_foes=True)
+        return {"encounter_id": str(encounter.id), "checks": checks, "broke": broke, "encounter_ended": ended}
 
     def _armor_of(self, campaign: Any, pack: dict[str, Any], person_id: str) -> Optional[int]:
         """A combatant's AC as an attack would roll against it (_fighter's own reading), without the

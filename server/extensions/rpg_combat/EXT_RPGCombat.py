@@ -270,13 +270,43 @@ class RPGCombatExtension(AbstractStaticExtension):
         return cls.encounters(requester_id).defeat_for(encounter_id, person_id, defeated).model_dump()
 
     @classmethod
+    @ability("check_morale")
+    @off_loop
+    def check_morale(cls, requester_id: str, encounter_id: str, leader_id: Optional[str] = None) -> dict[str, Any]:
+        """Test the nerve of a running fight's losing side (the operator, 2026-12-16): anyone whose side
+        has lost its leader (``leader_id``, whoever leads it by the story) or half its number, or who
+        is clearly beaten (half their hit points or fewer, two foes standing to each on their side),
+        makes a DC 10 Wisdom save. One who fails flees or surrenders, for the GM to narrate: they turn
+        neutral, hostile to no one, and a fight with no foe left ends. Each cause tests a fighter once a
+        fight, so this is safe to call after every blow. Player characters and those friendly to the
+        party are never tested. Returns {encounter_id, checks: [{person_id, name, cause ("leader_lost" |
+        "half_lost" | "beaten"), dc, roll, total, held, steps}], broke: [person ids], encounter_ended}.
+        The campaign's GM only."""
+        return cls.encounters(requester_id).check_morale_for(encounter_id, leader_id)
+
+    @classmethod
+    @ability("use_feature")
+    @off_loop
+    def use_feature(cls, requester_id: str, person_id: str, feature: str, count: int = 1) -> dict[str, Any]:
+        """Spend uses of a character's limited feature (Second Wind; ``count`` for a pool such as Lay On
+        Hands), in a fight or out of one: ``feature`` is its slug, as person_actions lists it with its
+        uses. What it does is the GM's to narrate; the server only counts it. A Short or Long Rest gives
+        back what the feature says. Refused (422) for a feature not on the sheet or without a limit, or
+        with too few uses left. Returns {person_id, feature, used, uses: {max, left, recovers}}. The
+        campaign's GM only."""
+        from zephyrex.extensions.rpg_combat.Recovery import campaign_of_person, recovery_for
+
+        registry = cls.encounters(requester_id).model_registry
+        return recovery_for(registry, requester_id, campaign_of_person(registry, person_id)).use_feature(person_id, feature, count)
+
+    @classmethod
     @ability("export_state")
     @off_loop
     def export_state(cls, requester_id: str, campaign_id: str) -> dict[str, Any]:
         """The campaign's table state now, as a small blob to keep per line of play and hand back to
         restore_state when a fork starts from that line (Zephyrex RPG, 2026-12-19). It holds what
-        changes in play: characters' hit points, conditions and spent slots, Hit Point Dice and
-        Exhaustion; every token's scene and square; doors open or closed; and each fight not over,
+        changes in play: characters' hit points, conditions and spent slots, feature uses, Hit Point
+        Dice and Exhaustion; every token's scene and square; doors open or closed; and each fight not over,
         with its round, turn and combatants. Versioned ("version"). The campaign's GM only."""
         return cls.encounters(requester_id).export_state_for(campaign_id)
 
@@ -426,7 +456,7 @@ class RPGCombatExtension(AbstractStaticExtension):
         spells: [{slug, name, level (0 a cantrip), castable, slot_levels, casting_time, range,
         needs_target, resolves ("heal" | "damage" | null: what the server applies; null, the GM
         narrates), summary}], slots: {"1": {max, left}…} (since the last rest), pact: {level, max,
-        left} | null, features: [{slug, name, kind, summary, uses: null (not tracked yet)}], tools:
+        left} | null, features: [{slug, name, kind, summary, uses: {max, left, recovers} | null (no limit)}], tools:
         [{slug, name, ability, proficient}] (a check names the slug: rpg_dice's test)}. Only what is
         on the sheet is listed: a spell it lacks isn't the character's to cast. The campaign's GM or
         the character's player."""

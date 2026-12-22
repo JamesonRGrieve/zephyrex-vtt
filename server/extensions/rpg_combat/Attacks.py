@@ -113,6 +113,14 @@ def attacks_for(
     return found
 
 
+def without_block_weapons(pack: Mapping[str, Any], block: Optional[Mapping[str, Any]], held: Sequence[str]) -> list[str]:
+    """The weapons on a sheet (slugs) less the manufactured ones its stat block put there (npc_sheet
+    writes them by name): a person marked ``weapons_carried_only`` fights with what they carry."""
+    by_name = {str(one["name"]).casefold(): one["slug"] for one in pack.get("weapons") or []}
+    blocks = {by_name.get(str(one.get("name") or "").casefold()) for one in (block or {}).get("attacks") or []}
+    return [slug for slug in held if slug not in blocks]
+
+
 def _doubled(formula: str, times: int) -> str:
     """A Critical Hit's damage: every die count multiplied (1d8+3 → 2d8+3)."""
     return re.sub(r"(\d*)d(\d+)", lambda found: f"{int(found.group(1) or 1) * times}d{found.group(2)}", formula)

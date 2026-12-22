@@ -5,7 +5,7 @@ a blob per line (export_state) and hands back the one its fork starts from (rest
 is an ordinary write, so the next export holds the restored branch: forks of forks need nothing more.
 
 The blob holds what changes in play, not the scenes or sheets themselves: each character's lasting
-state (hit points, conditions, spent slots and Hit Point Dice, Exhaustion), every token on the
+state (hit points, conditions, spent slots, feature uses and Hit Point Dice, Exhaustion), every token on the
 campaign's scenes (where it stands and on which scene, so one moved, added or removed comes back as
 it was), each door's open or closed state, and each fight not over (its round and turn, and every
 combatant's hit points, down, stance and grapple). What the wiki keeps (where people are, their
@@ -22,13 +22,12 @@ VERSION = 1
 
 # What a restore can't put back, said so the narrator never pretends it did.
 NOT_KEPT = [
-    "feature uses (not tracked yet)",
     "coins (the VTT keeps none: the sheet's coins are the wiki's)",
     "items carried and loot dropped where someone fell (the wiki's: restore it there)",
     "where people are in the wiki, and their dispositions there (the wiki's: restore it there)",
 ]
 
-_STATE = ("hp", "hit_dice_spent", "exhaustion", "conditions", "slots_spent", "pact_spent")
+_STATE = ("hp", "hit_dice_spent", "exhaustion", "conditions", "slots_spent", "pact_spent", "features_spent")
 _TOKEN = (
     "scene_id", "scene_level_id", "person_id", "name", "x", "y", "width", "height", "elevation", "rotation",
     "sight_range", "sight_angle", "disposition", "is_hidden",
@@ -36,7 +35,7 @@ _TOKEN = (
 _FIGHT = ("status", "round", "current_combatant_id", "last_hostile_round")
 _COMBATANT = (
     "person_id", "scene_token_id", "initiative", "tiebreak", "roll_off", "is_defeated", "is_hidden", "hp", "hp_max",
-    "reaction_round", "action_round", "disposition", "hostile_to", "grappled_by",
+    "reaction_round", "action_round", "disposition", "hostile_to", "grappled_by", "morale",
 )
 
 

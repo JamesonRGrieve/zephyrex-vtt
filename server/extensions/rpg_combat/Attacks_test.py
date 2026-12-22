@@ -4,7 +4,7 @@
 import json
 from pathlib import Path
 
-from zephyrex.extensions.rpg_combat.Attacks import armor_class, attacks_for, outcome_of, outcome_of_many, resolve
+from zephyrex.extensions.rpg_combat.Attacks import armor_class, attacks_for, outcome_of, outcome_of_many, resolve, without_block_weapons
 from zephyrex.extensions.rpg_dice.Dice import drawing_from
 
 PACK = json.loads((Path(__file__).resolve().parents[1] / "rpg_systems" / "packs" / "srd-5e.json").read_text())
@@ -27,6 +27,13 @@ def test_a_thrown_melee_weapons_summary_says_it_is_both() -> None:
     assert sword.summary() == "+5 to hit, 1d8+3 slashing; melee"
     assert bow.summary() == "+4 to hit, 1d6+2 piercing; range 80/320 ft"
     assert dagger.summary() == "+5 to hit, 1d4+3 piercing; melee, or thrown 20/60 ft"
+
+
+def test_only_the_stat_blocks_own_weapons_leave_a_sheet_marked_weapons_carried_only() -> None:
+    """The Tavern Start's fists-only brawl: Brannoc swung his block's Mace."""
+    block = {"slug": "tough", "attacks": [{"name": "Mace"}, {"name": "Heavy Crossbow"}, {"name": "Slam", "category": "natural"}]}
+    assert without_block_weapons(PACK, block, ["mace", "dagger", "heavy-crossbow"]) == ["dagger"]
+    assert without_block_weapons(PACK, None, ["mace"]) == ["mace"], "a sheet with no block keeps its weapons"
 
 
 def test_no_level_adds_no_proficiency_and_says_so() -> None:

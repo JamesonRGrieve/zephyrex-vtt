@@ -472,6 +472,75 @@ def test_the_last_one_on_a_side_taken_out_ends_the_fight_at_once(server: TestCli
     assert _run(RPGCombatExtension.current_encounter(str(gm.id), campaign["id"])) is None
 
 
+def test_a_side_that_loses_half_its_number_may_break_and_end_the_fight(server: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The operator, 2026-12-16: a side that loses its leader or half its number makes a Wisdom save, and
+    on a failure flees or surrenders. One cause tests a fighter once; the party is never tested."""
+    from zephyrex.extensions.rpg_combat import BLL_RPGCombat
+
+    gm = create_user(server)
+    g = str(gm.id)
+    systems = {one["slug"]: one for one in _run(RPGSystemsExtension.game_systems(g))}
+    campaign = _create(server, gm, "campaign", name="The Cold Ford", user_id=gm.id, game_system_id=systems["srd-5e"]["id"])
+    wren = _create(server, gm, "person", name="Wren", kind="pc", campaign_id=campaign["id"])
+    mates = [_create(server, gm, "person", name=name, kind="npc", campaign_id=campaign["id"]) for name in ("Brannoc", "Tibb", "Moll", "Garr")]
+    for mate in mates:
+        _run(RPGBuilderExtension.npc_sheet(g, mate["id"], "guard"))
+    brannoc, tibb, moll, garr = [one["id"] for one in mates]
+    started = _run(RPGCombatExtension.start_encounter(g, campaign["id"], person_ids=[wren["id"], brannoc, tibb, moll, garr]))
+    fight = started["id"]
+    if started["status"] != "running":  # Wren has no sheet to roll from
+        _run(RPGCombatExtension.start_combat(g, fight))
+    for mate in (brannoc, tibb, moll, garr):
+        _run(RPGCombatExtension.set_disposition(g, fight, mate, disposition="hostile", hostile_to=[wren["id"]]))
+
+    def check(leader: Any = None) -> dict[str, Any]:
+        found: dict[str, Any] = _run(RPGCombatExtension.check_morale(g, fight, leader))
+        return found
+
+    assert check() == {"encounter_id": fight, "checks": [], "broke": [], "encounter_ended": False}, "no cause yet"
+    _run(RPGCombatExtension.defeat_combatant(g, fight, brannoc))
+    assert check()["checks"] == [], "one of four"
+    # Their leader is down: a guard's Wisdom is 11 (+0), so a 10 holds against DC 10.
+    monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 10)
+    held = check(brannoc)
+    assert {(one["person_id"], one["cause"], one["dc"], one["held"]) for one in held["checks"]} == {(one, "leader_lost", 10, True) for one in (tibb, moll, garr)}
+    assert held["broke"] == [] and check(brannoc)["checks"] == [], "tested once for it"
+    # Two of four are down: the two left are tested again, for that, and break on a 9.
+    _run(RPGCombatExtension.defeat_combatant(g, fight, tibb))
+    monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 9)
+    broken = check(brannoc)
+    assert {(one["person_id"], one["cause"], one["held"]) for one in broken["checks"]} == {(moll, "half_lost", False), (garr, "half_lost", False)}
+    assert set(broken["broke"]) == {moll, garr} and broken["encounter_ended"] is True, broken
+    order = _run(RPGCombatExtension.encounter_order(g, fight))
+    assert order["status"] == "ended" and {one["person_id"]: one["disposition"] for one in order["combatants"]}[moll] == "neutral"
+    with pytest.raises(HTTPException):
+        check()
+
+
+def test_a_lone_foe_beaten_two_to_one_breaks_and_the_fight_ends_in_round_one(server: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """No one is down, so no one is left hostile at all: the fight still ends when their nerve breaks."""
+    from zephyrex.extensions.rpg_combat import BLL_RPGCombat
+    from zephyrex.extensions.rpg_combat.Recovery import recovery_for
+
+    gm = create_user(server)
+    g = str(gm.id)
+    systems = {one["slug"]: one for one in _run(RPGSystemsExtension.game_systems(g))}
+    campaign = _create(server, gm, "campaign", name="The Cold Ford", user_id=gm.id, game_system_id=systems["srd-5e"]["id"])
+    wren = _create(server, gm, "person", name="Wren", kind="pc", campaign_id=campaign["id"])
+    pell = _create(server, gm, "person", name="Pell", kind="pc", campaign_id=campaign["id"])
+    garr = _create(server, gm, "person", name="Garr", kind="npc", campaign_id=campaign["id"])
+    _run(RPGBuilderExtension.npc_sheet(g, garr["id"], "guard"))
+    recovery_for(server.app.state.model_registry, g, campaign["id"]).set_hp(garr["id"], 5)  # type: ignore[attr-defined]
+    started = _run(RPGCombatExtension.start_encounter(g, campaign["id"], person_ids=[wren["id"], pell["id"], garr["id"]]))
+    if started["status"] != "running":
+        _run(RPGCombatExtension.start_combat(g, started["id"]))
+    _run(RPGCombatExtension.set_disposition(g, started["id"], garr["id"], disposition="hostile", hostile_to=[wren["id"], pell["id"]]))
+    monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 9)
+    broken = _run(RPGCombatExtension.check_morale(g, started["id"]))
+    assert [(one["person_id"], one["cause"], one["held"]) for one in broken["checks"]] == [(garr["id"], "beaten", False)], "5 of 11 hit points, two foes to one"
+    assert broken["encounter_ended"] is True and _run(RPGCombatExtension.encounter_order(g, started["id"]))["status"] == "ended"
+
+
 def test_the_order_says_when_a_fight_is_over_by_its_sides(server: TestClient) -> None:
     """Zephyrex RPG, 2026-12-08, moving rpg-ai's foes_down into the VTT. run105e's pell: the rivermen,
     hostile by disposition alone (no one named in hostile_to), went down in round 1 and the raid ran

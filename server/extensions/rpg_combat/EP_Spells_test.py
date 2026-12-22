@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from zephyrex.extensions.rpg_builder.EXT_RPGBuilder import RPGBuilderExtension
 from zephyrex.extensions.rpg_combat import BLL_RPGCombat
 from zephyrex.extensions.rpg_combat.EXT_RPGCombat import RPGCombatExtension
+from zephyrex.extensions.rpg_combat.Recovery import recovery_for
 from zephyrex.extensions.rpg_modules.Install import install
 from zephyrex.extensions.rpg_systems.EXT_RPGSystems import RPGSystemsExtension
 from zephyrex.testing.factories import create_user
@@ -26,6 +27,7 @@ KINDS = {
     "fields": {"feat": {"path": ["type", "value"], "map": {"class": "class-feature", "race": "species-trait", "feat": "feat"}, "default": "feat"}},
 }
 WIZARD = "Compendium.dnd5e.classes24.Item.phbwzdWizard0000"
+ARCANE_RECOVERY = "Compendium.dnd5e.classes24.Item.phbwzdArcaneReco"
 MAGIC_MISSILE_TEXT = (
     "<p>You create three glowing darts of magical force. Each dart strikes a creature of your choice that you can see within range. "
     "A dart deals 1d4 + 1 Force damage to its target. The darts all strike simultaneously, and you can direct them to hit one "
@@ -68,7 +70,13 @@ def _bundle() -> dict[str, Any]:
         uuid, name, "spell", {"level": 0, "range": {"units": "ft", "value": reach}, "activities": {"a1": activity}}, pack="spells24"
     )
     documents = [
-        _document(WIZARD, "Wizard", "class", {"hd": {"denomination": "d6"}, "advancement": [], "spellcasting": {"progression": "full", "ability": "int"}}),
+        _document(WIZARD, "Wizard", "class", {"identifier": "wizard", "hd": {"denomination": "d6"}, "advancement": [
+            {"type": "ItemGrant", "level": 1, "title": "Class Features", "configuration": {"items": [{"uuid": ARCANE_RECOVERY, "optional": False}]}},
+        ], "spellcasting": {"progression": "full", "ability": "int"}}),
+        # As the public document states it: one use, back on a Long Rest.
+        _document(ARCANE_RECOVERY, "Arcane Recovery", "feat", {
+            "type": {"value": "class"}, "uses": {"max": "1", "spent": 0, "recovery": [{"period": "lr", "type": "recoverAll"}]},
+        }),
         _document("Compendium.dnd5e.origins24.Item.phbbgSage0000000", "Sage", "background", {"advancement": []}, pack="origins24"),
         _document("Compendium.dnd5e.origins24.Item.phbspHumanSpells", "Human", "race", {"advancement": []}, pack="origins24"),
         cantrip("Compendium.dnd5e.spells24.Item.phbsplFireBolt00", "Fire Bolt", {
@@ -243,11 +251,41 @@ def test_out_of_a_fight_a_character_lists_its_spells_slots_features_and_tools(se
     assert got["encounter_id"] == (None if current is None else current["id"]), "its turn's choices are combat_options'"
     tools = {one["slug"]: one for one in got["tools"]}
     assert tools["thieves-tools"] == {"slug": "thieves-tools", "name": "Thieves' Tools", "ability": "dexterity", "proficient": False}
-    assert all(one["uses"] is None for one in got["features"]), "uses aren't tracked yet"
+    assert {one["name"]: one["uses"] for one in got["features"]} == {"Arcane Recovery": {"max": 1, "left": 1, "recovers": {"long": "all"}}}
     stranger = create_user(server)
     with pytest.raises(HTTPException) as refused:
         _run(RPGCombatExtension.person_actions(str(stranger.id), fight["corin"]["id"]))
     assert refused.value.status_code == 404, "someone else's character answers as one that isn't there"
+
+
+def test_a_limited_feature_is_spent_and_comes_back_on_its_rest(server: TestClient, fight: dict[str, Any]) -> None:
+    """The operator, 2026-12-22: features_spent, refilled by rests per recharge."""
+    gm, campaign = fight["gm"], fight["campaign"]
+    ilse = _create(
+        server, fight["gm_user"], "person", name="Ilse Marrow", kind="pc", campaign_id=campaign["id"],
+        description="Level 1 Human Wizard, Sage background (SRD 5.2.1). Cantrips: Fire Bolt, Sacred Flame.",
+    )
+    assert _run(RPGBuilderExtension.build_pregen(gm, ilse["id"]))["pregen"]["built"]
+
+    def left() -> int:
+        listed = {one["slug"]: one["uses"] for one in _run(RPGCombatExtension.person_actions(gm, ilse["id"]))["features"]}
+        return int(listed["arcane-recovery"]["left"])
+
+    used = _run(RPGCombatExtension.use_feature(gm, ilse["id"], "arcane-recovery"))
+    assert (used["used"], used["uses"]["left"], left()) == (1, 0, 0)
+    for who, feature, status in ((gm, "arcane-recovery", 422), (gm, "second-wind", 422), (str(create_user(server).id), "arcane-recovery", 404)):
+        with pytest.raises(HTTPException) as refused:
+            _run(RPGCombatExtension.use_feature(who, ilse["id"], feature))
+        assert refused.value.status_code == status
+    # A chat fork's blob keeps it: used, exported, rested, restored to used.
+    saved = _run(RPGCombatExtension.export_state(gm, campaign["id"]))
+    recovery = recovery_for(fight["registry"], gm, campaign["id"])
+    recovery.rest(ilse["id"], "short")
+    assert left() == 0, "a Short Rest gives this one nothing"
+    recovery.rest(ilse["id"], "long")
+    assert left() == 1
+    _run(RPGCombatExtension.restore_state(gm, campaign["id"], saved))
+    assert left() == 0
 
 
 def test_filling_an_authored_sheet_adds_the_spells_its_note_names(server: TestClient, fight: dict[str, Any]) -> None:

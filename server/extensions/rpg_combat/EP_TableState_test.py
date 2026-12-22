@@ -85,7 +85,7 @@ def test_a_fork_puts_the_table_back_as_its_line_left_it(server: TestClient) -> N
     back = _run(RPGCombatExtension.restore_state(gid, cid, saved))
     # Delia's move made her a new token in the cellar: that one and the stool go; hers comes back.
     assert back["restored"]["fights_ended"] == 1 and back["restored"]["fights"] == 1 and back["restored"]["tokens_removed"] == 2, back
-    assert any("coins" in one for one in back["not_restored"]) and any("feature uses" in one for one in back["not_restored"])
+    assert any("coins" in one for one in back["not_restored"]) and not any("feature uses" in one for one in back["not_restored"])
     order = _run(RPGCombatExtension.encounter_order(gid, fight["id"]))
     assert order["status"] == "running" and order["current_combatant_id"] == turn
     assert {one["person_id"]: one["is_defeated"] for one in order["combatants"]} == {brannoc["id"]: False, delia["id"]: False}

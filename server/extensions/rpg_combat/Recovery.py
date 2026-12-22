@@ -130,6 +130,69 @@ class Recovery:
             return []
         return [str(one) for one in found] if isinstance(found, list) else []
 
+    # Feature uses.
+
+    def feature_uses(self, person_id: str) -> dict[str, dict[str, Any]]:
+        """The character's limited features by slug (FeatureUses.py: {max, left, recovers}), from their
+        module documents. A class's level is the character's own when it is their only class."""
+        from zephyrex.extensions.rpg_combat.FeatureUses import Sheet, limited, spent_of
+        from zephyrex.extensions.rpg_dice.D20 import proficiency_bonus  # type: ignore[import-not-found]
+        from zephyrex.extensions.rpg_modules.BLL_RPGModules import ModuleRecordManager  # type: ignore[import-not-found]
+        from zephyrex.logic.AbstractLogicManager.models import FieldComparison
+
+        values = {str(one.trait_id): one.value for one in self._trusted(PersonTraitManager).list(person_id=person_id) if one.trait_id is not None}
+        if not values:
+            return {}
+        traits = self._trusted(TraitManager)
+        sheet = [
+            one for one in traits.list(filters=[FieldComparison(traits.Model, "id", "in", sorted(values))]) or []
+            if one.slug and (self.system_id is None or str(getattr(one, "game_system_id", "") or "") in ("", self.system_id))
+        ]
+        held = [one for one in sheet if one.kind in ("class", "class-feature", "species-trait", "feat")]
+        if not held:
+            return {}
+        records = self._trusted(ModuleRecordManager)
+        documents: dict[str, dict[str, Any]] = {}
+        for record in records.list(filters=[FieldComparison(records.Model, "entity_id", "in", [one.id for one in held])], entity_type="trait") or []:
+            documents.setdefault(str(record.entity_id), record.data or {})
+        classes = [one for one in held if one.kind == "class"]
+        level = self.dice._level(person_id, self.campaign, True)
+        scores = {str(one.slug): float(values[str(one.id)]) for one in sheet if one.kind == "characteristic" and values[str(one.id)] is not None}
+        bonus = next((values[str(one.id)] for one in sheet if one.kind == "resource" and one.slug == "proficiency-bonus"), None)
+        if bonus is None and level is not None and self.pack.get("proficiency"):
+            bonus = proficiency_bonus(self.pack, max(1, level))
+        by_class = {
+            str(documents.get(str(one.id), {}).get("identifier") or one.slug): (level if len(classes) == 1 else None, documents.get(str(one.id), {}))
+            for one in classes
+        }
+        features = [(str(one.slug), documents[str(one.id)]) for one in held if one.kind != "class" and str(one.id) in documents]
+        spent = spent_of(getattr(self.row(person_id), "features_spent", None))
+        return limited(features, Sheet(scores, int(bonus or 0), by_class), spent)
+
+    def use_feature(self, person_id: str, feature: str, count: int = 1) -> dict[str, Any]:
+        """Spend ``count`` uses of a limited feature on the sheet, by slug; what it does is narrated."""
+        from zephyrex.extensions.rpg_combat.FeatureUses import spent_of
+
+        if not isinstance(count, int) or isinstance(count, bool) or count < 1:
+            raise _refuse("count is a whole number from 1")
+        uses = self.feature_uses(person_id).get(feature)
+        if uses is None:
+            raise _refuse(f"{feature!r} isn't a feature of theirs with limited uses (person_actions lists them)")
+        if count > uses["left"]:
+            raise _refuse(f"Only {uses['left']} of {uses['max']} uses left")
+        spent = spent_of(getattr(self.row(person_id), "features_spent", None))
+        spent[feature] = spent.get(feature, 0) + count
+        self.write(person_id, features_spent=json.dumps(spent))
+        return {"person_id": person_id, "feature": feature, "used": count, "uses": {**uses, "left": uses["left"] - count}}
+
+    def _rest_features(self, person_id: str, kind: str) -> None:
+        """The feature uses a rest of ``kind`` gives back."""
+        from zephyrex.extensions.rpg_combat.FeatureUses import after_rest, spent_of
+
+        spent = spent_of(getattr(self.row(person_id), "features_spent", None))
+        if spent:
+            self.write(person_id, features_spent=json.dumps(after_rest(spent, self.feature_uses(person_id), kind)))
+
     # Hit points.
 
     def set_hp(self, person_id: str, hp: int) -> dict[str, Any]:
@@ -191,6 +254,7 @@ class Recovery:
         if before["hp"] is not None and before["hp"] < needs:
             return {**out, **before, "refused": f"A {kind} rest needs at least {needs} Hit Point{'s' if needs != 1 else ''} to start"}
         conditions = list(before["conditions"])
+        self._rest_features(person_id, kind)
         if kind == "long":
             exhaustion = max(0, before["exhaustion"] + int(rules.get("exhaustion") or 0))
             if exhaustion == 0 and "Exhaustion" in conditions:
