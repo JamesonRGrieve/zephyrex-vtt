@@ -12,6 +12,8 @@ from typing import Any
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 from zephyrex.extensions.rpg_combat.EXT_RPGCombat import RPGCombatExtension
 from zephyrex.extensions.rpg_combat.Recovery import recovery_for
 from zephyrex.extensions.rpg_dice.EXT_RPGDice import RPGDiceExtension
@@ -187,3 +189,74 @@ def test_a_potion_heals_and_is_spent_and_a_sword_has_no_use(server: TestClient) 
 
     last = _run(RPGCombatExtension.use_item(gm, brann, potions["id"]))
     assert last["left"] == 0 and "Potion of Healing" not in {one["name"] for one in _run(RPGDiceExtension.character_sheet(gm, brann))["gear"]}
+
+
+def test_people_now_reads_several_as_their_sheets_do(server: TestClient) -> None:
+    table = _table(server)
+    gm, brann, campaign = table["gm"], table["brann"]["id"], table["campaign"]["id"]
+    guard = _create(server, gm, "person", name="Holt", kind="npc", campaign_id=campaign)
+    drifter = _create(server, gm, "person", name="Nobody's", kind="npc")
+    other = _table(server)["brann"]["id"]
+    rope = _create(server, gm, "item", name="Rope", kind="gear", campaign_id=campaign)
+    _create(server, gm, "item_instance", item_id=rope["id"], owner_person_id=brann, quantity=2)
+    asked = [brann, guard["id"], drifter["id"], other, "no-such-person", brann]
+
+    now = _run(RPGDiceExtension.people_now(str(gm.id), asked))
+    assert now == {
+        brann: {"hp": 30, "hp_max": 30, "conditions": [], "gear": [{"name": "Rope", "quantity": 2}]},
+        guard["id"]: {"hp": None, "hp_max": None, "conditions": [], "gear": []},
+    }, "another GM's character, one in no campaign and an unknown id are left out"
+
+    table["recovery"].set_hp(brann, 7)
+    table["recovery"].set_condition(brann, "Prone")
+    for who in (gm, table["player"]):
+        now = _run(RPGDiceExtension.people_now(str(who.id), asked))
+        sheet = _run(RPGDiceExtension.character_sheet(str(who.id), brann))
+        assert (now[brann]["hp"], now[brann]["hp_max"], now[brann]["conditions"]) == (7, 30, ["Prone"])
+        assert {key: now[brann][key] for key in ("hp", "hp_max", "conditions")} == {key: sheet["state"][key] for key in ("hp", "hp_max", "conditions")}
+        assert now[brann]["gear"] == [{"name": one["name"], "quantity": one["quantity"]} for one in sheet["gear"]]
+    assert set(now) == {brann}, "a player reads their own character, not the GM's guard"
+    assert _run(RPGDiceExtension.people_now(str(table["stranger"].id), asked)) == {}
+    assert _run(RPGDiceExtension.people_now(str(gm.id), [])) == {}
+    with pytest.raises(HTTPException) as crowd:
+        _run(RPGDiceExtension.people_now(str(gm.id), [f"person-{number}" for number in range(101)]))
+    assert crowd.value.status_code == 422
+
+
+def test_people_now_answers_whoever_plays_through_a_seat(server: TestClient) -> None:
+    from zephyrex.extensions.rpg_table.BLL_RPGTable import TableSeatManager
+
+    table = _table(server)
+    guard = _create(server, table["gm"], "person", name="Holt", kind="npc", campaign_id=table["campaign"]["id"])
+    seated = str(table["stranger"].id)
+    opened = _create(server, table["gm"], "table", name="Session", campaign_id=table["campaign"]["id"])
+    seats = TableSeatManager.trusted(server.app.state.model_registry)  # type: ignore[attr-defined]
+    seats.create_row(conversation_id=opened["conversation_id"], person_id=guard["id"], name="Holt", avatar=None, controller_id=seated)
+    assert set(_run(RPGDiceExtension.people_now(seated, [guard["id"], table["brann"]["id"]]))) == {guard["id"]}
+
+
+def test_people_now_takes_no_more_reads_for_more_people(server: TestClient) -> None:
+    table = _table(server)
+    gm, campaign = table["gm"], table["campaign"]["id"]
+    hit_points = _template(server, gm, table["campaign"]["game_system_id"], "hit-points")
+    crowd = [table["brann"]["id"]]
+    for number in range(5):
+        one = _create(server, gm, "person", name=f"Guard {number}", kind="npc", campaign_id=campaign)
+        _create(server, gm, "person_trait", person_id=one["id"], trait_id=hit_points, value=11)
+        crowd.append(one["id"])
+
+    def reads(people: list[str]) -> int:
+        statements: list[str] = []
+
+        def seen(conn: Any, cursor: Any, statement: str, *rest: Any) -> None:
+            statements.append(statement)
+
+        event.listen(Engine, "before_cursor_execute", seen)
+        try:
+            assert len(_run(RPGDiceExtension.people_now(str(gm.id), people))) == len(people)
+        finally:
+            event.remove(Engine, "before_cursor_execute", seen)
+        return len(statements)
+
+    reads(crowd)  # whatever a first call caches
+    assert 0 < reads(crowd) <= reads(crowd[:1])

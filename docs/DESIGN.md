@@ -482,7 +482,8 @@ their combatants placed.
 - **It depends on the wiki** for locations, maps, persons, items and campaigns.
 - **The AI product calls these as tools,** under the caller's ACL. Built (2026-11-21):
   - `roll`, `check`, `test` (a test under the campaign's rules pack; `specialisation` for a
-    specialist skill), `test_options` (what a tray offers, with `has_sheet`), `character_sheet`;
+    specialist skill), `test_options` (what a tray offers, with `has_sheet`), `character_sheet`,
+    `people_now(person_ids)` (several characters' hit points, conditions and gear in one read);
   - `roll_to_table(table_conversation_id, person_id, name|formula, …)`: a decided roll for a
     seated character, rolled here and posted as their seat's out-of-character line;
   - `scene_snapshot(scene, token)`, `scene_tokens(scene)` (who is on a scene; hidden tokens only

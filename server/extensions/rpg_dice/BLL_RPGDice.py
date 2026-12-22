@@ -68,6 +68,8 @@ _SYSTEM_RANDOM = secrets.SystemRandom()
 _STAT_REFERENCE = re.compile(r"@([A-Za-z_][A-Za-z0-9_]*)")
 _NOT_A_WORD = re.compile(r"[^a-z0-9]+")
 MAX_QUALIFIERS = 20
+# As many people as the wiki's items_carried answers for in one call.
+MAX_PEOPLE_NOW = 100
 # Where an item is worn or wielded: a location of these kinds bound to the character.
 WORN_LOCATION_KINDS = frozenset({"equipment_slot", "body_part"})
 
@@ -567,6 +569,20 @@ class SheetOut(PlainModel):
     inspiration: Optional[InspirationOut] = Field(None, description="The character's inspiration under the pack's rule; none where it has none")
 
 
+class GearNow(PlainModel):
+    name: Optional[str]
+    quantity: int = 1
+
+
+class PersonNowOut(PlainModel):
+    """A character's present state in brief (people_now)."""
+
+    hp: Optional[int] = Field(None, description="Hit points now; none without any on record")
+    hp_max: Optional[int] = None
+    conditions: list[str] = Field(default_factory=list)
+    gear: list[GearNow] = Field(default_factory=list)
+
+
 class SheetResultEnvelope(PlainModel):
     sheet: SheetOut
 
@@ -875,6 +891,74 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
                 found.add(str(seat.controller_id))
         return found
 
+    def _runs(self, campaign: Any) -> bool:
+        """Whether the requester is the campaign's GM: its owner (user_id) or, for a campaign created
+        without one (an import), its creator; or the server."""
+        return str(self.requester.id) in {
+            str(owner) for owner in (campaign.user_id, getattr(campaign, "created_by_user_id", None)) if owner
+        } | {str(env("ROOT_ID")), str(env("SYSTEM_ID"))}
+
+    def _by_id(self, manager: type[Any], ids: Any) -> dict[str, Any]:
+        """Records by id, read as the system in one list; one that isn't there is absent."""
+        from zephyrex.logic.AbstractLogicManager.models import FieldComparison
+
+        wanted = sorted({str(one) for one in ids if one})
+        if not wanted:
+            return {}
+        reader = self._trusted(manager)
+        rows = reader.list(filters=[FieldComparison(reader.Model, "id", "in", wanted)]) or []
+        return {str(row.id): row for row in rows if getattr(row, "deleted_at", None) is None}
+
+    def _characters(self, person_ids: list[str]) -> list[tuple[Any, Any]]:
+        """Those of ``person_ids`` that _character would answer, each with their campaign, under the
+        same rule; the rest (another's, unknown, in no campaign) are left out. A few lists in all,
+        however many people."""
+        people = self._by_id(PersonManager, person_ids)
+        campaigns = self._by_id(CampaignManager, (getattr(one, "campaign_id", None) for one in people.values()))
+        runs = {campaign_id: self._runs(campaign) for campaign_id, campaign in campaigns.items()}
+        requester = str(self.requester.id)
+        placed = {key: one for key, one in people.items() if str(getattr(one, "campaign_id", None) or "") in campaigns}
+        allowed = {key for key, one in placed.items() if runs[str(one.campaign_id)] or str(getattr(one, "user_id", None) or "") == requester}
+        others = sorted(set(placed) - allowed)
+        if others:
+            try:
+                from zephyrex.extensions.rpg_table.BLL_RPGTable import TableSeatManager  # type: ignore[import-not-found]
+            except ImportError:
+                pass  # no rpg_table: nobody plays through a seat
+            else:
+                from zephyrex.logic.AbstractLogicManager.models import FieldComparison
+
+                seats = self._trusted(TableSeatManager)
+                for seat in seats.list(filters=[FieldComparison(seats.Model, "person_id", "in", others)], controller_id=requester) or []:
+                    allowed.add(str(seat.person_id))
+        return [(one, campaigns[str(one.campaign_id)]) for key, one in placed.items() if key in allowed]
+
+    def people_now(self, person_ids: list[str]) -> dict[str, PersonNowOut]:
+        """Several characters' present state, by person id: hit points, conditions and gear, as each
+        one's sheet_for has them. Read together, not a sheet each (Zephyrex RPG, 2026-12-22: 1.0 to
+        2.9 s a story request on dev)."""
+        wanted = sorted({str(one).strip() for one in person_ids if str(one).strip()})
+        if len(wanted) > MAX_PEOPLE_NOW:
+            raise HTTPException(status_code=422, detail={"message": f"At most {MAX_PEOPLE_NOW} people"})
+        found = self._characters(wanted)
+        if not found:
+            return {}
+        systems = {str(campaign.id): self.system_id_of(campaign) for campaign in {str(one.id): one for _, one in found}.values()}
+        try:
+            from zephyrex.extensions.rpg_combat.Recovery import hit_points_and_conditions  # type: ignore[import-not-found]
+        except ImportError:
+            states: dict[str, dict[str, Any]] = {}  # no rpg_combat: no lasting state to show
+        else:
+            states = hit_points_and_conditions(self.model_registry, {str(person.id): systems[str(campaign.id)] for person, campaign in found})
+        gear = self._gear_of([str(person.id) for person, _ in found])
+        return {
+            str(person.id): PersonNowOut(
+                **states.get(str(person.id), {}),
+                gear=[GearNow(name=one.name, quantity=one.quantity) for one in gear.get(str(person.id), [])],
+            )
+            for person, _ in found
+        }
+
     def _character(self, person_id: str) -> tuple[Any, Any, bool]:
         """The character, their campaign, and whether the requester is its GM. Only the campaign's
         GM and the character's player (their own, or their seat's) get past; anyone else gets the same answer as a
@@ -883,10 +967,7 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         requester = str(self.requester.id)
         campaign_id = getattr(person, "campaign_id", None)
         campaign = None if campaign_id is None else self._get(CampaignManager, "CampaignModel", campaign_id)
-        # The campaign's owner (user_id) or, for a campaign created without one (an import), its creator.
-        gm = campaign is not None and requester in {
-            str(owner) for owner in (campaign.user_id, getattr(campaign, "created_by_user_id", None)) if owner
-        } | {str(env("ROOT_ID")), str(env("SYSTEM_ID"))}
+        gm = campaign is not None and self._runs(campaign)
         if not gm and requester not in self._players_of(person):
             raise _not_found("PersonModel")
         if campaign is None:
@@ -1064,14 +1145,13 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         person, campaign, gm = self._character(body.person_id)
         system_id = self.system_id_of(campaign)
         system = None if system_id is None else self._get(GameSystemManager, "GameSystemModel", system_id)
-        traits = self._trusted(TraitManager)
         sections: dict[str, list[SheetEntry]] = {"characteristics": [], "skills": [], "resources": [], "origins": [], "abilities": []}
-        for row in self._trusted(PersonTraitManager).list(person_id=person.id):
-            if not _live(row) or row.trait_id is None:
-                continue
-            try:
-                trait = traits.get(id=row.trait_id)
-            except HTTPException:
+        rows = [row for row in self._trusted(PersonTraitManager).list(person_id=person.id) if _live(row) and row.trait_id is not None]
+        # The sheet's traits in one list, not a read each (10 to 29 of them).
+        traits = self._by_id(TraitManager, (row.trait_id for row in rows))
+        for row in rows:
+            trait = traits.get(str(row.trait_id))
+            if trait is None:
                 continue
             if not gm and getattr(trait, "campaign_id", None) is not None and not self._readable(TraitManager, trait.id):
                 continue
@@ -1119,21 +1199,32 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
         )
 
     def _gear(self, person_id: str) -> list[SheetItem]:
-        """What the character carries: the wiki's items_carried (its carry rows, and gear owned that
-        lies nowhere), else, on a wiki without it, the instances they own."""
+        """What the character carries (_gear_of)."""
+        return self._gear_of([str(person_id)]).get(str(person_id), [])
+
+    def _gear_of(self, person_ids: list[str]) -> dict[str, list[SheetItem]]:
+        """What each character carries: the wiki's items_carried (its carry rows, and gear owned that
+        lies nowhere), asked once for all, else, on a wiki without it, the instances they own."""
         from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
 
         call = loaded_ability(self.model_registry, "rpg_core", "items_carried")
         if call is not None:
-            answer = call(self.model_registry, str(env("SYSTEM_ID")), person_ids=[str(person_id)])
+            answer = call(self.model_registry, str(env("SYSTEM_ID")), person_ids=person_ids)
             if hasattr(answer, "__await__"):
                 from zephyrex.logic.AbstractLogicManager.manager import _cache_sync_run
 
                 answer = _cache_sync_run(answer)
-            return [
-                SheetItem(id=str(one["item_instance_id"]), item_id=one.get("item_id"), name=one.get("name") or None, quantity=int(one.get("quantity") or 1))
-                for one in ((answer or {}).get("items") or {}).get(str(person_id), [])
-            ]
+            return {
+                str(person_id): [
+                    SheetItem(id=str(one["item_instance_id"]), item_id=one.get("item_id"), name=one.get("name") or None, quantity=int(one.get("quantity") or 1))
+                    for one in carried
+                ]
+                for person_id, carried in ((answer or {}).get("items") or {}).items()
+            }
+        return {person_id: self._gear_owned(person_id) for person_id in person_ids}
+
+    def _gear_owned(self, person_id: str) -> list[SheetItem]:
+        """The item instances a character owns (a wiki without items_carried)."""
         items = self._trusted(ItemManager)
         gear = []
         for instance in self._trusted(ItemInstanceManager).list(owner_person_id=person_id):

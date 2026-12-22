@@ -169,6 +169,16 @@ class RPGDiceExtension(AbstractStaticExtension):
         return cls.dice(requester_id).sheet_for(SheetRequest(person_id=person_id)).model_dump()
 
     @classmethod
+    @ability("people_now")
+    @off_loop
+    def people_now(cls, requester_id: str, person_ids: list[str]) -> dict[str, Any]:
+        """Several characters' present state in one read (at most 100): {person_id: {hp, hp_max,
+        conditions, gear: [{name, quantity}]}}, each as character_sheet has it; hp and hp_max are
+        null with no hit points on record. Under character_sheet's rule (the campaign's GM or the
+        character's own player); a person the requester can't read, or in no campaign, is left out."""
+        return {key: one.model_dump() for key, one in cls.dice(requester_id).people_now(person_ids).items()}
+
+    @classmethod
     @ability("grant_inspiration")
     @off_loop
     def grant_inspiration(cls, requester_id: str, person_id: str, reason: Optional[str] = None) -> dict[str, Any]:

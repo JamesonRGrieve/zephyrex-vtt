@@ -79,16 +79,15 @@ class Recovery:
 
     def sheet(self, person_id: str) -> tuple[dict[str, float], dict[str, float], list[str]]:
         """The character's characteristics and resources by slug, and its classes' names."""
-        traits = self._trusted(TraitManager)
         scores: dict[str, float] = {}
         resources: dict[str, float] = {}
         classes: list[str] = []
-        for value in self._trusted(PersonTraitManager).list(person_id=person_id):
-            try:
-                trait = traits.get(id=value.trait_id)
-            except HTTPException:
-                continue
-            if getattr(trait, "deleted_at", None) is not None or not trait.slug:
+        values = self._trusted(PersonTraitManager).list(person_id=person_id) or []
+        # The sheet's traits in one list, not a read each.
+        traits = self.dice._by_id(TraitManager, (value.trait_id for value in values))
+        for value in values:
+            trait = traits.get(str(value.trait_id))
+            if trait is None or not trait.slug:
                 continue
             if self.system_id is not None and str(getattr(trait, "game_system_id", "") or "") not in ("", self.system_id):
                 continue
@@ -388,6 +387,42 @@ class Recovery:
             "left": int(spent["left"]) if "left" in spent else int(held.get("quantity") or 1),
             **state,
         }
+
+
+def hit_points_and_conditions(model_registry: Any, system_of: dict[str, Optional[str]]) -> dict[str, dict[str, Any]]:
+    """Several characters' {hp, hp_max, conditions}, each as Recovery.state has them, in three lists
+    however many they are. ``system_of``: each person's campaign's game system id. The caller has
+    checked who may read them."""
+    from zephyrex.extensions.rpg_combat.BLL_RPGCombat import CharacterStateManager
+    from zephyrex.logic.AbstractLogicManager.models import FieldComparison
+
+    if not system_of:
+        return {}
+
+    def of_people(manager: Any) -> list[Any]:
+        return manager.list(filters=[FieldComparison(manager.Model, "person_id", "in", sorted(system_of))]) or []
+
+    values = [one for one in of_people(PersonTraitManager.trusted(model_registry)) if one.trait_id is not None and one.value is not None]
+    traits = TraitManager.trusted(model_registry)
+    ids = sorted({str(one.trait_id) for one in values})
+    named = traits.list(filters=[FieldComparison(traits.Model, "id", "in", ids)], kind="resource", slug="hit-points") if ids else []
+    # Each hit-points trait's game system ("" for none: any campaign's).
+    system_by_trait = {str(one.id): str(getattr(one, "game_system_id", "") or "") for one in named or [] if getattr(one, "deleted_at", None) is None}
+    most: dict[str, int] = {}
+    for one in values:
+        person_id, trait_id = str(one.person_id), str(one.trait_id)
+        system_id = system_of[person_id]
+        if trait_id in system_by_trait and (system_id is None or system_by_trait[trait_id] in ("", str(system_id))):
+            most[person_id] = int(one.value)
+    rows: dict[str, Any] = {}
+    for row in of_people(CharacterStateManager.trusted(model_registry)):
+        rows.setdefault(str(row.person_id), row)
+    found: dict[str, dict[str, Any]] = {}
+    for person_id in system_of:
+        row, hp_max = rows.get(person_id), most.get(person_id)
+        hp = getattr(row, "hp", None)
+        found[person_id] = {"hp": hp_max if hp is None else int(hp), "hp_max": hp_max, "conditions": Recovery.conditions(row)}
+    return found
 
 
 def recovery_for(model_registry: Any, requester_id: str, campaign_id: str, draw: Draw = live_draw) -> Recovery:
