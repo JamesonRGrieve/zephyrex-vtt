@@ -197,7 +197,7 @@ def test_people_now_reads_several_as_their_sheets_do(server: TestClient) -> None
     guard = _create(server, gm, "person", name="Holt", kind="npc", campaign_id=campaign)
     drifter = _create(server, gm, "person", name="Nobody's", kind="npc")
     other = _table(server)["brann"]["id"]
-    rope = _create(server, gm, "item", name="Rope", kind="gear", campaign_id=campaign)
+    rope = _create(server, gm, "item", name="Rope", kind="misc", campaign_id=campaign)
     _create(server, gm, "item_instance", item_id=rope["id"], owner_person_id=brann, quantity=2)
     asked = [brann, guard["id"], drifter["id"], other, "no-such-person", brann]
 

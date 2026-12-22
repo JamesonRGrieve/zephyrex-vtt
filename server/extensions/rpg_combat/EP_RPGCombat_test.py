@@ -17,7 +17,7 @@ from zephyrex.extensions.rpg_combat.EXT_RPGCombat import RPGCombatExtension
 from zephyrex.extensions.rpg_dice.EXT_RPGDice import RPGDiceExtension
 from zephyrex.testing.factories import create_user
 
-from test_support import percentile_system
+from test_support import no_template, percentile_system
 from vtt_app import create
 
 
@@ -43,20 +43,7 @@ def _template(server: TestClient, user: Any, system_id: str, slug: str) -> str:
     assert response.status_code == 200, response.text
     found = response.json()["traits"]
     if not found:
-        # Flaky in full runs only (lq11, lq14; no single module before it reproduces it, lr1): say what
-        # the database holds, so the next occurrence names the cause.
-        from zephyrex.extensions.rpg_systems.BLL_RPGSystems import GameSystemManager
-        from zephyrex.extensions.rpg_traits.BLL_RPGTraits import TraitManager
-        from zephyrex.lib.Environment import env
-
-        registry = server.app.state.model_registry  # type: ignore[attr-defined]
-        systems = GameSystemManager(requester_id=env("ROOT_ID"), model_registry=registry).list(slug="percentile-test")
-        rows = TraitManager(requester_id=env("ROOT_ID"), model_registry=registry).list(slug=slug)
-        raise AssertionError(
-            f"no {slug!r} template for {user.id} in {system_id}; systems "
-            f"{[(one.id, one.deleted_at, one.setting_id) for one in systems]}; {slug} rows "
-            f"{[(one.id, one.game_system_id, one.campaign_id, one.deleted_at, one.created_by_user_id) for one in rows]}"
-        )
+        raise AssertionError(no_template(server, user, system_id, slug))
     return str(found[0]["id"])
 
 
