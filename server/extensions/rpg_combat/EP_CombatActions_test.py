@@ -517,6 +517,34 @@ def test_a_side_that_loses_half_its_number_may_break_and_end_the_fight(server: T
         check()
 
 
+def test_an_animated_armor_never_loses_its_nerve(server: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Zephyrex RPG, 2026-12-22 (The Masquerade Job): The Iron Steward, an animated suit of armour,
+    failed the save and turned neutral. Its block can't be frightened, so it isn't tested; the guard is."""
+    from zephyrex.extensions.rpg_combat import BLL_RPGCombat
+
+    gm = create_user(server)
+    g = str(gm.id)
+    systems = {one["slug"]: one for one in _run(RPGSystemsExtension.game_systems(g))}
+    campaign = _create(server, gm, "campaign", name="The Masquerade", user_id=gm.id, game_system_id=systems["srd-5e"]["id"])
+    wren = _create(server, gm, "person", name="Wren", kind="pc", campaign_id=campaign["id"])
+    host, garr, steward = [
+        _create(server, gm, "person", name=name, kind="npc", campaign_id=campaign["id"])["id"] for name in ("Host", "Garr", "The Iron Steward")
+    ]
+    for person_id, block in ((host, "guard"), (garr, "guard"), (steward, "Animated Armor")):
+        _run(RPGBuilderExtension.npc_sheet(g, person_id, "guest", option_id=block))
+    started = _run(RPGCombatExtension.start_encounter(g, campaign["id"], person_ids=[wren["id"], host, garr, steward]))
+    if started["status"] != "running":
+        _run(RPGCombatExtension.start_combat(g, started["id"]))
+    for one in (host, garr, steward):
+        _run(RPGCombatExtension.set_disposition(g, started["id"], one, disposition="hostile", hostile_to=[wren["id"]]))
+    _run(RPGCombatExtension.defeat_combatant(g, started["id"], host))
+    monkeypatch.setattr(BLL_RPGCombat, "live_draw", lambda sides: 1)
+    found = _run(RPGCombatExtension.check_morale(g, started["id"], host))
+    assert [(one["person_id"], one["cause"], one["held"]) for one in found["checks"]] == [(garr, "leader_lost", False)], found
+    order = _run(RPGCombatExtension.encounter_order(g, started["id"]))
+    assert order["status"] == "running" and {one["person_id"]: one["disposition"] for one in order["combatants"]}[steward] == "hostile"
+
+
 def test_a_lone_foe_beaten_two_to_one_breaks_and_the_fight_ends_in_round_one(server: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     """No one is down, so no one is left hostile at all: the fight still ends when their nerve breaks."""
     from zephyrex.extensions.rpg_combat import BLL_RPGCombat

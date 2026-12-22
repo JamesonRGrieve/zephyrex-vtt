@@ -50,6 +50,21 @@ class RPGDiceExtension(AbstractStaticExtension):
     )
 
     @classmethod
+    def on_start(cls) -> None:
+        """A playthrough started from a scenario keeps which stat block each NPC's sheet was built from
+        (BLL_RPGDice.register_copy)."""
+        from zephyrex.extensions.rpg_dice.BLL_RPGDice import register_copy
+        from zephyrex.lib.Logging import logger
+        from zephyrex.pydantic2.registry import ModelRegistry
+
+        try:
+            registry = ModelRegistry.attached()
+            if registry is not None and not register_copy(registry):
+                logger.warning("rpg_dice: the wiki offers no instantiate hook; stat blocks aren't copied on start")
+        except Exception as error:  # the copy is extra: the app boots without it
+            logger.warning(f"rpg_dice: no copy on instantiate: {error}")
+
+    @classmethod
     @backend_selector
     def backend_for(cls, ability_name: str, arguments: dict[str, Any]) -> Optional[str]:
         """Which backend serves this call (the operator's framework selector, sf 72f51160): the

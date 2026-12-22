@@ -161,6 +161,7 @@
           "intelligence",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The aboleth makes two Tentacle attacks and uses either Consume Memories or Dominate Mind if available.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAboleth0000000"
       },
@@ -203,6 +204,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The adult black dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Melf's Acid Arrow (level 3 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultBlackDrag"
       },
@@ -245,6 +247,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The adult blue dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Shatter.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultBlueDrago"
       },
@@ -288,6 +291,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The adult brass dragon makes three Rend attacks. It can replace one attack with a use of (A) Sleep Breath or (B) Spellcasting to cast Scorching Ray.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultBrassDrag"
       },
@@ -331,6 +335,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The adult bronze dragon makes three Rend attacks. It can replace one attack with a use of (A) Repulsion Breath or (B) Spellcasting to cast Guiding Bolt (level 2 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultBronzeDra"
       },
@@ -374,6 +379,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The adult copper dragon makes three Rend attacks. It can replace one attack with a use of (A) Slowing Breath or (B) Spellcasting to cast Mind Spike (level 4 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultCopperDra"
       },
@@ -418,6 +424,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The adult gold dragon makes three Rend attacks. It can replace one attack with a use of (A) Spellcasting to cast Guiding Bolt (level 2 version) or (B) Weakening Breath.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultGoldDrago"
       },
@@ -461,6 +468,9 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [
+          "poisoned"
+        ],
         "multiattack": "The adult green dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Mind Spike (level 3 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultGreenDrag"
       },
@@ -503,6 +513,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The adult red dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Scorching Ray.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultRedDragon"
       },
@@ -545,6 +556,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The adult silver dragon makes three Rend attacks. It can replace one attack with a use of (A) Paralyzing Breath or (B) Spellcasting to cast Ice Knife.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultSilverDra"
       },
@@ -587,6 +599,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The adult white dragon makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAdultWhiteDrag"
       },
@@ -623,6 +636,16 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "exhaustion",
+          "grappled",
+          "paralyzed",
+          "petrified",
+          "poisoned",
+          "prone",
+          "restrained",
+          "unconscious"
+        ],
         "multiattack": "The air elemental makes two Thunderous Slam attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAirElemental00"
       },
@@ -671,6 +694,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAllosaurus0000"
       },
@@ -712,6 +736,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The ancient black dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Melf's Acid Arrow (level 4 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientBlackDr"
       },
@@ -754,6 +779,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The ancient blue dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Shatter (level 3 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientBlueDra"
       },
@@ -798,6 +824,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The ancient brass dragon makes three Rend attacks. It can replace one attack with a use of (A) Sleep Breath or (B) Spellcasting to cast Scorching Ray (level 3 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientBrassDr"
       },
@@ -841,6 +868,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The ancient bronze dragon makes three Rend. It can replace one attack with a use of (A) Repulsion Breath or (B) Spellcasting to cast Guiding Bolt (level 2 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientBronzeD"
       },
@@ -884,6 +912,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The ancient copper dragon makes three Rend attacks. It can replace one attack with a use of (A) Slowing Breath or (B) Spellcasting to cast Mind Spike (level 5 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientCopperD"
       },
@@ -924,6 +953,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientGoldDra"
       },
@@ -967,6 +997,9 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [
+          "poisoned"
+        ],
         "multiattack": "The ancient green dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Spellcasting (level 5 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientGreenDr"
       },
@@ -1009,6 +1042,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The ancient red dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Spellcasting (level 3 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientRedDrag"
       },
@@ -1052,6 +1086,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The ancient silver dragon makes three Rend attacks. It can replace one attack with a use of (A) Paralyzing Breath or (B) Spellcasting to cast Spellcasting (level 2 version).",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientSilverD"
       },
@@ -1094,6 +1129,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The ancient white dragon makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAncientWhiteDr"
       },
@@ -1129,6 +1165,15 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "deafened",
+          "exhaustion",
+          "frightened",
+          "paralyzed",
+          "petrified",
+          "poisoned"
+        ],
         "multiattack": "The animated armor makes two Slam attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAnimatedArmor0"
       },
@@ -1167,6 +1212,15 @@
         "saves": [
           "dexterity"
         ],
+        "condition_immunities": [
+          "charmed",
+          "deafened",
+          "exhaustion",
+          "frightened",
+          "paralyzed",
+          "petrified",
+          "poisoned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAnimatedFlying"
       },
@@ -1203,6 +1257,15 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "deafened",
+          "exhaustion",
+          "frightened",
+          "paralyzed",
+          "petrified",
+          "poisoned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAnimatedRugOfS"
       },
@@ -1238,6 +1301,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAnkheg00000000"
       },
@@ -1276,6 +1340,7 @@
         "saves": [
           "strength"
         ],
+        "condition_immunities": [],
         "multiattack": "The ankylosaurus makes two Tail attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAnkylosaurus00"
       },
@@ -1329,6 +1394,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The ape makes two Fist attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmApe00000000000"
       },
@@ -1366,6 +1432,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The archelon makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmArchelon000000"
       },
@@ -1409,6 +1476,7 @@
           "intelligence",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The archmage makes four Arcane Burst attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmArchmage000000"
       },
@@ -1472,6 +1540,7 @@
           "dexterity",
           "intelligence"
         ],
+        "condition_immunities": [],
         "multiattack": "The assassin makes three attacks, using Shortsword or Light Crossbow in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAssassin000000"
       },
@@ -1495,6 +1564,7 @@
         "size": "sm",
         "attacks": [],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAwakenedShrub0"
       },
@@ -1531,6 +1601,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAwakenedTree00"
       },
@@ -1566,6 +1637,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAxeBeak0000000"
       },
@@ -1603,6 +1675,9 @@
         "saves": [
           "constitution"
         ],
+        "condition_immunities": [
+          "poisoned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmAzerSentinel00"
       },
@@ -1638,6 +1713,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBaboon00000000"
       },
@@ -1663,6 +1739,7 @@
         "size": "tiny",
         "attacks": [],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBadger00000000"
       },
@@ -1715,6 +1792,11 @@
         "saves": [
           "constitution",
           "wisdom"
+        ],
+        "condition_immunities": [
+          "charmed",
+          "frightened",
+          "poisoned"
         ],
         "multiattack": "The balor makes one Flame Whip attack and one Lightning Blade attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBalor000000000"
@@ -1772,6 +1854,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBandit00000000"
       },
@@ -1834,6 +1917,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The bandit captain makes two attacks, using Scimitar and Pistol in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBanditCaptain0"
       },
@@ -1890,6 +1974,9 @@
           "wisdom",
           "charisma"
         ],
+        "condition_immunities": [
+          "poisoned"
+        ],
         "multiattack": "The barbed devil makes one Claws attack and one Tail attack, or it makes two Hurl Flame attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBarbedDevil000"
       },
@@ -1925,6 +2012,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBasilisk000000"
       },
@@ -1948,6 +2036,7 @@
         "size": "tiny",
         "attacks": [],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBat00000000000"
       },
@@ -2002,6 +2091,10 @@
           "constitution",
           "charisma"
         ],
+        "condition_immunities": [
+          "frightened",
+          "poisoned"
+        ],
         "multiattack": "The bearded devil makes one Beard attack and one Infernal Glaive attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBeardedDevil00"
       },
@@ -2041,6 +2134,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The behir makes one Bite attack and uses Constrict.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBehir000000000"
       },
@@ -2079,6 +2173,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBerserker00000"
       },
@@ -2116,6 +2211,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The black bear makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBlackBear00000"
       },
@@ -2157,6 +2253,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The black dragon wyrmling makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBlackDragonWyr"
       },
@@ -2193,6 +2290,15 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "deafened",
+          "exhaustion",
+          "frightened",
+          "grappled",
+          "prone",
+          "restrained"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBlackPudding00"
       },
@@ -2231,6 +2337,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBlinkDog000000"
       },
@@ -2268,6 +2375,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBloodHawk00000"
       },
@@ -2309,6 +2417,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The blue dragon wyrmling makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBlueDragonWyrm"
       },
@@ -2344,6 +2453,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBoar0000000000"
       },
@@ -2400,6 +2510,9 @@
           "wisdom",
           "charisma"
         ],
+        "condition_immunities": [
+          "poisoned"
+        ],
         "multiattack": "The bone devil makes two Claw attacks and one Infernal Sting attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBoneDevil00000"
       },
@@ -2441,6 +2554,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBrassDragonWyr"
       },
@@ -2482,6 +2596,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The bronze dragon wyrmling makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBronzeDragonWy"
       },
@@ -2530,6 +2645,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The brown bear makes one Bite attack and one Claw attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBrownBear00000"
       },
@@ -2587,6 +2703,7 @@
           "constitution",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The bugbear stalker makes two Javelin or Morningstar attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBugbearStalker"
       },
@@ -2643,6 +2760,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBugbearWarrior"
       },
@@ -2680,6 +2798,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The bulette makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmBulette0000000"
       },
@@ -2717,6 +2836,7 @@
         "saves": [
           "constitution"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCamel000000000"
       },
@@ -2745,6 +2865,7 @@
         "saves": [
           "dexterity"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCat00000000000"
       },
@@ -2805,6 +2926,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The centaur trooper makes two attacks, using Pike or Longbow in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCentaurTrooper"
       },
@@ -2842,6 +2964,9 @@
         "saves": [
           "constitution",
           "wisdom"
+        ],
+        "condition_immunities": [
+          "poisoned"
         ],
         "multiattack": "The chain devil makes two Chain attacks and uses Conjure Infernal Chain.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmChainDevil0000"
@@ -2903,6 +3028,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The chimera makes one Ram attack, one Bite attack, and one Claw attack. It can replace the Claw attack with a use of Fire Breath if available.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmChimera0000000"
       },
@@ -2941,6 +3067,9 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "poisoned"
+        ],
         "multiattack": "The chuul makes 2 Pincer attacks and uses Paralyzing Tentacles.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmChuul000000000"
       },
@@ -2976,6 +3105,14 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "exhaustion",
+          "frightened",
+          "paralyzed",
+          "petrified",
+          "poisoned"
+        ],
         "multiattack": "The clay golem makes two Slam attacks, or it makes three Slam attacks if it used Hasten this turn.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmClayGolem00000"
       },
@@ -3026,6 +3163,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The cloaker makes one Attach attack and two Tail attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCloaker0000000"
       },
@@ -3081,6 +3219,7 @@
           "constitution",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The cloud giant makes two attacks, using Thunderous Mace or Thundercloud in any combination. It can replace one attack with a use of Spellcasting to cast Spellcasting.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCloudGiant0000"
       },
@@ -3117,6 +3256,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCockatrice0000"
       },
@@ -3154,6 +3294,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCommoner000000"
       },
@@ -3192,6 +3333,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmConstrictorSna"
       },
@@ -3233,6 +3375,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCopperDragonWy"
       },
@@ -3271,6 +3414,7 @@
           "constitution",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCouatl00000000"
       },
@@ -3296,6 +3440,7 @@
         "size": "tiny",
         "attacks": [],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCrab0000000000"
       },
@@ -3335,6 +3480,7 @@
         "saves": [
           "constitution"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCrocodile00000"
       },
@@ -3376,6 +3522,7 @@
         "saves": [
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCultist0000000"
       },
@@ -3419,6 +3566,7 @@
         "saves": [
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmCultistFanatic"
       },
@@ -3457,6 +3605,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDarkmantle0000"
       },
@@ -3495,6 +3644,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The death dog makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDeathDog000000"
       },
@@ -3533,6 +3683,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDeer0000000000"
       },
@@ -3574,6 +3725,7 @@
           "wisdom",
           "charisma"
         ],
+        "condition_immunities": [],
         "multiattack": "The deva makes two Holy Mace attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDeva0000000000"
       },
@@ -3612,6 +3764,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDireWolf000000"
       },
@@ -3651,6 +3804,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The djinni makes three attacks, using Storm Blade or Storm Bolt in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDjinni00000000"
       },
@@ -3689,6 +3843,9 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed"
+        ],
         "multiattack": "The doppelganger makes two Slam attacks and uses Unsettling Visage if available.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDoppelganger00"
       },
@@ -3724,6 +3881,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDraftHorse0000"
       },
@@ -3774,6 +3932,7 @@
           "constitution",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The dragon turtle makes three Bite attacks. It can replace one attack with a Tail.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDragonTurtle00"
       },
@@ -3809,6 +3968,9 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "poisoned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDretch00000000"
       },
@@ -3862,6 +4024,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The drider makes three attacks, using Foreleg or Poison Burst in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDrider00000000"
       },
@@ -3902,6 +4065,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The druid makes two attacks, using Vine Staff or Verdant Wisp in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDruid000000000"
       },
@@ -3955,6 +4119,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The dryad makes one Vine Lash or Thorn Burst attack, and it can use Spellcasting to cast Spellcasting.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDryad000000000"
       },
@@ -3993,6 +4158,10 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "exhaustion",
+          "poisoned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmDustMephit0000"
       },
@@ -4030,6 +4199,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmEagle000000000"
       },
@@ -4080,6 +4250,13 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "exhaustion",
+          "paralyzed",
+          "petrified",
+          "poisoned",
+          "unconscious"
+        ],
         "multiattack": "The earth elemental makes two attacks, using Slam or Rock Launch in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmEarthElemental"
       },
@@ -4119,6 +4296,7 @@
           "wisdom",
           "charisma"
         ],
+        "condition_immunities": [],
         "multiattack": "The efreeti makes three attacks, using Heated Blade or Hurl Flame in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmEfreeti0000000"
       },
@@ -4154,6 +4332,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The elephant makes two Gore attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmElephant000000"
       },
@@ -4192,6 +4371,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmElk00000000000"
       },
@@ -4235,6 +4415,9 @@
           "dexterity",
           "constitution",
           "charisma"
+        ],
+        "condition_immunities": [
+          "poisoned"
         ],
         "multiattack": "The erinyes makes three Withering Sword attacks and can use Entangling Rope.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmErinyes0000000"
@@ -4286,6 +4469,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The ettercap makes one Bite attack and one Claw attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmEttercap000000"
       },
@@ -4336,6 +4520,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The ettin makes one Battleaxe attack and one Morningstar attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmEttin000000000"
       },
@@ -4371,6 +4556,16 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "exhaustion",
+          "grappled",
+          "paralyzed",
+          "petrified",
+          "poisoned",
+          "prone",
+          "restrained",
+          "unconscious"
+        ],
         "multiattack": "The fire elemental makes two Burn attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmFireElemental0"
       },
@@ -4430,6 +4625,7 @@
           "constitution",
           "charisma"
         ],
+        "condition_immunities": [],
         "multiattack": "The fire giant makes two attacks, using Flame Sword or Hammer Throw in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmFireGiant00000"
       },
@@ -4465,6 +4661,14 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "exhaustion",
+          "frightened",
+          "paralyzed",
+          "petrified",
+          "poisoned"
+        ],
         "multiattack": "The flesh golem makes two Slam attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmFleshGolem0000"
       },
@@ -4500,6 +4704,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmFlyingSnake000"
       },
@@ -4538,6 +4743,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmFrog0000000000"
       },
@@ -4600,6 +4806,7 @@
           "wisdom",
           "charisma"
         ],
+        "condition_immunities": [],
         "multiattack": "The frost giant makes two attacks, using Frost Axe or Great Bow in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmFrostGiant0000"
       },
@@ -4637,6 +4844,11 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "exhaustion",
+          "petrified",
+          "poisoned"
+        ],
         "multiattack": "The gargoyle makes two Claw attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGargoyle000000"
       },
@@ -4673,6 +4885,14 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "blinded",
+          "charmed",
+          "deafened",
+          "exhaustion",
+          "frightened",
+          "prone"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGelatinousCube"
       },
@@ -4721,6 +4941,11 @@
         "saves": [
           "wisdom"
         ],
+        "condition_immunities": [
+          "charmed",
+          "exhaustion",
+          "poisoned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGhast000000000"
       },
@@ -4756,6 +4981,17 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "exhaustion",
+          "frightened",
+          "grappled",
+          "paralyzed",
+          "petrified",
+          "poisoned",
+          "prone",
+          "restrained"
+        ],
         "multiattack": "The ghost makes two Withering Touch attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGhost000000000"
       },
@@ -4802,6 +5038,11 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "exhaustion",
+          "poisoned"
+        ],
         "multiattack": "The ghoul makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGhoul000000000"
       },
@@ -4842,6 +5083,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The giant ape makes two Fist attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantApe000000"
       },
@@ -4879,6 +5121,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantBadger000"
       },
@@ -4914,6 +5157,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantBat000000"
       },
@@ -4951,6 +5195,7 @@
         "saves": [
           "strength"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantBoar00000"
       },
@@ -4986,6 +5231,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantCentipede"
       },
@@ -5023,6 +5269,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The giant constrictor snake makes one Bite attack and uses Constrict.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantConstrict"
       },
@@ -5060,6 +5307,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantCrab00000"
       },
@@ -5109,6 +5357,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The giant crocodile makes one Bite attack and one Tail attack",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantCrocodile"
       },
@@ -5146,6 +5395,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The giant eagle makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantEagle0000"
       },
@@ -5187,6 +5437,7 @@
           "strength",
           "dexterity"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantElk000000"
       },
@@ -5210,6 +5461,7 @@
         "size": "sm",
         "attacks": [],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantFireBeetl"
       },
@@ -5247,6 +5499,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantFrog00000"
       },
@@ -5287,6 +5540,7 @@
         "saves": [
           "strength"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantGoat00000"
       },
@@ -5324,6 +5578,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantHyena0000"
       },
@@ -5361,6 +5616,7 @@
         "saves": [
           "dexterity"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantLizard000"
       },
@@ -5400,6 +5656,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantOctopus00"
       },
@@ -5440,6 +5697,7 @@
         "saves": [
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantOwl000000"
       },
@@ -5479,6 +5737,7 @@
         "saves": [
           "dexterity"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantRat000000"
       },
@@ -5525,6 +5784,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The giant scorpion makes two Claw attacks and one Sting attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantScorpion0"
       },
@@ -5561,6 +5821,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantSeahorse0"
       },
@@ -5598,6 +5859,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The giant shark makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantShark0000"
       },
@@ -5636,6 +5898,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantSpider000"
       },
@@ -5671,6 +5934,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantToad00000"
       },
@@ -5708,6 +5972,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantVenomousS"
       },
@@ -5746,6 +6011,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantVulture00"
       },
@@ -5781,6 +6047,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantWasp00000"
       },
@@ -5820,6 +6087,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantWeasel000"
       },
@@ -5858,6 +6126,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGiantWolfSpide"
       },
@@ -5893,6 +6162,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGibberingMouth"
       },
@@ -5936,6 +6206,9 @@
           "constitution",
           "wisdom",
           "charisma"
+        ],
+        "condition_immunities": [
+          "poisoned"
         ],
         "multiattack": "The glabrezu makes two Pincer attacks and uses Pummel or Spellcasting.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGlabrezu000000"
@@ -5986,6 +6259,7 @@
           "constitution",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The gladiator makes three Spear attacks. It can replace one attack with a use of Shield Bash.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGladiator00000"
       },
@@ -6039,6 +6313,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGnollWarrior00"
       },
@@ -6079,6 +6354,7 @@
         "saves": [
           "strength"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGoat0000000000"
       },
@@ -6136,6 +6412,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The goblin boss makes two attacks, using Scimitar or Shortbow in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGoblinBoss0000"
       },
@@ -6180,6 +6457,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGoblinMinion00"
       },
@@ -6237,6 +6515,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGoblinWarrior0"
       },
@@ -6278,6 +6557,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The gold dragon wyrmling makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGoldDragonWyrm"
       },
@@ -6315,6 +6595,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGorgon00000000"
       },
@@ -6353,6 +6634,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGrayOoze000000"
       },
@@ -6394,6 +6676,9 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [
+          "poisoned"
+        ],
         "multiattack": "The green dragon wyrmling makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGreenDragonWyr"
       },
@@ -6434,6 +6719,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The green hag makes two Claw attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGreenHag000000"
       },
@@ -6483,6 +6769,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The grick makes one Beak attack and one Tentacles attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGrick000000000"
       },
@@ -6520,6 +6807,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The griffon makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGriffon0000000"
       },
@@ -6559,6 +6847,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGrimlock000000"
       },
@@ -6602,6 +6891,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGuard000000000"
       },
@@ -6656,6 +6946,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The guard captain makes two attacks, using Javelin or Longsword in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGuardCaptain00"
       },
@@ -6701,6 +6992,12 @@
           "wisdom",
           "charisma"
         ],
+        "condition_immunities": [
+          "charmed",
+          "paralyzed",
+          "poisoned",
+          "restrained"
+        ],
         "multiattack": "The guardian naga makes two Bite attacks. It can replace any attack with a use of Poisonous Spittle.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmGuardianNaga00"
       },
@@ -6744,6 +7041,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The half-dragon makes two Claw attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHalfdragon0000"
       },
@@ -6779,6 +7077,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHarpy000000000"
       },
@@ -6804,6 +7103,7 @@
         "size": "tiny",
         "attacks": [],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHawk0000000000"
       },
@@ -6841,6 +7141,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The hell hound makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHellHound00000"
       },
@@ -6879,6 +7180,9 @@
           "strength",
           "constitution",
           "wisdom"
+        ],
+        "condition_immunities": [
+          "poisoned"
         ],
         "multiattack": "The hezrou makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHezrou00000000"
@@ -6933,6 +7237,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The hill giant makes two attacks, using Tree Club or Trash Lob in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHillGiant00000"
       },
@@ -6970,6 +7275,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The hippogriff makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHippogriff0000"
       },
@@ -7009,6 +7315,7 @@
         "saves": [
           "strength"
         ],
+        "condition_immunities": [],
         "multiattack": "The hippopotamus makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHippopotamus00"
       },
@@ -7065,6 +7372,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The hobgoblin captain makes two attacks, using Greatsword or Longbow in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHobgoblinCapta"
       },
@@ -7118,6 +7426,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHobgoblinWarri"
       },
@@ -7143,6 +7452,10 @@
         "saves": [
           "wisdom",
           "charisma"
+        ],
+        "condition_immunities": [
+          "charmed",
+          "poisoned"
         ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHomunculus0000"
@@ -7199,6 +7512,9 @@
           "wisdom",
           "charisma"
         ],
+        "condition_immunities": [
+          "poisoned"
+        ],
         "multiattack": "The horned devil makes three attacks, using Searing Fork or Hurl Flame in any combination. It can replace one attack with a use of Infernal Tail.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHornedDevil000"
       },
@@ -7236,6 +7552,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHunterShark000"
       },
@@ -7274,6 +7591,14 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "blinded",
+          "charmed",
+          "deafened",
+          "frightened",
+          "stunned",
+          "unconscious"
+        ],
         "multiattack": "The hydra makes as many Bite attacks as it has heads.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHydra000000000"
       },
@@ -7311,6 +7636,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmHyena000000000"
       },
@@ -7370,6 +7696,9 @@
           "wisdom",
           "charisma"
         ],
+        "condition_immunities": [
+          "poisoned"
+        ],
         "multiattack": "The ice devil makes three Ice Spear attacks. It can replace one attack with a Tail attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmIceDevil000000"
       },
@@ -7408,6 +7737,10 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "exhaustion",
+          "poisoned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmIceMephit00000"
       },
@@ -7447,6 +7780,9 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "poisoned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmImp00000000000"
       },
@@ -7489,6 +7825,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The incubus makes two Restless Touch attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmIncubus0000000"
       },
@@ -7527,6 +7864,16 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "exhaustion",
+          "grappled",
+          "paralyzed",
+          "petrified",
+          "poisoned",
+          "prone",
+          "restrained",
+          "unconscious"
+        ],
         "multiattack": "The invisible stalker makes three Wind Swipe attacks. It can replace one attack with a use of Vortex.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmInvisibleStalk"
       },
@@ -7563,6 +7910,14 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "exhaustion",
+          "frightened",
+          "paralyzed",
+          "petrified",
+          "poisoned"
+        ],
         "multiattack": "The iron golem makes two attack, using Bladed Arm or Fiery Bolt in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmIronGolem00000"
       },
@@ -7601,6 +7956,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmJackal00000000"
       },
@@ -7639,6 +7995,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmKillerWhale000"
       },
@@ -7699,6 +8056,7 @@
           "constitution",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The knight makes two attacks, using Greatsword or Heavy Crossbow in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmKnight00000000"
       },
@@ -7741,6 +8099,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmKoboldWarrior0"
       },
@@ -7785,6 +8144,12 @@
           "constitution",
           "wisdom"
         ],
+        "condition_immunities": [
+          "frightened",
+          "grappled",
+          "paralyzed",
+          "restrained"
+        ],
         "multiattack": "The kraken makes two Tentacle attacks and uses Fling, Lightning Strike, or Swallow.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmKraken00000000"
       },
@@ -7824,6 +8189,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The lamia makes two Claw attacks. It can replace one attack with a use of Corrupting Touch.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmLamia000000000"
       },
@@ -7860,6 +8226,11 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "frightened",
+          "poisoned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmLemure00000000"
       },
@@ -7918,6 +8289,13 @@
           "intelligence",
           "wisdom"
         ],
+        "condition_immunities": [
+          "charmed",
+          "exhaustion",
+          "frightened",
+          "paralyzed",
+          "poisoned"
+        ],
         "multiattack": "The lich makes three attacks, using Eldritch Burst or Paralyzing Touch in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmLich0000000000"
       },
@@ -7956,6 +8334,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The lion makes two Rend attacks. It can replace one attack with a use of Roar.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmLion0000000000"
       },
@@ -7991,6 +8370,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmLizard00000000"
       },
@@ -8034,6 +8414,7 @@
           "intelligence",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The mage makes three Arcane Burst attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMage0000000000"
       },
@@ -8071,6 +8452,10 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "exhaustion",
+          "poisoned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMagmaMephit000"
       },
@@ -8107,6 +8492,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMagmin00000000"
       },
@@ -8146,6 +8532,7 @@
           "strength",
           "constitution"
         ],
+        "condition_immunities": [],
         "multiattack": "The mammoth makes two Gore attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMammoth0000000"
       },
@@ -8195,6 +8582,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The manticore makes three attacks, using Rend or Tail Spike in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmManticore00000"
       },
@@ -8239,6 +8627,9 @@
           "wisdom",
           "charisma"
         ],
+        "condition_immunities": [
+          "poisoned"
+        ],
         "multiattack": "The marilith makes six Pact Blade attacks and uses Constrict.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMarilith000000"
       },
@@ -8278,6 +8669,7 @@
         "saves": [
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMastiff0000000"
       },
@@ -8345,6 +8737,7 @@
         "saves": [
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The medusa makes two Claw attacks and one Snake Hair attack, or it makes three Poison Ray attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMedusa00000000"
       },
@@ -8383,6 +8776,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMerfolkSkirmis"
       },
@@ -8443,6 +8837,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The merrow makes two attacks, using Bite, Claw, or Harpoon in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMerrow00000000"
       },
@@ -8492,6 +8887,9 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "prone"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMimic000000000"
       },
@@ -8545,6 +8943,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMinotaurOfBaph"
       },
@@ -8591,6 +8990,10 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "exhaustion",
+          "poisoned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMinotaurSkelet"
       },
@@ -8628,6 +9031,7 @@
         "saves": [
           "strength"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMule0000000000"
       },
@@ -8665,6 +9069,13 @@
         ],
         "saves": [
           "wisdom"
+        ],
+        "condition_immunities": [
+          "charmed",
+          "exhaustion",
+          "frightened",
+          "paralyzed",
+          "poisoned"
         ],
         "multiattack": "The mummy makes two Rotting Fist attacks and uses Dreadful Glare.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMummy000000000"
@@ -8723,6 +9134,13 @@
           "intelligence",
           "wisdom"
         ],
+        "condition_immunities": [
+          "charmed",
+          "exhaustion",
+          "frightened",
+          "paralyzed",
+          "poisoned"
+        ],
         "multiattack": "The mummy lord makes one Rotting Fist or Channel Negative Energy attack, and it uses Dreadful Glare.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmMummyLord00000"
       },
@@ -8764,6 +9182,10 @@
           "wisdom",
           "charisma"
         ],
+        "condition_immunities": [
+          "frightened",
+          "poisoned"
+        ],
         "multiattack": "The nalfeshnee makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmNalfeshnee0000"
       },
@@ -8804,6 +9226,9 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed"
+        ],
         "multiattack": "The night hag makes two Claw attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmNightHag000000"
       },
@@ -8839,6 +9264,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmNightmare00000"
       },
@@ -8880,6 +9306,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmNoble000000000"
       },
@@ -8916,6 +9343,15 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "deafened",
+          "exhaustion",
+          "frightened",
+          "grappled",
+          "prone",
+          "restrained"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmOchreJelly0000"
       },
@@ -8942,6 +9378,7 @@
         "size": "sm",
         "attacks": [],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmOctopus0000000"
       },
@@ -8995,6 +9432,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmOgre0000000000"
       },
@@ -9032,6 +9470,10 @@
         "saves": [
           "intelligence",
           "wisdom"
+        ],
+        "condition_immunities": [
+          "exhaustion",
+          "poisoned"
         ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmOgreZombie0000"
@@ -9092,6 +9534,7 @@
           "wisdom",
           "charisma"
         ],
+        "condition_immunities": [],
         "multiattack": "The oni makes two Claw or Nightmare Ray attacks. It can replace one attack with a use of Spellcasting.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmOni00000000000"
       },
@@ -9141,6 +9584,7 @@
         "saves": [
           "constitution"
         ],
+        "condition_immunities": [],
         "multiattack": "The otyugh makes one Bite attack and two Tentacle attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmOtyugh00000000"
       },
@@ -9167,6 +9611,7 @@
         "size": "tiny",
         "attacks": [],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmOwl00000000000"
       },
@@ -9204,6 +9649,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The owlbear makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmOwlbear0000000"
       },
@@ -9242,6 +9688,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPanther0000000"
       },
@@ -9284,6 +9731,7 @@
           "wisdom",
           "charisma"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPegasus0000000"
       },
@@ -9321,6 +9769,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The phase spider makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPhaseSpider000"
       },
@@ -9356,6 +9805,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPiranha0000000"
       },
@@ -9401,6 +9851,7 @@
           "dexterity",
           "charisma"
         ],
+        "condition_immunities": [],
         "multiattack": "The pirate makes two Dagger attacks. It can replace one attack with a use of Enthralling Panache.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPirate00000000"
       },
@@ -9463,6 +9914,7 @@
           "wisdom",
           "charisma"
         ],
+        "condition_immunities": [],
         "multiattack": "The pirate captain makes three attacks, using Rapier or Pistol in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPirateCaptain0"
       },
@@ -9527,6 +9979,9 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [
+          "poisoned"
+        ],
         "multiattack": "The pit fiend makes one Bite attack, two Devilish Claw attacks, and one Fiery Mace attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPitFiend000000"
       },
@@ -9569,6 +10024,7 @@
           "wisdom",
           "charisma"
         ],
+        "condition_immunities": [],
         "multiattack": "The planetar makes three Radiant Sword attacks or uses Holy Burst twice.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPlanetar000000"
       },
@@ -9607,6 +10063,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPlesiosaurus00"
       },
@@ -9645,6 +10102,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The polar bear makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPolarBear00000"
       },
@@ -9682,6 +10140,7 @@
         "saves": [
           "strength"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPony0000000000"
       },
@@ -9735,6 +10194,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The priest makes two attacks, using Mace or Radiant Flame in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPriest00000000"
       },
@@ -9787,6 +10247,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPriestAcolyte0"
       },
@@ -9825,6 +10286,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The pseudodragon makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPseudodragon00"
       },
@@ -9862,6 +10324,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPteranodon0000"
       },
@@ -9913,6 +10376,7 @@
           "constitution",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The purple worm makes one Bite attack and one Tail Stinger attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmPurpleWorm0000"
       },
@@ -9950,6 +10414,9 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "poisoned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmQuasit00000000"
       },
@@ -9990,6 +10457,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The rakshasa makes three Cursed Touch attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRakshasa000000"
       },
@@ -10015,6 +10483,7 @@
         "size": "tiny",
         "attacks": [],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRat00000000000"
       },
@@ -10040,6 +10509,7 @@
         "size": "tiny",
         "attacks": [],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRaven000000000"
       },
@@ -10081,6 +10551,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The red dragon wyrmling makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRedDragonWyrml"
       },
@@ -10118,6 +10589,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmReefShark00000"
       },
@@ -10154,6 +10626,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRemorhaz000000"
       },
@@ -10189,6 +10662,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRhinoceros0000"
       },
@@ -10224,6 +10698,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRidingHorse000"
       },
@@ -10276,6 +10751,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The roc makes two Beak attacks. It can replace one attack with a Talons attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRoc00000000000"
       },
@@ -10314,6 +10790,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The roper makes two Tentacle attacks, uses Reel, and makes two Bite attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRoper000000000"
       },
@@ -10349,6 +10826,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The rust monster makes one Bite attack and uses Antennae twice.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmRustMonster000"
       },
@@ -10390,6 +10868,7 @@
           "strength",
           "dexterity"
         ],
+        "condition_immunities": [],
         "multiattack": "The saber-toothed tiger makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSabertoothedTi"
       },
@@ -10427,6 +10906,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The sahuagin warrior makes two Claw attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSahuaginWarrio"
       },
@@ -10465,6 +10945,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The salamander makes two Flame Spear attacks. It can replace one attack with a use of Constrict.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSalamander0000"
       },
@@ -10504,6 +10985,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSatyr000000000"
       },
@@ -10527,6 +11009,7 @@
         "size": "tiny",
         "attacks": [],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmScorpion000000"
       },
@@ -10588,6 +11071,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The scout makes two attacks, using Shortsword and Longbow in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmScout000000000"
       },
@@ -10623,6 +11107,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSeaHag00000000"
       },
@@ -10649,6 +11134,7 @@
         "size": "tiny",
         "attacks": [],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSeahorse000000"
       },
@@ -10687,6 +11173,17 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "exhaustion",
+          "frightened",
+          "grappled",
+          "paralyzed",
+          "petrified",
+          "poisoned",
+          "prone",
+          "restrained",
+          "unconscious"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmShadow00000000"
       },
@@ -10723,6 +11220,10 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "deafened",
+          "exhaustion"
+        ],
         "multiattack": "The shambling mound makes three Charged Tendril attacks. It can replace one attack with a use of Engulf.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmShamblingMound"
       },
@@ -10759,6 +11260,14 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "exhaustion",
+          "frightened",
+          "paralyzed",
+          "petrified",
+          "poisoned"
+        ],
         "multiattack": "The shield guardian makes two Fist attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmShieldGuardian"
       },
@@ -10782,6 +11291,7 @@
         "size": "med",
         "attacks": [],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmShriekerFungus"
       },
@@ -10823,6 +11333,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The silver dragon wyrmling makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSilverDragonWy"
       },
@@ -10878,6 +11389,10 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "exhaustion",
+          "poisoned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSkeleton000000"
       },
@@ -10916,6 +11431,12 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "exhaustion",
+          "frightened",
+          "poisoned"
+        ],
         "multiattack": "The solar makes two Flying Sword attacks. It can replace one attack with a use of Slaying Bow.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSolar000000000"
       },
@@ -10939,6 +11460,17 @@
         "size": "med",
         "attacks": [],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "exhaustion",
+          "grappled",
+          "paralyzed",
+          "petrified",
+          "poisoned",
+          "prone",
+          "restrained",
+          "unconscious"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSpecter0000000"
       },
@@ -10979,6 +11511,10 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "frightened"
+        ],
         "multiattack": "The sphinx of lore makes three Claw attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSphinxOfLore00"
       },
@@ -11023,6 +11559,10 @@
           "intelligence",
           "wisdom"
         ],
+        "condition_immunities": [
+          "charmed",
+          "frightened"
+        ],
         "multiattack": "The sphinx of valor makes two Claw attacks and uses Roar.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSphinxOfValor0"
       },
@@ -11062,6 +11602,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSphinxOfWonder"
       },
@@ -11087,6 +11628,7 @@
         "size": "tiny",
         "attacks": [],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSpider00000000"
       },
@@ -11141,6 +11683,10 @@
           "wisdom",
           "charisma"
         ],
+        "condition_immunities": [
+          "charmed",
+          "poisoned"
+        ],
         "multiattack": "The spirit naga makes three attacks, using Bite or Necrotic Ray in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSpiritNaga0000"
       },
@@ -11180,6 +11726,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSprite00000000"
       },
@@ -11243,6 +11790,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSpy00000000000"
       },
@@ -11280,6 +11828,10 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "exhaustion",
+          "poisoned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSteamMephit000"
       },
@@ -11316,6 +11868,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmStirge00000000"
       },
@@ -11374,6 +11927,7 @@
           "constitution",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The stone giant makes two attacks, using Stone Club or Boulder in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmStoneGiant0000"
       },
@@ -11423,6 +11977,14 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "exhaustion",
+          "frightened",
+          "paralyzed",
+          "petrified",
+          "poisoned"
+        ],
         "multiattack": "The stone golem makes two attacks, using Slam or Force Bolt in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmStoneGolem0000"
       },
@@ -11482,6 +12044,7 @@
           "wisdom",
           "charisma"
         ],
+        "condition_immunities": [],
         "multiattack": "The storm giant makes two attacks, using Storm Sword or Thunderbolt in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmStormGiant0000"
       },
@@ -11524,6 +12087,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The succubus makes one Fiendish Touch attack and uses Charm or Draining Kiss.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSuccubus000000"
       },
@@ -11560,6 +12124,16 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "frightened",
+          "grappled",
+          "paralyzed",
+          "petrified",
+          "prone",
+          "restrained",
+          "stunned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSwarmOfBats000"
       },
@@ -11596,6 +12170,19 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "exhaustion",
+          "frightened",
+          "grappled",
+          "incapacitated",
+          "paralyzed",
+          "petrified",
+          "poisoned",
+          "prone",
+          "restrained",
+          "stunned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSwarmOfCrawlin"
       },
@@ -11632,6 +12219,16 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "frightened",
+          "grappled",
+          "paralyzed",
+          "petrified",
+          "prone",
+          "restrained",
+          "stunned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSwarmOfInsects"
       },
@@ -11668,6 +12265,16 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "frightened",
+          "grappled",
+          "paralyzed",
+          "petrified",
+          "prone",
+          "restrained",
+          "stunned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSwarmOfPiranha"
       },
@@ -11706,6 +12313,16 @@
         "saves": [
           "dexterity"
         ],
+        "condition_immunities": [
+          "charmed",
+          "frightened",
+          "grappled",
+          "paralyzed",
+          "petrified",
+          "prone",
+          "restrained",
+          "stunned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSwarmOfRats000"
       },
@@ -11743,6 +12360,16 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "frightened",
+          "grappled",
+          "paralyzed",
+          "petrified",
+          "prone",
+          "restrained",
+          "stunned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSwarmOfRavens0"
       },
@@ -11779,6 +12406,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmSwarmOfVenomou"
       },
@@ -11846,6 +12474,13 @@
           "wisdom",
           "charisma"
         ],
+        "condition_immunities": [
+          "charmed",
+          "deafened",
+          "frightened",
+          "paralyzed",
+          "poisoned"
+        ],
         "multiattack": "The tarrasque makes one Bite attack and three other attacks, using Claw or Tail in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmTarrasque00000"
       },
@@ -11884,6 +12519,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmTiger000000000"
       },
@@ -11938,6 +12574,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmTough000000000"
       },
@@ -11998,6 +12635,7 @@
           "constitution",
           "charisma"
         ],
+        "condition_immunities": [],
         "multiattack": "The tough boss makes two attacks, using Warhammer or Heavy Crossbow in any combination.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmToughBoss00000"
       },
@@ -12047,6 +12685,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The treant makes two Slam attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmTreant00000000"
       },
@@ -12082,6 +12721,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The triceratops makes two Gore attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmTriceratops000"
       },
@@ -12120,6 +12760,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The troll makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmTroll000000000"
       },
@@ -12155,6 +12796,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmTrollLimb00000"
       },
@@ -12208,6 +12850,7 @@
           "strength",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The tyrannosaurus rex makes one Bite attack and one Tail attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmTyrannosaurusR"
       },
@@ -12255,6 +12898,11 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "paralyzed",
+          "poisoned"
+        ],
         "multiattack": "The unicorn makes one Hooves attack and one Radiant Horn attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmUnicorn0000000"
       },
@@ -12299,6 +12947,7 @@
           "wisdom",
           "charisma"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmVampire0000000"
       },
@@ -12347,6 +12996,9 @@
         "saves": [
           "dexterity",
           "wisdom"
+        ],
+        "condition_immunities": [
+          "charmed"
         ],
         "multiattack": "The vampire familiar makes two Umbral Dagger attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmVampireFamilia"
@@ -12400,6 +13052,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The vampire spawn makes two Claw attacks and uses Bite.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmVampireSpawn00"
       },
@@ -12435,6 +13088,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmVenomousSnake0"
       },
@@ -12471,6 +13125,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The violet fungus makes two Rotting Touch attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmVioletFungus00"
       },
@@ -12511,6 +13166,9 @@
           "wisdom",
           "charisma"
         ],
+        "condition_immunities": [
+          "poisoned"
+        ],
         "multiattack": "The vrock makes two Shred attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmVrock000000000"
       },
@@ -12548,6 +13206,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmVulture0000000"
       },
@@ -12585,6 +13244,7 @@
         "saves": [
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWarhorse000000"
       },
@@ -12620,6 +13280,10 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "exhaustion",
+          "poisoned"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWarhorseSkelet"
       },
@@ -12661,6 +13325,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWarriorInfantr"
       },
@@ -12721,6 +13386,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The warrior veteran makes two Greatsword or Heavy Crossbow attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWarriorVeteran"
       },
@@ -12756,6 +13422,16 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "exhaustion",
+          "grappled",
+          "paralyzed",
+          "petrified",
+          "poisoned",
+          "prone",
+          "restrained",
+          "unconscious"
+        ],
         "multiattack": "The water elemental makes two Slam attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWaterElemental"
       },
@@ -12783,6 +13459,7 @@
         "size": "tiny",
         "attacks": [],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWeasel00000000"
       },
@@ -12848,6 +13525,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The werebear makes two attacks, using Handaxe or Rend in any combination. It can replace one attack with a Bite attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWerebear000000"
       },
@@ -12913,6 +13591,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The wereboar makes two attacks, using Javelin or Tusk in any combination. It can replace one attack with a Gore attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWereboar000000"
       },
@@ -12981,6 +13660,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The wererat makes two attacks, using Scratch or Hand Crossbow in any combination. It can replace one attack with a Bite attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWererat0000000"
       },
@@ -13049,6 +13729,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The weretiger two attacks, using Scratch or Longbow in any combination. It can replace one attack with a Bite attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWeretiger00000"
       },
@@ -13117,6 +13798,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The werewolf makes two attacks, using Scratch or Longbow in any combination. It can replace one attack with a Bite attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWerewolf000000"
       },
@@ -13158,6 +13840,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The white dragon wyrmling makes two Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWhiteDragonWyr"
       },
@@ -13215,6 +13898,10 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "exhaustion",
+          "poisoned"
+        ],
         "multiattack": "The wight makes two attacks, using Necrotic Sword or Necrotic Bow in any combination. It can replace one attack with a use of Life Drain.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWight000000000"
       },
@@ -13251,6 +13938,16 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "exhaustion",
+          "grappled",
+          "paralyzed",
+          "petrified",
+          "poisoned",
+          "prone",
+          "restrained",
+          "unconscious"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWillowisp00000"
       },
@@ -13289,6 +13986,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWinterWolf0000"
       },
@@ -13327,6 +14025,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWolf0000000000"
       },
@@ -13364,6 +14063,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWorg0000000000"
       },
@@ -13387,6 +14087,17 @@
         "size": "med",
         "attacks": [],
         "saves": [],
+        "condition_immunities": [
+          "charmed",
+          "exhaustion",
+          "grappled",
+          "paralyzed",
+          "petrified",
+          "poisoned",
+          "prone",
+          "restrained",
+          "unconscious"
+        ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWraith00000000"
       },
@@ -13436,6 +14147,7 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [],
         "multiattack": "The wyvern makes one Bite attack and one Sting attack.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmWyvern00000000"
       },
@@ -13485,6 +14197,11 @@
           }
         ],
         "saves": [],
+        "condition_immunities": [
+          "paralyzed",
+          "petrified",
+          "poisoned"
+        ],
         "multiattack": "The xorn makes one Bite attack and three Claw attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmXorn0000000000"
       },
@@ -13527,6 +14244,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The young black dragon makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungBlackDrag"
       },
@@ -13569,6 +14287,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The young blue dragon makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungBlueDrago"
       },
@@ -13612,6 +14331,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The young brass dragon makes three Rend attacks. It can replace two attacks with a use of Sleep Breath.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungBrassDrag"
       },
@@ -13655,6 +14375,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The young bronze dragon makes three Rend attacks. It can replace one attack with a use of Repulsion Breath.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungBronzeDra"
       },
@@ -13698,6 +14419,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The young copper dragon makes three Rend attacks. It can replace one attack with a use of Slowing Breath.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungCopperDra"
       },
@@ -13742,6 +14464,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The young gold dragon makes three Rend attacks. It can replace one attack with a use of Weakening Breath.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungGoldDrago"
       },
@@ -13785,6 +14508,9 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [
+          "poisoned"
+        ],
         "multiattack": "The young green dragon makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungGreenDrag"
       },
@@ -13827,6 +14553,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The young red dragon makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungRedDragon"
       },
@@ -13870,6 +14597,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The young silver dragon makes three Rend attacks. It can replace one attack with a use of Paralyzing Breath.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungSilverDra"
       },
@@ -13912,6 +14640,7 @@
           "dexterity",
           "wisdom"
         ],
+        "condition_immunities": [],
         "multiattack": "The young white dragon makes three Rend attacks.",
         "uuid": "Compendium.dnd5e.actors24.Actor.mmYoungWhiteDrag"
       },
@@ -13948,6 +14677,10 @@
         ],
         "saves": [
           "wisdom"
+        ],
+        "condition_immunities": [
+          "exhaustion",
+          "poisoned"
         ],
         "multiattack": null,
         "uuid": "Compendium.dnd5e.actors24.Actor.mmZombie00000000"

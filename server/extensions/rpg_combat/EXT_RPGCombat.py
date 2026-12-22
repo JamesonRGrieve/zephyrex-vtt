@@ -278,8 +278,9 @@ class RPGCombatExtension(AbstractStaticExtension):
         is clearly beaten (half their hit points or fewer, two foes standing to each on their side),
         makes a DC 10 Wisdom save. One who fails flees or surrenders, for the GM to narrate: they turn
         neutral, hostile to no one, and a fight with no foe left ends. Each cause tests a fighter once a
-        fight, so this is safe to call after every blow. Player characters and those friendly to the
-        party are never tested. Returns {encounter_id, checks: [{person_id, name, cause ("leader_lost" |
+        fight, so this is safe to call after every blow. Player characters, those friendly to the
+        party and those whose stat block is immune to being frightened (an Animated Armor) are never
+        tested. Returns {encounter_id, checks: [{person_id, name, cause ("leader_lost" |
         "half_lost" | "beaten"), dc, roll, total, held, steps}], broke: [person ids], encounter_ended}.
         The campaign's GM only."""
         return cls.encounters(requester_id).check_morale_for(encounter_id, leader_id)

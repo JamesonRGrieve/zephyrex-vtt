@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """A playthrough's characters keep their sheets (the operator: pregens' sheets "should all be done
 already at start"): the wiki's start runs rpg_traits' AFTER_INSTANTIATE callback, which copies the
-scenario's own traits and each copied person's person_traits."""
+scenario's own traits and each copied person's person_traits; rpg_dice's copies which stat block an
+NPC's sheet was built from."""
 
 import asyncio
 import time
@@ -33,6 +34,40 @@ def _create(server: TestClient, user: Any, resource: str, **fields: Any) -> dict
     return created
 
 
+def _start(server: TestClient, user: Any, scenario_id: str) -> str:
+    start = server.post(f"/v1/campaign/{scenario_id}/instantiate", json={"instantiate": {}}, headers=_headers(user)).json()["start"]
+    deadline = time.monotonic() + 60
+    while start["state"] == "running":
+        assert time.monotonic() < deadline, start
+        time.sleep(0.5)
+        start = server.get(f"/v1/campaign_start/{start['id']}", headers=_headers(user)).json()["campaign_start"]
+    assert start["state"] == "done", start.get("error") or start
+    return str(start["campaign_id"])
+
+
+def test_a_started_playthroughs_npcs_keep_their_stat_blocks(server: TestClient) -> None:
+    """The Masquerade Job, 2026-12-22: a started story's armour had no block, so no Slam and no
+    immunities. Its inspiration isn't carried over."""
+    from zephyrex.extensions.rpg_builder.EXT_RPGBuilder import RPGBuilderExtension
+    from zephyrex.extensions.rpg_dice.BLL_RPGDice import DiceManager
+    from zephyrex.extensions.rpg_systems.Packs import load_pack
+
+    author = create_user(server)
+    systems = {one["slug"]: one for one in asyncio.run(RPGSystemsExtension.game_systems(str(author.id)))}
+    scenario = _create(server, author, "campaign", name="Masquerade", user_id=author.id, is_scenario=True, game_system_id=systems["srd-5e"]["id"])
+    steward = _create(server, author, "person", name="The Iron Steward", kind="npc", campaign_id=scenario["id"])
+    asyncio.run(RPGBuilderExtension.npc_sheet(str(author.id), steward["id"], "guardian", option_id="Animated Armor"))
+    dice = DiceManager.trusted(server.app.state.model_registry)  # type: ignore[attr-defined]
+    dice._write_state(steward["id"], inspiration=1)
+
+    playthrough = _start(server, author, scenario["id"])
+    copies = server.get("/v1/person", params={"campaign_id": playthrough}, headers=_headers(author)).json()["persons"]
+    copy = next(one for one in copies if one["name"] == "The Iron Steward")
+    block = dice.stat_block_of(copy["id"], load_pack("srd-5e") or {})
+    assert copy["id"] != steward["id"] and block is not None and block["slug"] == "animated-armor"
+    assert not dice._state_row(copy["id"]).inspiration
+
+
 def test_a_started_playthroughs_characters_keep_their_sheets(server: TestClient) -> None:
     author = create_user(server)
     systems = {one["slug"]: one for one in asyncio.run(RPGSystemsExtension.game_systems(str(author.id)))}
@@ -44,15 +79,7 @@ def test_a_started_playthroughs_characters_keep_their_sheets(server: TestClient)
     oath = _create(server, author, "trait", name="Tavern Oath", kind="feat", campaign_id=scenario["id"])
     _create(server, author, "person_trait", person_id=brann["id"], trait_id=oath["id"])
 
-    start = server.post(f"/v1/campaign/{scenario['id']}/instantiate", json={"instantiate": {}}, headers=_headers(author)).json()["start"]
-    deadline = time.monotonic() + 60
-    while start["state"] == "running":
-        assert time.monotonic() < deadline, start
-        time.sleep(0.5)
-        start = server.get(f"/v1/campaign_start/{start['id']}", headers=_headers(author)).json()["campaign_start"]
-    assert start["state"] == "done", start.get("error") or start
-
-    playthrough = start["campaign_id"]
+    playthrough = _start(server, author, scenario["id"])
     copies = server.get("/v1/person", params={"campaign_id": playthrough}, headers=_headers(author)).json()["persons"]
     copy = next(one for one in copies if one["name"] == "Brann")
     sheet = server.get("/v1/person_trait", params={"person_id": copy["id"]}, headers=_headers(author)).json()["person_traits"]

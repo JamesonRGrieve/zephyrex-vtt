@@ -601,7 +601,8 @@ def npc_stat_blocks(root: Path, abilities: list[dict[str, Any]]) -> list[dict[st
     """The SRD's creature stat blocks, every type (the humanoids: Commoner, Guard, Bandit…; the
     monsters: Animated Armor, Ghoul, Ghost…), as the 2024 actor pack states them: the creature type,
     ability scores, skill proficiencies (1, or 2 for Expertise), hit points, armour class, challenge
-    rating and its weapon attacks, natural ones included. Nothing is adjusted."""
+    rating, its weapon attacks, natural ones included, and the conditions it is immune to. Nothing is
+    adjusted."""
     skills = _skill_keys(root)
     short = {one["short"].lower(): one["slug"] for one in abilities}
     blocks = []
@@ -641,6 +642,8 @@ def npc_stat_blocks(root: Path, abilities: list[dict[str, Any]]) -> list[dict[st
                 ],
                 # The saving throws it is proficient in (its abilities' own marks).
                 "saves": [short[key] for key, value in (system.get("abilities") or {}).items() if key in short and value.get("proficient")],
+                # The conditions it can't be given (the system's keys: frightened, poisoned…).
+                "condition_immunities": sorted(((system.get("traits") or {}).get("ci") or {}).get("value") or []),
                 # Its Multiattack, as its text says it (rpg_combat.Multiattack reads the attacks from it).
                 "multiattack": _multiattack(document),
                 "uuid": f"Compendium.dnd5e.actors24.Actor.{document['_id']}",

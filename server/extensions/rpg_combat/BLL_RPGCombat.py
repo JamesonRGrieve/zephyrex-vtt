@@ -1360,8 +1360,8 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
     def check_morale_for(self, encounter_id: str, leader_id: Optional[str] = None) -> dict[str, Any]:
         """Test the nerve of everyone in a running fight with cause to lose it (Morale.py): one save
         each, for a cause not tested before in this fight. One who fails stops fighting (neutral,
-        hostile to no one), and a fight left with no foe ends. Player characters and those friendly to
-        the party are never tested. The campaign's GM only."""
+        hostile to no one), and a fight left with no foe ends. Player characters, those friendly to the
+        party and those whose stat block can't be frightened are never tested. The campaign's GM only."""
         encounter, campaign = self._gm_encounter(encounter_id)
         if encounter.status != "running":
             raise _refuse("This encounter isn't running")
@@ -1399,8 +1399,10 @@ class EncounterManager(_Combat, AbstractBLLManager, RouterMixin):
             ]
             side = [other for other in fighters.values() if other.side == fighter.side and other not in foes]
             cause = Morale.cause_for(fighter, side, foes, None if leader_id is None else str(leader_id), record.tested)
-            read = None if cause is None else self._save_bonus_of(campaign, pack, person_id, Morale.ABILITY)
-            if cause is None or read is None:
+            if cause is None or Morale.fearless(dice.stat_block_of(person_id, pack)):
+                continue
+            read = self._save_bonus_of(campaign, pack, person_id, Morale.ABILITY)
+            if read is None:
                 continue
             scores, proficiency = read
             face = live_draw(int(pack["test"].get("die", 20)))

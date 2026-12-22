@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Morale.py: when a fighter's nerve is tested, and that it isn't tested twice for one cause."""
 
-from zephyrex.extensions.rpg_combat.Morale import Nerve, Record, cause_for, record_of
+from zephyrex.extensions.rpg_combat.Morale import Nerve, Record, cause_for, fearless, record_of
+from zephyrex.extensions.rpg_systems.Packs import load_pack
 
 FOE = Nerve("hero", "friendly", True)
 
@@ -40,3 +41,9 @@ def test_the_record_reads_back() -> None:
     kept = Record(("half_lost",), "beaten", "hostile")
     assert record_of(kept.text()) == kept and kept.tested == ("half_lost", "beaten")
     assert record_of(None) == Record() and record_of("[]") == Record()
+
+
+def test_a_block_immune_to_being_frightened_has_no_nerve_to_lose() -> None:
+    blocks = {one["slug"]: one for one in (load_pack("srd-5e") or {})["npcs"]["blocks"]}
+    assert fearless(blocks["animated-armor"]) is True
+    assert fearless(blocks["guard"]) is False and fearless(None) is False

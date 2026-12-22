@@ -1639,3 +1639,30 @@ class DiceManager(AbstractBLLManager[Any], RouterMixin):
     )
     def initiative_route(self, body: InitiativeEnvelope) -> InitiativeResultEnvelope:
         return InitiativeResultEnvelope(initiative=self.initiative_for(body.initiative))
+
+
+def _copy_on_instantiate(model_registry: Any, requester_id: str, source_id: str, made_id: str, id_map: dict[str, str]) -> None:
+    """The wiki's start (a playthrough of a scenario) copies which stat block each copied person's sheet
+    was built from, so combat still finds the block's own attacks, Multiattack and immunities.
+    Inspiration and the last test are the scenario's own play and aren't copied."""
+    from zephyrex.logic.AbstractLogicManager.models import FieldComparison
+
+    states = DiceStateManager.trusted(model_registry)
+    people = sorted(str(one) for one in id_map if str(one) != str(source_id))
+    if not people:
+        return
+    for row in list(states.list(filters=[FieldComparison(states.Model, "person_id", "in", people)]) or []):
+        if row.stat_block:
+            states.create(person_id=id_map[str(row.person_id)], stat_block=row.stat_block)
+
+
+def register_copy(model_registry: Any) -> bool:
+    """The copy above registered with the wiki's register_instantiate_hook; twice is a no-op. False when
+    the wiki offers none."""
+    from zephyrex.extensions.AbstractExtensionProvider import loaded_ability
+
+    register = loaded_ability(model_registry, "rpg_core", "register_instantiate_hook")
+    if register is None:
+        return False
+    register(model_registry, str(env("ROOT_ID")), _copy_on_instantiate)
+    return True

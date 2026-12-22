@@ -10,7 +10,7 @@ standing for each on its own side."""
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
@@ -52,6 +52,12 @@ class Nerve:
     standing: bool
     hp: Optional[int] = None
     hp_max: Optional[int] = None
+
+
+def fearless(block: Optional[Mapping[str, Any]]) -> bool:
+    """Whether a fighter's stat block can't be frightened (an Animated Armor): its nerve is
+    never tested. One with no stat block can be."""
+    return "frightened" in ((block or {}).get("condition_immunities") or ())
 
 
 def cause_for(one: Nerve, side: Sequence[Nerve], foes: Sequence[Nerve], leader_id: Optional[str], tested: Sequence[str]) -> Optional[str]:
