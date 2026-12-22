@@ -17,7 +17,7 @@ from zephyrex.extensions.rpg_combat.EXT_RPGCombat import RPGCombatExtension
 from zephyrex.extensions.rpg_dice.EXT_RPGDice import RPGDiceExtension
 from zephyrex.testing.factories import create_user
 
-from test_support import no_template, percentile_system
+from test_support import percentile_system
 from vtt_app import create
 
 
@@ -42,8 +42,7 @@ def _template(server: TestClient, user: Any, system_id: str, slug: str) -> str:
     response = server.get("/v1/trait", params={"slug": slug, "game_system_id": system_id}, headers=_headers(user))
     assert response.status_code == 200, response.text
     found = response.json()["traits"]
-    if not found:
-        raise AssertionError(no_template(server, user, system_id, slug))
+    assert found, f"no {slug!r} template in {system_id}"
     return str(found[0]["id"])
 
 

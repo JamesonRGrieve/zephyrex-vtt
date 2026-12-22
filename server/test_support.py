@@ -19,10 +19,11 @@ def _headers(user: Any) -> dict[str, str]:
 
 
 def percentile_system(server: TestClient, user: Any = None) -> dict[str, Any]:
-    """The percentile-test game system (made on first use) with its trait templates."""
+    """The percentile-test game system (made on first use) with its trait templates. Only SYSTEM's row
+    counts: another test's own system of that name has no templates."""
     registry = server.app.state.model_registry  # type: ignore[attr-defined]
     systems = GameSystemManager(requester_id=env("ROOT_ID"), model_registry=registry)
-    found = systems.list(slug=SLUG)
+    found = [one for one in systems.list(slug=SLUG) if one.created_by_user_id == env("SYSTEM_ID")]
     if found:
         return found[0].model_dump()
     as_system = GameSystemManager(requester_id=env("SYSTEM_ID"), model_registry=registry)
@@ -41,17 +42,3 @@ def template(server: TestClient, user: Any, system_id: str, slug: str) -> str:
     found = server.get("/v1/trait", params={"slug": slug, "game_system_id": system_id}, headers=_headers(user)).json()["traits"]
     assert len(found) == 1, found
     return str(found[0]["id"])
-
-
-def no_template(server: TestClient, user: Any, system_id: str, slug: str) -> str:
-    """What the database holds when a percentile-test template isn't found. Flaky in full runs only
-    (lq11, lq14, lq32; no single module before it reproduces it, lr1): the message is there so the
-    next occurrence names the cause."""
-    registry = server.app.state.model_registry  # type: ignore[attr-defined]
-    systems = GameSystemManager(requester_id=env("ROOT_ID"), model_registry=registry).list(slug=SLUG)
-    rows = TraitManager(requester_id=env("ROOT_ID"), model_registry=registry).list(slug=slug)
-    return (
-        f"no {slug!r} template for {user.id} in {system_id}; systems "
-        f"{[(one.id, one.deleted_at, one.setting_id) for one in systems]}; {slug} rows "
-        f"{[(one.id, one.game_system_id, one.campaign_id, one.deleted_at, one.created_by_user_id) for one in rows]}"
-    )

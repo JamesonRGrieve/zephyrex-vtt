@@ -31,7 +31,7 @@
         {
           "method": "POST",
           "path": "/v1/game_system",
-          "body": { "game_system": { "name": "Percentile Test" } },
+          "body": { "game_system": { "name": "Versioned Test" } },
           "expect": { "status": 201 },
           "save": "first"
         },
@@ -41,7 +41,7 @@
           "path": "/v1/game_system/{first.id}",
           "headers": { "If-Match": "{first.etag}" },
           "body": { "game_system": { "description": "A test system" } },
-          "expect": { "status": 200, "body": { "game_system": { "name": "Percentile Test", "description": "A test system" } } }
+          "expect": { "status": 200, "body": { "game_system": { "name": "Versioned Test", "description": "A test system" } } }
         },
         {
           "method": "PUT",

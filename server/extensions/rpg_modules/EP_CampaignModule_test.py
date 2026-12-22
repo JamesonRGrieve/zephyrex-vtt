@@ -13,7 +13,7 @@ from zephyrex.extensions.rpg_dice.EXT_RPGDice import RPGDiceExtension
 from zephyrex.extensions.rpg_modules.Install import install
 from zephyrex.testing.factories import create_user
 
-from test_support import no_template, percentile_system
+from test_support import percentile_system
 from vtt_app import create
 
 RULES = {"characteristics": [{"slug": "might", "key": "might", "name": "Might", "short": "MT"}]}
@@ -46,7 +46,7 @@ def _might(server: TestClient, user: Any, system_id: str, *, mine: bool) -> str:
         "/v1/trait", params={"slug": "might", "game_system_id": system_id}, headers=_headers(user)
     ).json()["traits"]
     found = [one for one in traits if (one["created_by_user_id"] == str(user.id)) == mine]
-    assert len(found) == 1, found or no_template(server, user, system_id, "might")
+    assert len(found) == 1, found
     return str(found[0]["id"])
 
 
