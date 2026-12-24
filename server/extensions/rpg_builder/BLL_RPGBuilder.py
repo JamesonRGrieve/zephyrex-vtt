@@ -460,6 +460,36 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         return self.options_for(person.id)
 
 
+    def _trait_records(self, column: str, values: list[Any]) -> list[Any]:
+        """The module records of traits whose ``column`` (entity_id, source_id) is one of ``values``, in one read."""
+        from zephyrex.logic.AbstractLogicManager.models import FieldComparison
+
+        if not values:
+            return []
+        records = self._trusted(ModuleRecordManager)
+        return list(records.list(filters=[FieldComparison(records.Model, column, "in", values)], entity_type="trait") or [])
+
+    def _feature_traits(self, result: Any) -> list[tuple[str, str]]:
+        """The (id, name) of the trait each of a plan's features became, in the plan's order; one the
+        module has no trait for is added to the plan's gaps."""
+        from zephyrex.logic.AbstractLogicManager.models import FieldComparison
+
+        became: dict[str, str] = {}
+        for record in self._trait_records("source_id", sorted(set(result.features))):
+            if record.entity_id:
+                became.setdefault(str(record.source_id), str(record.entity_id))
+        traits = self._trusted(TraitManager)
+        ids = sorted(set(became.values()))
+        by_id = {str(one.id): one for one in traits.list(filters=[FieldComparison(traits.Model, "id", "in", ids)]) or []} if ids else {}
+        found: list[tuple[str, str]] = []
+        for source_id in result.features:
+            trait = by_id.get(became.get(str(source_id), ""))
+            if trait is None:
+                result.gaps.append(Gap("feature", f"{source_id} isn't a trait in the module"))
+                continue
+            found.append((trait.id, trait.name or ""))
+        return found
+
     def _available(self, campaign: Any, kind: str) -> list[Any]:
         """The traits of a kind a character in this campaign may choose: the campaign's own, then the
         system's (a content module's only while that module is enabled on the campaign: an
@@ -468,12 +498,14 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         own = traits.list(campaign_id=campaign.id, kind=kind)
         dice = self._dice()
         enabled = dice.enabled_module_ids(campaign)
-        records = self._trusted(ModuleRecordManager)
+        shared = [trait for trait in traits.list(game_system_id=dice.system_id_of(campaign), kind=kind) if trait.campaign_id is None]
+        # One read for them all: a read per trait is a pass over every module's records each.
+        installed: dict[str, set[str]] = {}
+        for row in self._trait_records("entity_id", [trait.id for trait in shared]):
+            installed.setdefault(str(row.entity_id), set()).add(str(row.content_module_id))
         system = []
-        for trait in traits.list(game_system_id=dice.system_id_of(campaign), kind=kind):
-            if trait.campaign_id is not None:
-                continue
-            modules = {str(row.content_module_id) for row in records.list(entity_type="trait", entity_id=trait.id)}
+        for trait in shared:
+            modules = installed.get(str(trait.id), set())
             if not modules or modules & enabled:
                 system.append(trait)
         return sorted(own + system, key=lambda one: (one.name or "").casefold())
@@ -692,19 +724,15 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
     def _catalog(self, system_id: str) -> dict[str, dict[str, Document]]:
         """The system's class, background and species traits that came from a module, each with its
         record's source data (Foundry's system), by name_key."""
-        from zephyrex.logic.AbstractLogicManager.models import FieldComparison
-
         traits = self._trusted(TraitManager)
-        records = self._trusted(ModuleRecordManager)
         catalog: dict[str, dict[str, Document]] = {}
         # And the spells, which a caster's note names (one records read per kind: the SRD has hundreds).
         for kind in ("class", "background", "species", "spell"):
             found: dict[str, Document] = {}
             own = [trait for trait in traits.list(game_system_id=system_id, kind=kind) if trait.campaign_id is None]
             first: dict[str, Any] = {}
-            if own:
-                for record in records.list(filters=[FieldComparison(records.Model, "entity_id", "in", [trait.id for trait in own])], entity_type="trait") or []:
-                    first.setdefault(str(record.entity_id), record)
+            for record in self._trait_records("entity_id", [trait.id for trait in own]):
+                first.setdefault(str(record.entity_id), record)
             for trait in own:
                 record = first.get(str(trait.id))
                 if record is not None:
@@ -832,16 +860,8 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         target = body.level if body.level is not None else (getattr(campaign, "starting_level", None) if campaign is not None else None)
         result = plan(line, catalog, pack, level=target, text=text)
 
-        records = self._trusted(ModuleRecordManager)
         traits = self._trusted(TraitManager)
-        feature_ids: list[tuple[str, str]] = []
-        for source_id in result.features:
-            record = next((row for row in records.list(source_id=source_id, entity_type="trait") if row.entity_id), None)
-            trait = None if record is None else next(iter(traits.list(id=record.entity_id)), None)
-            if trait is None:
-                result.gaps.append(Gap("feature", f"{source_id} isn't a trait in the module"))
-                continue
-            feature_ids.append((trait.id, trait.name or ""))
+        feature_ids = self._feature_traits(result)
         by_slug = {
             (trait.kind, trait.slug): trait.id
             for trait in traits.list(game_system_id=system.id)
@@ -948,16 +968,8 @@ class BuilderManager(AbstractBLLManager[Any], RouterMixin):
         except KitError as error:
             raise _refuse(str(error)) from error
 
-        records = self._trusted(ModuleRecordManager)
         traits = self._trusted(TraitManager)
-        feature_ids: list[tuple[str, str]] = []
-        for source_id in result.features:
-            record = next((row for row in records.list(source_id=source_id, entity_type="trait") if row.entity_id), None)
-            trait = None if record is None else next(iter(traits.list(id=record.entity_id)), None)
-            if trait is None:
-                result.gaps.append(Gap("feature", f"{source_id} isn't a trait in the module"))
-                continue
-            feature_ids.append((trait.id, trait.name or ""))
+        feature_ids = self._feature_traits(result)
 
         wanted: list[dict[str, Any]] = [{"trait_id": trait_id} for trait_id in result.origins.values()]
         wanted += [{"trait_id": trait_id} for trait_id, _ in feature_ids]

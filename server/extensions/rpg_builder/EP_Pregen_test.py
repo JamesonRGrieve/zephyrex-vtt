@@ -4,11 +4,15 @@ sheet from its own line and an installed srd5e-shaped module, open choices are r
 its owner may build it. The bundle is a few cut-down documents of the open fifth-edition system's own
 (SRD 5.2.1, CC-BY-4.0)."""
 
-from collections.abc import Iterator
+import asyncio
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
+from zephyrex.extensions.rpg_builder.EXT_RPGBuilder import RPGBuilderExtension
 from zephyrex.extensions.rpg_modules.Install import install
 from zephyrex.extensions.rpg_systems.BLL_RPGSystems import GameSystemManager
 from zephyrex.extensions.rpg_traits.BLL_RPGTraits import PersonTraitManager, TraitManager
@@ -531,3 +535,42 @@ def test_a_kit_or_its_gold_is_chosen_and_the_gold_buys_a_proficient_weapon(serve
     for picks in ({"kits": {"class": "Z"}}, {"buy": ["Longsword"]}, {"kits": {"class": "C"}, "buy": ["Plate Armor"]}, {"kits": {"species": "A"}}):
         refused = _finish(server, owner, sell["id"], dry_run=True, **picks)
         assert refused.status_code == 422, (picks, refused.text)
+
+
+def _record_reads(call: Callable[[], Any]) -> int:
+    """How many statements of ``call`` read module_records."""
+    seen: list[str] = []
+
+    def listen(conn: Any, cursor: Any, statement: str, *rest: Any) -> None:
+        if "FROM module_records" in statement:
+            seen.append(statement)
+
+    event.listen(Engine, "before_cursor_execute", listen)
+    try:
+        call()
+    finally:
+        event.remove(Engine, "before_cursor_execute", listen)
+    return len(seen)
+
+
+def test_module_records_are_read_once_per_kind_not_once_per_trait(server: TestClient, world: dict[str, Any]) -> None:
+    """Zephyrex RPG, 2026-12-24: on dev, module_records had been read whole 34,031 times. The builder
+    read it once for each option it offered and each feature it granted."""
+    owner, registry = world["owner"], world["registry"]
+    fifth = next(one for one in GameSystemManager(requester_id=env("ROOT_ID"), model_registry=registry).list(slug="srd-5e"))
+    traits = TraitManager(requester_id=env("ROOT_ID"), model_registry=registry)
+    for number in range(6):
+        traits.create(name=f"Read Test Class {number}", kind="class", game_system_id=fifth.id)
+    campaign = _create(server, owner, "campaign", name="Counted Reads", user_id=owner.id, game_system_id=fifth.id)
+    person = _create(server, owner, "person", name="Counted", kind="pc", campaign_id=campaign["id"], user_id=owner.id)
+    offered: list[dict[str, Any]] = []
+    reads = _record_reads(lambda: offered.append(asyncio.run(RPGBuilderExtension.builder_choices(str(owner.id), person["id"]))))
+    choices = [choice for step in offered[0]["steps"] for choice in step["choices"]]
+    names = {option["name"] for choice in choices for option in choice["options"]}
+    assert {f"Read Test Class {number}" for number in range(6)} <= names
+    assert 0 < reads <= len(choices), "one read for each kind, however many options it has"
+
+    built: list[Any] = []
+    reads = _record_reads(lambda: built.append(_build(server, owner, world["current"]["id"], dry_run=True)))
+    assert built[0].status_code == 200 and len(built[0].json()["pregen"]["features"]) == 2
+    assert 0 < reads <= 5, "class, background, species, spells, and one for all the features"
