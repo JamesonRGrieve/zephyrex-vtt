@@ -91,3 +91,12 @@ def test_the_migrated_schema_is_what_the_models_declare(models: Any, database: s
         keys = {(row[3], row[2]) for row in database.execute(f"PRAGMA foreign_key_list({table.name})")}
         wanted = {(fk.parent.name, fk.column.table.name) for fk in table.foreign_keys}
         assert keys == wanted, (table.name, keys ^ wanted)
+
+
+@pytest.mark.parametrize("column", ["entity_id", "source_id"])
+def test_a_module_records_lookup_uses_its_index(models: Any, database: sqlite3.Connection, column: str) -> None:
+    """The migrated table has the index the model declares, and a lookup by the column uses it."""
+    name = f"ix_module_records_{column}"
+    assert name in {index.name for index in models.tables["module_records"].indexes}
+    plan = database.execute(f"EXPLAIN QUERY PLAN SELECT id FROM module_records WHERE {column} IN ('a', 'b')").fetchall()
+    assert any(name in str(row[3]) for row in plan), plan

@@ -30,6 +30,7 @@ from zephyrex.logic.AbstractLogicManager import (
 )
 from zephyrex.pydantic2.fastapi import RouterMixin
 from zephyrex.pydantic2.registry import BaseModel  # type: ignore[attr-defined]
+from zephyrex.pydantic2.sqlalchemy.indexes import TableIndex
 
 
 class ContentModuleModel(
@@ -96,6 +97,11 @@ class ModuleRecordModel(
     page: Optional[str] = Field(None)
     data: Optional[dict[str, Any]] = Field(None, description="The document's system data, materialized for the line")
     table_comment: ClassVar[str] = "A source document of a module, and the vtt record it became"
+    # What the lookups name: the record of a trait, the trait of a source document (migration 002).
+    table_indexes: ClassVar[tuple[TableIndex, ...]] = (
+        TableIndex(name="ix_module_records_entity_id", columns=("entity_id",)),
+        TableIndex(name="ix_module_records_source_id", columns=("source_id",)),
+    )
 
     class Create(BaseModel, ContentModuleModel.Reference.ID):
         # Foundry's compendium UUID (Compendium.<package>.<pack>.<Type>.<_id>, up to ~100 characters),
